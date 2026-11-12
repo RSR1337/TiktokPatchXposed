@@ -10,7 +10,10 @@ import java.util.List;
 final class FeedFilter {
     private static final String SNAPSHOT = "com.golda.patchertiktok.cleanFeed";
     private static final String RECOMMENDED = "com.golda.patchertiktok.recommendedFeed";
+    private static final String KEPT = "com.golda.patchertiktok.keptForLoading";
     private static final String FEED_SOURCE = "com.ss.android.ugc.aweme.feed.FeedApiService";
+    private static final String CACHE_TYPE = "com.ss.android.ugc.aweme.feed.model.AwemeBizOptExtKt";
+    private static volatile Method cacheType;
     /** awemeType of the card TikTok makes itself, and cardInsertInfo.cardType of the server one. */
     private static final int FRIEND_CARD_TYPE = 4004;
     private static final int FRIEND_CARD_SERVER_TYPE = 49;
@@ -178,6 +181,10 @@ final class FeedFilter {
      * it would make the feed jump.
      */
     static List<?> filter(List<?> items, boolean recommended, boolean incoming) {
+        return filter(items, recommended, incoming, true);
+    }
+
+    private static List<?> filter(List<?> items, boolean recommended, boolean incoming, boolean keepOne) {
         if (items == null || items.isEmpty()) return items;
         boolean ads = Prefs.on(Prefs.ADS);
         boolean live = Prefs.on(Prefs.LIVE);
@@ -186,10 +193,11 @@ final class FeedFilter {
         boolean ai = Prefs.on(Prefs.AI_CONTENT);
         FilterRules rules = recommended && Prefs.on(Prefs.CUSTOM_FILTER) ? Prefs.rules() : FilterRules.NONE;
         // Publication time is in seconds.
-        long cutoff = recommended && Prefs.on(Prefs.OLD_VIDEOS)
-                ? System.currentTimeMillis() / 1000 - Prefs.oldVideoSeconds() : 0;
+        long ageLimit = Prefs.on(Prefs.OLD_VIDEOS) ? System.currentTimeMillis() / 1000 - Prefs.oldVideoSeconds() : 0;
+        long cutoff = recommended ? ageLimit : 0;
+        long cachedCutoff = !recommended && incoming ? ageLimit : 0;
         boolean seen = recommended && incoming && Prefs.on(Prefs.HIDE_SEEN);
-        if (!ads && !live && !suggested && !promo && !ai && rules.isEmpty() && cutoff == 0 && !seen) return items;
+        if (!ads && !live && !suggested && !promo && !ai && rules.isEmpty() && cutoff == 0 && cachedCutoff == 0 && !seen) return items;
         ArrayList<Object> filtered = null;
         Object fallback = null;
         long fallbackTime = -1;
@@ -200,6 +208,10 @@ final class FeedFilter {
                     || (live && (isLive(item) || isLive(aweme)))
                     || (suggested && isSuggestedAcquaintance(aweme))
                     || (promo && ContentFilter.isPromo(aweme));
+            if (!remove && cachedCutoff > 0) {
+                long created = createTime(aweme);
+                remove = created > 0 && created < cachedCutoff && cached(aweme);
+            }
             if (!remove) {
                 // The user's own choices; a page they empty completely keeps its newest video.
                 long created = createTime(aweme);
@@ -209,7 +221,7 @@ final class FeedFilter {
                         || (seen && SeenVideos.seen(aweme));
                 if (chosen) {
                     remove = true;
-                    if (created > fallbackTime) {
+                    if (keepOne && created > fallbackTime) {
                         fallbackTime = created;
                         fallback = item;
                     }
@@ -225,8 +237,41 @@ final class FeedFilter {
             }
         }
         // A page with nothing left can stall loading; keep its newest video instead.
-        if (filtered != null && filtered.isEmpty() && fallback != null) filtered.add(fallback);
+        if (filtered != null && filtered.isEmpty() && fallback != null) {
+            filtered.add(fallback);
+            if (recommended) Hooks.setExtra(unwrap(fallback), KEPT, Boolean.TRUE);
+        }
         return filtered != null ? filtered : items;
+    }
+
+    static boolean hiddenWhenShown(Object aweme) {
+        if (aweme == null) return false;
+        if (Hooks.getExtra(aweme, KEPT) != null) return true;
+        if (!Prefs.on(Prefs.OLD_VIDEOS)) return false;
+        long created = createTime(aweme);
+        return created > 0 && created < System.currentTimeMillis() / 1000 - Prefs.oldVideoSeconds() && cached(aweme);
+    }
+
+    private static boolean cached(Object aweme) {
+        Method getter = cacheType;
+        if (getter == null) {
+            Class<?> type = Hooks.findClass(CACHE_TYPE, aweme.getClass().getClassLoader());
+            for (Method method : type == null ? new Method[0] : Reflect.methods(type)) {
+                if (method.getName().equals("getAwemeCacheType") && method.getParameterCount() == 1
+                        && method.getReturnType() == int.class && java.lang.reflect.Modifier.isStatic(method.getModifiers())) {
+                    method.setAccessible(true);
+                    getter = method;
+                }
+            }
+            if (getter == null) return false;
+            cacheType = getter;
+        }
+        try {
+            Object value = getter.invoke(null, aweme);
+            return value instanceof Integer && (Integer) value > 0;
+        } catch (Throwable error) {
+            return false;
+        }
     }
 
     private static long createTime(Object aweme) {
@@ -347,7 +392,7 @@ final class FeedFilter {
                             field.setAccessible(true);
                             Object value = field.get(payload);
                             if (!(value instanceof List<?>) || ((List<?>) value).isEmpty()) continue;
-                            List<?> filtered = filter((List<?>) value);
+                            List<?> filtered = filter((List<?>) value, false, true, false);
                             if (filtered == value) continue;
                             if (filtered.isEmpty()) {
                                 param.setResult(null);
@@ -367,7 +412,7 @@ final class FeedFilter {
                 Hooks.hook(method, new Hooks.Hook() {
                     @Override protected void before(Hooks.Call param) {
                         if (!(param.args[1] instanceof List<?>)) return;
-                        List<?> filtered = filter((List<?>) param.args[1]);
+                        List<?> filtered = filter((List<?>) param.args[1], false, true, false);
                         if (filtered == param.args[1]) return;
                         if (filtered.isEmpty()) param.setResult(null);
                         else param.args[1] = filtered;

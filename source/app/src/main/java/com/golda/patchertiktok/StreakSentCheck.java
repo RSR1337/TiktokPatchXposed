@@ -62,7 +62,16 @@ final class StreakSentCheck {
     StreakSentCheck(ClassLoader loader) throws ReflectiveOperationException {
         Object service = StreakApi.service(loader, CORE_SERVICE);
         // Several service methods take the business; the IM client is the one with the message store.
-        for (Object client : socialObjects(service)) {
+        List<Object> clients = socialObjects(service);
+        for (Object client : clients) {
+            Method own = senderSince(client.getClass(), wanted);
+            if (own == null) continue;
+            own.setAccessible(true);
+            operator = client;
+            query = own;
+            return;
+        }
+        for (Object client : clients) {
             for (Method getter : Reflect.publicMethods(client.getClass())) {
                 if (getter.getParameterTypes().length != 0 || Modifier.isStatic(getter.getModifiers())) continue;
                 Method candidate = senderSince(getter.getReturnType(), wanted);

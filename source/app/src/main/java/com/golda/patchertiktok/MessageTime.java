@@ -36,7 +36,7 @@ final class MessageTime {
             "com.ss.android.ugc.aweme.im.sdk.chat.messagelist.skeleton.cell.IMSkeletonLayoutReusedUISlotAssem",
             "com.ss.android.ugc.aweme.im.sdk.chat.messagelist.skeleton.cell.SkeletonLayoutReusedUISlotAssem"};
     /** The bubble's container in the row; the time lines up under it. */
-    private static final String BUBBLE = "f62";
+    private static final String[] BUBBLE = {"f6n", "f62"};
     private static final String LABEL = "tpx_message_time";
     /** The "Unsent" mark is red, so a kept message stands out from the time next to it. */
     private static final int UNSENT_COLOR = 0xFFE53935;
@@ -66,16 +66,23 @@ final class MessageTime {
     /** The row's bind method: one model argument, not the bridge that takes Object, nor a view setter. */
     private static Method binder(Class<?> slot) {
         Method found = null;
+        Method untyped = null;
+        int untypedCount = 0;
         for (Method method : Reflect.methods(slot)) {
             Class<?>[] p = method.getParameterTypes();
             if (method.isSynthetic() || method.isBridge() || Modifier.isStatic(method.getModifiers())
                     || Modifier.isAbstract(method.getModifiers()) || method.getReturnType() != void.class
-                    || p.length != 1 || p[0].isPrimitive() || p[0] == Object.class || p[0] == String.class
-                    || View.class.isAssignableFrom(p[0]) || p[0].getName().startsWith("java.")) continue;
+                    || p.length != 1 || p[0].isPrimitive()) continue;
+            if (p[0] == Object.class) {
+                untyped = method;
+                untypedCount++;
+                continue;
+            }
+            if (p[0] == String.class || View.class.isAssignableFrom(p[0]) || p[0].getName().startsWith("java.")) continue;
             if (found != null) return null;
             found = method;
         }
-        return found;
+        return found != null ? found : untypedCount == 1 ? untyped : null;
     }
 
     private static void bound(Object slot, Object item) {
@@ -181,8 +188,8 @@ final class MessageTime {
 
         @Override public void draw(Canvas canvas) {
             if (text == null) return;
-            if (bubble == null) {
-                int id = row.getResources().getIdentifier(BUBBLE, "id", row.getContext().getPackageName());
+            for (int i = 0; bubble == null && i < BUBBLE.length; i++) {
+                int id = row.getResources().getIdentifier(BUBBLE[i], "id", row.getContext().getPackageName());
                 bubble = id == 0 ? null : row.findViewById(id);
             }
             View target = bubble != null && bubble.getVisibility() == View.VISIBLE && bubble.getWidth() > 0 ? bubble : largest(row);

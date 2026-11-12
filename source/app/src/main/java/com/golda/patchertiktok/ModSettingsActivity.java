@@ -407,9 +407,8 @@ public final class ModSettingsActivity extends Activity {
     /** Even quicker start, for press feedback. */
     private static final android.view.animation.Interpolator PRESS =
             new android.view.animation.PathInterpolator(0.23f, 1f, 0.32f, 1f);
-    private static final int[] AGE_HOUR_PRESETS = {3, 6, 12};
-    private static final int[] AGE_DAYS = {7, 30, 90, 180, 365, 730};
-    private static final S[] AGE_NAMES = {S.AGE_WEEK, S.AGE_MONTH, S.AGE_3_MONTHS, S.AGE_6_MONTHS, S.AGE_YEAR, S.AGE_2_YEARS};
+    private static final int[] AGE_DAYS = {1, 3, 7, 30, 90, 180, 365, 730};
+    private static final S[] AGE_NAMES = {S.AGE_DAY, S.AGE_3_DAYS, S.AGE_WEEK, S.AGE_MONTH, S.AGE_3_MONTHS, S.AGE_6_MONTHS, S.AGE_YEAR, S.AGE_2_YEARS};
 
     // ---- pages -----------------------------------------------------------------------------
 
@@ -2825,29 +2824,22 @@ public final class ModSettingsActivity extends Activity {
         return page.root;
     }
 
-    /** Preset periods plus a custom number of days or hours. */
+    /** Preset periods plus a custom number of days. */
     private View agePage() {
         Page page = new Page(I18n.get(S.OLD_AGE), false);
         LinearLayout presets = page.card();
         int days = Prefs.oldVideoDays();
-        int hours = Prefs.oldVideoHours();
         boolean custom = true;
-        for (int preset : AGE_HOUR_PRESETS) {
-            if (preset == hours) custom = false;
-            choice(presets, String.format(locale, I18n.get(S.AGE_HOURS), preset), preset == hours,
-                    () -> Prefs.setOldVideoHours(preset));
-        }
         for (int index = 0; index < AGE_DAYS.length; index++) {
             int preset = AGE_DAYS[index];
-            boolean chosen = hours == 0 && preset == days;
+            boolean chosen = preset == days;
             if (chosen) custom = false;
             choice(presets, I18n.get(AGE_NAMES[index]), chosen, () -> Prefs.setOldVideoDays(preset));
         }
 
         page.section(I18n.get(S.AGE_CUSTOM));
         LinearLayout card = page.card();
-        ageField(card, S.AGE_DAYS_HINT, custom && hours == 0 ? days : 0, Prefs::setOldVideoDays);
-        ageField(card, S.AGE_HOURS_HINT, custom && hours > 0 ? hours : 0, Prefs::setOldVideoHours);
+        ageField(card, S.AGE_DAYS_HINT, custom ? days : 0, Prefs::setOldVideoDays);
         return page.root;
     }
 
@@ -2889,8 +2881,6 @@ public final class ModSettingsActivity extends Activity {
     }
 
     private String ageLabel() {
-        int hours = Prefs.oldVideoHours();
-        if (hours > 0) return String.format(locale, I18n.get(S.AGE_HOURS), hours);
         int days = Prefs.oldVideoDays();
         for (int index = 0; index < AGE_DAYS.length; index++) {
             if (AGE_DAYS[index] == days) return I18n.get(AGE_NAMES[index]);

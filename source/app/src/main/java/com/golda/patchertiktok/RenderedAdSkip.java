@@ -17,24 +17,28 @@ final class RenderedAdSkip {
     private static final String PANEL = "com.ss.android.ugc.aweme.feed.panel.BaseListFragmentPanel";
     private static final String AWEME = "com.ss.android.ugc.aweme.feed.model.Aweme";
     private static final String SKIPPED = "com.golda.patchertiktok.adSkipped";
+    private static final int TRIES = 6;
+    private static volatile Method current;
 
     private RenderedAdSkip() { }
 
     static void install(ClassLoader loader) {
         Class<?> panel = Hooks.findClass(PANEL, loader);
         if (panel == null) return;
-        Method current = currentAweme(panel);
-        if (current == null) return;
-        current.setAccessible(true);
+        Method getter = currentAweme(panel);
+        if (getter == null) return;
+        getter.setAccessible(true);
+        current = getter;
         int hooks = 0;
         for (Method method : Reflect.methods(panel)) {
             if (!"onRenderFirstFrame".equals(method.getName()) || method.getReturnType() != void.class) continue;
             Hooks.hook(method, new Hooks.Hook() {
                 @Override protected void after(Hooks.Call param) {
-                    if (!Prefs.on(Prefs.ADS)) return;
                     try {
-                        Object aweme = current.invoke(param.thisObject);
-                        if (FeedFilter.isAd(aweme)) skip(param.thisObject, aweme);
+                        Object aweme = getter.invoke(param.thisObject);
+                        if ((Prefs.on(Prefs.ADS) && FeedFilter.isAd(aweme)) || FeedFilter.hiddenWhenShown(aweme)) {
+                            skip(param.thisObject, aweme);
+                        }
                     } catch (Throwable ignored) { }
                 }
             });
@@ -69,7 +73,23 @@ final class RenderedAdSkip {
         if (activity == null || activity.isFinishing() || !activity.hasWindowFocus()) return;
         Hooks.setExtra(aweme, SKIPPED, true);
         View decor = activity.getWindow().getDecorView();
-        decor.postDelayed(Safe.run("ad skip", () -> swipe(decor)), 80L);
+        swipeAway(panel, aweme, activity, decor, TRIES, 80L);
+    }
+
+    private static void swipeAway(Object panel, Object aweme, Activity activity, View decor, int tries, long delay) {
+        decor.postDelayed(Safe.run("ad skip", () -> {
+            if (activity.isFinishing() || !activity.hasWindowFocus() || shown(panel) != aweme) return;
+            swipe(decor);
+            if (tries > 1) swipeAway(panel, aweme, activity, decor, tries - 1, 900L);
+        }), delay);
+    }
+
+    private static Object shown(Object panel) {
+        try {
+            return current.invoke(panel);
+        } catch (Throwable error) {
+            return null;
+        }
     }
 
     private static void swipe(View view) {
