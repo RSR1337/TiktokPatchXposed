@@ -173,12 +173,25 @@ final class Prefs {
     static final String DOWNLOAD_PLACE = "download_place";
     /** Comma-separated speeds for TikTok's speed menu; empty keeps TikTok's own list. */
     static final String SPEEDS = "custom_speeds";
+    /** TikTok's prompts: notifications, email/SMS, rating, contacts, the WhatsApp share icon. */
+    static final String NO_NAGS = "no_nags";
+    /** Tabs of the bottom bar, each left out when TikTok builds the bar. */
+    static final String HIDE_TAB_FRIENDS = "hide_tab_friends";
+    static final String HIDE_TAB_SHOP = "hide_tab_shop";
+    static final String HIDE_TAB_CREATE = "hide_tab_create";
+    /** A notification before a streak ends, also while TikTok is closed. */
+    static final String STREAK_REMINDER = "streak_reminder";
+    /** Hours before the end of a streak the reminder comes, see {@link StreakReminderPlan#HOUR_CHOICES}. */
+    static final String STREAK_REMIND_HOURS = "streak_remind_hours";
+    /** Once a day while TikTok is open: the follower check runs by itself and tells who left. */
+    static final String UNFOLLOW_ALERTS = "unfollow_alerts";
     /** Germany keeps the behaviour of earlier releases; users can pick another country or turn it off. */
     static final String DEFAULT_REGION = "de";
 
     /** Keys whose hooks only take effect when TikTok starts. */
     static final String[] RESTART_KEYS = {COMMENT_REPOSTS, NEW_PROFILE, EXTRA_FEATURES, REGION, REGION_LANGUAGE, FEED_REGION_OWN, ADS, HIDE_INBOX_STORIES, HIDE_INBOX_SUGGESTED, COMMENT_NO_LIMIT, CLASSIC_EMOJI, OFFLINE_MORE, ACCENT, AMOLED, SPOOF_ANDROID_ID, SELF_REPOST, FONT,
-            COMMENT_PHOTOS, NO_HASHTAG_LIMIT, SPEED_3X, CAMERA_EXTRAS, PIP_FEED, HIDE_PASSKEY, NO_MOTION_SENSORS, NO_TRACKERS, UPLOAD_ORIGINAL};
+            COMMENT_PHOTOS, NO_HASHTAG_LIMIT, SPEED_3X, CAMERA_EXTRAS, PIP_FEED, HIDE_PASSKEY, NO_MOTION_SENSORS, NO_TRACKERS, UPLOAD_ORIGINAL,
+            NO_NAGS, HIDE_TAB_FRIENDS, HIDE_TAB_SHOP, HIDE_TAB_CREATE};
 
     private static final Map<String, Boolean> DEFAULTS = new ConcurrentHashMap<>();
     private static final Map<String, Boolean> FLAGS = new ConcurrentHashMap<>();
@@ -282,6 +295,12 @@ final class Prefs {
         DEFAULTS.put(NO_HASHTAG_LIMIT, false);
         DEFAULTS.put(SPEED_3X, false);
         DEFAULTS.put(CAMERA_EXTRAS, false);
+        DEFAULTS.put(NO_NAGS, false);
+        DEFAULTS.put(HIDE_TAB_FRIENDS, false);
+        DEFAULTS.put(HIDE_TAB_SHOP, false);
+        DEFAULTS.put(HIDE_TAB_CREATE, false);
+        DEFAULTS.put(STREAK_REMINDER, false);
+        DEFAULTS.put(UNFOLLOW_ALERTS, false);
         // Automated messages are opt-in only.
         DEFAULTS.put(AUTO_STREAK, false);
         DEFAULTS.put(STREAK_ONLY_SELECTED, false);
@@ -319,13 +338,15 @@ final class Prefs {
         NUMBERS.put(QUALITY_MOBILE, loaded.getLong(QUALITY_MOBILE, 0));
         NUMBERS.put(DOWNLOAD_PLACE, loaded.getLong(DOWNLOAD_PLACE, 0));
         NUMBERS.put(DOUBLE_TAP_SEEK_SECONDS, loaded.getLong(DOUBLE_TAP_SEEK_SECONDS, DoubleTapSeekPolicy.DEFAULT_STEP_SECONDS));
+        NUMBERS.put(STREAK_REMIND_HOURS, loaded.getLong(STREAK_REMIND_HOURS, StreakReminderPlan.DEFAULT_HOURS));
         rebuildRules();
     }
 
     /** Text strings, numbers and the region, besides the switches in {@link #DEFAULTS}. */
     private static final String[] TEXT_KEYS = {REGION, FILTER_WORDS, FILTER_AUTHORS, FILTER_COUNTRIES, SPEEDS, TRANSLATE_EXCLUDE,
             STREAK_STICKER, STREAK_STICKER_TITLE, STREAK_STICKER_URL, STREAK_EXCLUDED, FEED_REGION, DOWNLOAD_NAME, DOWNLOAD_FOLDER};
-    private static final String[] LONG_KEYS = {FILTER_MIN_LIKES, FILTER_MIN_VIEWS, DURATION_MIN, DURATION_MAX, ACCENT_COLOR, OVERLAY_OPACITY, REFRESH_RATE, HD_BITRATE, STREAK_TIME, QUALITY_WIFI, QUALITY_MOBILE, DOWNLOAD_PLACE, DOUBLE_TAP_SEEK_SECONDS};
+    private static final String[] LONG_KEYS = {FILTER_MIN_LIKES, FILTER_MIN_VIEWS, DURATION_MIN, DURATION_MAX, ACCENT_COLOR, OVERLAY_OPACITY, REFRESH_RATE, HD_BITRATE, STREAK_TIME, QUALITY_WIFI, QUALITY_MOBILE, DOWNLOAD_PLACE, DOUBLE_TAP_SEEK_SECONDS,
+            STREAK_REMIND_HOURS};
 
     /** All settings as JSON, for a backup the user keeps wherever they like. */
     static String export() {

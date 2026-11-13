@@ -170,6 +170,55 @@ final class StreakApi {
         return result;
     }
 
+    /** The friend of a one-to-one streak record, or null for groups and records without one. */
+    private String directPeer(Object item, String account) throws ReflectiveOperationException {
+        Object users = field(model, "userStreak").get(item);
+        if (!(users instanceof List<?>)) return null;
+        List<String> ids = new ArrayList<>();
+        for (Object user : (List<?>) users) {
+            if (user == null) continue;
+            Object value = field(user.getClass(), "uid").get(user);
+            ids.add(value instanceof Number ? Long.toString(((Number) value).longValue())
+                    : value instanceof String ? (String) value : null);
+        }
+        return StreakPeerPolicy.directPeer(number(item, "convType"), account, ids);
+    }
+
+    /** A one-to-one streak that is still alive: when it starts fading and when it ends, in milliseconds. */
+    static final class Ending {
+        final String conversation;
+        final String peer;
+        final long days;
+        final long fadesAt;
+        final long endsAt;
+
+        Ending(String conversation, String peer, long days, long fadesAt, long endsAt) {
+            this.conversation = conversation;
+            this.peer = peer;
+            this.days = days;
+            this.fadesAt = fadesAt;
+            this.endsAt = endsAt;
+        }
+    }
+
+    /** Every live one-to-one streak, from the newest record of each conversation. */
+    List<Ending> endings(List<?> items, String account, long now) throws ReflectiveOperationException {
+        Map<String, Ending> found = new LinkedHashMap<>();
+        for (Object item : items) {
+            if (!model.isInstance(item) || number(item, "streak") <= 0) continue;
+            long end = StreakKeys.seconds(number(item, "endAt")) * 1000L;
+            if (end <= now) continue;
+            String peer = directPeer(item, account);
+            Object conversation = field(model, "convId").get(item);
+            if (peer == null || !(conversation instanceof String) || ((String) conversation).isEmpty()) continue;
+            Ending previous = found.get(conversation);
+            if (previous != null && previous.endsAt >= end) continue;
+            long fades = StreakKeys.seconds(number(item, "activeBefore")) * 1000L;
+            found.put((String) conversation, new Ending((String) conversation, peer, number(item, "streak"), fades, end));
+        }
+        return new ArrayList<>(found.values());
+    }
+
     /** Every one-to-one chat whose streak is still alive, with its length, longest first. */
     List<AutoStreakManager.Partner> partners(List<?> items, String account) throws ReflectiveOperationException {
         Map<String, AutoStreakManager.Partner> found = new LinkedHashMap<>();
@@ -177,16 +226,7 @@ final class StreakApi {
         for (Object item : items) {
             if (!model.isInstance(item) || number(item, "streak") <= 0) continue;
             if (StreakKeys.seconds(number(item, "endAt")) <= now) continue;
-            Object users = field(model, "userStreak").get(item);
-            if (!(users instanceof List<?>)) continue;
-            List<String> ids = new ArrayList<>();
-            for (Object user : (List<?>) users) {
-                if (user == null) continue;
-                Object value = field(user.getClass(), "uid").get(user);
-                ids.add(value instanceof Number ? Long.toString(((Number) value).longValue())
-                        : value instanceof String ? (String) value : null);
-            }
-            String peer = StreakPeerPolicy.directPeer(number(item, "convType"), account, ids);
+            String peer = directPeer(item, account);
             Object conversation = field(model, "convId").get(item);
             if (peer == null || !(conversation instanceof String) || ((String) conversation).isEmpty()) continue;
             long days = number(item, "streak");

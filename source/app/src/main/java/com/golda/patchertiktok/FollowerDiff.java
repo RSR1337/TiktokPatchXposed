@@ -117,6 +117,24 @@ final class FollowerDiff {
         return result.size() > limit ? new ArrayList<>(result.subList(0, limit)) : result;
     }
 
+    /** Whether a check is due: the last saved list is older than {@code interval}, or there is none yet. */
+    static boolean due(long now, long lastChecked, long interval) {
+        return lastChecked <= 0 || now - lastChecked >= interval || now < lastChecked;
+    }
+
+    /** "@handle" when there is one, else the name or the id. */
+    static String label(Person person) {
+        if (!person.handle.isEmpty()) return "@" + person.handle;
+        return person.name.isEmpty() ? person.uid : person.name;
+    }
+
+    /** Up to {@code limit} labels, then "…" when there are more. */
+    static String labels(List<Person> people, int limit) {
+        List<String> labels = new ArrayList<>();
+        for (int index = 0; index < people.size() && index < limit; index++) labels.add(label(people.get(index)));
+        return String.join(", ", labels) + (people.size() > limit ? ", …" : "");
+    }
+
     static Set<String> uids(Collection<Person> people) {
         Set<String> result = new HashSet<>(people.size() * 2);
         for (Person person : people) result.add(person.uid);

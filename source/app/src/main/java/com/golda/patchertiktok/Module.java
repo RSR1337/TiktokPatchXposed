@@ -37,6 +37,8 @@ final class Module {
             run("comment media", () -> CommentMedia.install(loader));
             run("external browser", () -> ExternalLinks.install(loader));
             run("interface", () -> InterfaceTweaks.install(loader));
+            run("bottom tabs", () -> InterfaceTweaks.installTabs(loader));
+            run("no nags", () -> InterfaceTweaks.installNags(loader));
             run("comment limit", () -> CommentLimit.install(loader));
             run("overlay", () -> Overlay.install(loader));
             run("author region", () -> AuthorRegion.install(loader));
@@ -146,6 +148,8 @@ final class Module {
         run("foreground", () -> Foreground.install(app));
         run("settings row", () -> SettingsEntry.install(app, loader));
         run("auto streaks", () -> AutoStreakManager.install(app, loader));
+        run("streak reminder", () -> StreakReminder.install(app, loader));
+        run("unfollow alerts", () -> UnfollowAlerts.install(app));
         run("code index release", Discovery::release);
         RuntimeLog.log(BuildConfig.VERSION_NAME + " started in " + app.getPackageName());
         run("safe mode", SafeMode::started);

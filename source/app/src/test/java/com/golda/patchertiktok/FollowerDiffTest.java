@@ -95,4 +95,24 @@ public class FollowerDiffTest {
         assertEquals("old1", result.get(2).uid);
         assertEquals(2, FollowerDiff.newestFirst(history, Collections.emptyList(), 10).size());
     }
+
+    @Test
+    public void checkIsDueOncePerInterval() {
+        long day = 24 * 60 * 60_000L;
+        assertTrue(FollowerDiff.due(1_000_000L, 0, day));
+        assertFalse(FollowerDiff.due(5 * day, 5 * day - 1, day));
+        assertTrue(FollowerDiff.due(5 * day, 4 * day, day));
+        // A clock set back must not stop the checks for good.
+        assertTrue(FollowerDiff.due(4 * day, 5 * day, day));
+    }
+
+    @Test
+    public void labelsPreferTheHandle() {
+        assertEquals("@user1", FollowerDiff.label(person("1")));
+        assertEquals("Only name", FollowerDiff.label(new Person("9", "", "Only name", 0)));
+        assertEquals("9", FollowerDiff.label(new Person("9", "", "", 0)));
+        List<Person> people = Arrays.asList(person("1"), person("2"), person("3"));
+        assertEquals("@user1, @user2, @user3", FollowerDiff.labels(people, 3));
+        assertEquals("@user1, @user2, …", FollowerDiff.labels(people, 2));
+    }
 }

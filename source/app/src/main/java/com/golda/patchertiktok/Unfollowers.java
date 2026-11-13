@@ -76,7 +76,8 @@ final class Unfollowers {
         return report;
     }
 
-    static Report check(Context context, Progress progress) throws Exception {
+    /** One check or removal at a time: "Check now" and {@link UnfollowAlerts} write the same files. */
+    static synchronized Report check(Context context, Progress progress) throws Exception {
         ClassLoader loader = context.getClassLoader();
         Object me = ApiCalls.me(loader);
         String uid = ApiCalls.text(me, "getUid");
@@ -119,7 +120,7 @@ final class Unfollowers {
         return report;
     }
 
-    static int removeFollowers(Context context, List<Suspect> chosen, RepostCleaner.Progress progress) throws Exception {
+    static synchronized int removeFollowers(Context context, List<Suspect> chosen, RepostCleaner.Progress progress) throws Exception {
         ClassLoader loader = context.getClassLoader();
         String uid = ApiCalls.text(ApiCalls.me(loader), "getUid");
         Object api = null;

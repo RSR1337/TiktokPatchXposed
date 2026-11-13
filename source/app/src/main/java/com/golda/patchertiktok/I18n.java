@@ -85,7 +85,8 @@ final class I18n {
         RI_REGION, RI_LANGUAGE, RI_VIDEO_REGION, RI_CAPTION_LANGUAGE, RI_PLACE, RI_ONLY_IN, RI_DISTANCE, RI_COMMENT_LANGUAGE, RI_TAP_COPY, RI_COPIED,
         REGION_DETAILS, REGION_DETAILS_DESC, AGE_DAY, AGE_3_DAYS,
         DURATION_FILTER, DURATION_FILTER_DESC, DURATION_LIMITS, DURATION_MIN, DURATION_MAX, DURATION_FOOTER, DURATION_SECONDS,
-        DOUBLE_TAP_SEEK, DOUBLE_TAP_SEEK_DESC, DOUBLE_TAP_SEEK_STEP, DOUBLE_TAP_SEEK_SECONDS
+        DOUBLE_TAP_SEEK, DOUBLE_TAP_SEEK_DESC, DOUBLE_TAP_SEEK_STEP, DOUBLE_TAP_SEEK_SECONDS,
+        GROUP_TABS, HIDE_TAB_FRIENDS, HIDE_TAB_SHOP, HIDE_TAB_CREATE, HIDE_TAB_CREATE_DESC, NO_NAGS, NO_NAGS_DESC, GROUP_REMINDER, STREAK_REMINDER, STREAK_REMINDER_DESC, STREAK_REMIND_WHEN, STREAK_REMIND_HOURS, STREAK_REMIND_FOOTER, STREAK_REMIND_TITLE, STREAK_REMIND_TEXT, UNFOLLOW_ALERTS, UNFOLLOW_ALERTS_DESC, UNFOLLOW_ONE, UNFOLLOW_MANY, FOLLOWERS_CHANNEL
     }
 
     private static final Map<String, String[]> TABLES = new HashMap<>();
@@ -152,7 +153,17 @@ final class I18n {
                 "Account region", "App language", "Video region", "Caption language", "Tagged place", "Only shown in", "Distance from you", "Comment language", "Tap a line to copy it", "Copied",
                 "Flag details", "Tap an author's flag to see the account and video region, languages and tagged place. Needs Author's country", "1 day", "3 days",
                 "Video length", "Hide recommended videos shorter or longer than you choose", "Length", "Hide shorter than, sec", "Hide longer than, sec", "180 seconds is 3 minutes. An empty field or 0 means no limit. Photo posts stay. The filter works in recommendations.", "%d s",
-                "Double-tap edges to seek", "Double-tap the left or right edge of a video to rewind or skip forward", "Seek step", "%d s"
+                "Double-tap edges to seek", "Double-tap the left or right edge of a video to rewind or skip forward", "Seek step", "%d s",
+                "Bottom bar", "Hide Friends",
+                "Hide Shop", "Hide the + button",
+                "The button for recording and posting disappears from the bottom bar. To post a video, turn this off again", "No pop-up nags",
+                "TikTok stops asking you to turn on notifications, sign up for emails or SMS, rate the app, sync contacts or find Facebook friends, and the share arrow no longer turns into WhatsApp", "Reminder",
+                "Streak reminder", "A notification before a streak ends, even when TikTok is closed. Nothing is sent to anyone; the streaks are read from TikTok each time you leave it",
+                "Remind", "%d h before the end",
+                "If a streak starts fading later, the reminder comes when it starts to fade. Android may deliver it a few minutes late to save battery.", "Streak with %s is ending",
+                "%1$d days. It ends at %2$s; send a message to keep it", "Unfollow notifications",
+                "Once a day, a few minutes after you open TikTok, your followers are checked as with “Check now”, and a notification says who left. The first check only remembers the list", "%s unfollowed you",
+                "%d people unfollowed you", "Followers"
         });
         TABLES.put("ru", new String[]{
                 "TiktokPatchXposed", "Лента",
@@ -215,7 +226,17 @@ final class I18n {
                 "Регион аккаунта", "Язык приложения", "Регион видео", "Язык подписи", "Отмеченное место", "Показывается только в", "Расстояние до вас", "Язык комментария", "Нажмите на строку, чтобы скопировать", "Скопировано",
                 "Подробности по флагу", "Нажмите на флаг автора, чтобы увидеть регион аккаунта и видео, языки и отмеченное место. Нужна «Страна автора»", "1 день", "3 дня",
                 "Длина видео", "Скрывает из рекомендацій ролики короче или длиннее выбранного", "Длина", "Скрывать короче, сек", "Скрывать длиннее, сек", "180 секунд — это 3 минуты. Пустое поле или 0 — без ограничения. Фотопосты остаются. Фильтр работает в рекомендациях.", "%d с",
-                "Перемотка двойным нажатием", "Двойное нажатие по левому или правому краю видео перематывает назад или вперёд", "Шаг перемотки", "%d с"
+                "Перемотка двойным нажатием", "Двойное нажатие по левому или правому краю видео перематывает назад или вперёд", "Шаг перемотки", "%d с",
+                "Нижняя панель", "Скрыть «Друзья»",
+                "Скрыть «Магазин»", "Скрыть кнопку +",
+                "Кнопка записи и публикации пропадёт с нижней панели. Чтобы выложить видео, снова выключите этот переключатель", "Без навязчивых окон",
+                "TikTok перестаёт просить включить уведомления, подписаться на письма и SMS, оценить приложение, синхронизировать контакты и найти друзей из Facebook, а стрелка «Поделиться» больше не превращается в WhatsApp", "Напоминание",
+                "Напоминание об огоньке", "Уведомление перед тем, как огонёк сгорит, даже когда TikTok закрыт. Никому ничего не отправляется; огоньки берутся из TikTok каждый раз, когда вы из него выходите",
+                "Напомнить", "За %d ч до конца",
+                "Если огонёк начинает гаснуть позже, напоминание придёт, когда он начнёт гаснуть. Android может доставить его на несколько минут позже ради экономии батареи.", "Огонёк скоро сгорит: %s",
+                "%1$d дн. Сгорит в %2$s — напишите, чтобы сохранить", "Уведомления об отписках",
+                "Раз в день, через несколько минут после открытия TikTok, подписчики проверяются как по «Проверить», и уведомление показывает, кто отписался. Первая проверка только запоминает список", "Отписка: %s",
+                "Отписок: %d", "Подписчики"
         });
         TABLES.put("uk", new String[]{
                 "TiktokPatchXposed", "Стрічка",
@@ -278,7 +299,17 @@ final class I18n {
                 "Регіон акаунта", "Мова застосунку", "Регіон відео", "Мова підпису", "Позначене місце", "Показується лише в", "Відстань до вас", "Мова коментаря", "Натисніть рядок, щоб скопіювати", "Скопійовано",
                 "Подробиці за прапором", "Натисніть на прапор автора, щоб побачити регіон акаунта й відео, мови та позначене місце. Потрібна «Країна автора»", "1 день", "3 дні",
                 "Тривалість відео", "Приховує з рекомендацій ролики, коротші або довші за вибране", "Тривалість", "Приховувати коротші, с", "Приховувати довші, с", "180 секунд — це 3 хвилини. Порожнє поле або 0 — без обмеження. Фотодописи залишаються. Фільтр працює в рекомендаціях.", "%d с",
-                "Перемотування подвійним дотиком", "Подвійний дотик до лівого або правого краю відео перемотує назад або вперед", "Крок перемотування", "%d с"
+                "Перемотування подвійним дотиком", "Подвійний дотик до лівого або правого краю відео перемотує назад або вперед", "Крок перемотування", "%d с",
+                "Нижня панель", "Сховати «Друзі»",
+                "Сховати «Магазин»", "Сховати кнопку +",
+                "Кнопка запису й публікації зникне з нижньої панелі. Щоб опублікувати відео, знову вимкніть цей перемикач", "Без нав’язливих вікон",
+                "TikTok перестає просити ввімкнути сповіщення, підписатися на листи й SMS, оцінити застосунок, синхронізувати контакти та знайти друзів із Facebook, а стрілка «Поділитися» більше не перетворюється на WhatsApp", "Нагадування",
+                "Нагадування про вогник", "Сповіщення перед тим, як вогник згасне, навіть коли TikTok закрито. Нікому нічого не надсилається; вогники беруться з TikTok щоразу, коли ви з нього виходите",
+                "Нагадати", "За %d год до кінця",
+                "Якщо вогник починає згасати пізніше, нагадування прийде, коли він почне згасати. Android може доставити його на кілька хвилин пізніше, щоб заощадити батарею.", "Вогник скоро згасне: %s",
+                "%1$d дн. Згасне о %2$s — напишіть, щоб зберегти", "Сповіщення про відписки",
+                "Раз на день, за кілька хвилин після відкриття TikTok, підписники перевіряються, як за «Перевірити», і сповіщення показує, хто відписався. Перша перевірка лише запам’ятовує список", "Відписка: %s",
+                "Відписок: %d", "Підписники"
         });
         TABLES.put("de", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -341,7 +372,17 @@ final class I18n {
                 "Kontoregion", "App-Sprache", "Videoregion", "Sprache der Beschreibung", "Markierter Ort", "Nur sichtbar in", "Entfernung zu dir", "Sprache des Kommentars", "Tippe auf eine Zeile, um sie zu kopieren", "Kopiert",
                 "Flaggen-Details", "Tippe auf die Flagge eines Autors, um Konto- und Videoregion, Sprachen und markierten Ort zu sehen. Benötigt „Land des Autors“", "1 Tag", "3 Tage",
                 "Videolänge", "Blendet empfohlene Videos aus, die kürzer oder länger als gewählt sind", "Länge", "Ausblenden unter, Sek.", "Ausblenden über, Sek.", "180 Sekunden sind 3 Minuten. Leeres Feld oder 0 bedeutet keine Grenze. Fotobeiträge bleiben. Der Filter gilt für Empfehlungen.", "%d s",
-                "Doppeltippen zum Spulen", "Doppeltippen auf den linken oder rechten Rand spult zurück oder vor", "Spulschritt", "%d s"
+                "Doppeltippen zum Spulen", "Doppeltippen auf den linken oder rechten Rand spult zurück oder vor", "Spulschritt", "%d s",
+                "Untere Leiste", "Freunde ausblenden",
+                "Shop ausblenden", "Plus-Taste ausblenden",
+                "Die Taste zum Aufnehmen und Posten verschwindet aus der unteren Leiste. Um ein Video zu posten, schalte dies wieder aus", "Keine nervigen Pop-ups",
+                "TikTok fragt nicht mehr, ob du Benachrichtigungen einschalten, E-Mails oder SMS abonnieren, die App bewerten, Kontakte synchronisieren oder Facebook-Freunde finden willst, und der Teilen-Pfeil wird nicht mehr zu WhatsApp", "Erinnerung",
+                "Flammen-Erinnerung", "Eine Benachrichtigung, bevor eine Flamme erlischt, auch wenn TikTok geschlossen ist. Es wird nichts an andere gesendet; die Flammen werden jedes Mal aus TikTok gelesen, wenn du es verlässt",
+                "Erinnern", "%d Std. vor dem Ende",
+                "Beginnt eine Flamme erst später zu verblassen, kommt die Erinnerung, sobald sie verblasst. Android stellt sie zum Akkusparen eventuell ein paar Minuten später zu.", "Flamme mit %s erlischt bald",
+                "%1$d Tage. Endet um %2$s – schreib eine Nachricht, um sie zu halten", "Benachrichtigung bei Entfolgen",
+                "Einmal am Tag, ein paar Minuten nach dem Öffnen von TikTok, werden deine Follower wie mit „Jetzt prüfen“ geprüft, und eine Benachrichtigung zeigt, wer gegangen ist. Die erste Prüfung merkt sich nur die Liste", "%s folgt dir nicht mehr",
+                "%d Personen folgen dir nicht mehr", "Follower"
         });
         TABLES.put("es", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -404,7 +445,17 @@ final class I18n {
                 "Región de la cuenta", "Idioma de la app", "Región del vídeo", "Idioma de la descripción", "Lugar etiquetado", "Solo se muestra en", "Distancia a ti", "Idioma del comentario", "Toca una línea para copiarla", "Copiado",
                 "Detalles de la bandera", "Toca la bandera de un autor para ver la región de la cuenta y del vídeo, los idiomas y el lugar etiquetado. Requiere «País del autor»", "1 día", "3 días",
                 "Duración del vídeo", "Oculta las recomendaciones más cortas o más largas de lo que elijas", "Duración", "Ocultar si dura menos de, s", "Ocultar si dura más de, s", "180 segundos son 3 minutos. Un campo vacío o 0 significa sin límite. Las publicaciones de fotos se mantienen. El filtro funciona en las recomendaciones.", "%d s",
-                "Doble toque para avanzar/retroceder", "Toca dos veces el borde izquierdo o derecho del vídeo para retroceder o avanzar", "Salto", "%d s"
+                "Doble toque para avanzar/retroceder", "Toca dos veces el borde izquierdo o derecho del vídeo para retroceder o avanzar", "Salto", "%d s",
+                "Barra inferior", "Ocultar Amigos",
+                "Ocultar Tienda", "Ocultar el botón +",
+                "El botón para grabar y publicar desaparece de la barra inferior. Para publicar un video, vuelve a desactivar esto", "Sin ventanas molestas",
+                "TikTok deja de pedirte que actives las notificaciones, te suscribas a correos o SMS, califiques la app, sincronices contactos o busques amigos de Facebook, y la flecha de compartir ya no se convierte en WhatsApp", "Recordatorio",
+                "Recordatorio de rachas", "Una notificación antes de que termine una racha, incluso con TikTok cerrado. No se envía nada a nadie; las rachas se leen de TikTok cada vez que sales",
+                "Recordar", "%d h antes del final",
+                "Si una racha empieza a apagarse más tarde, el recordatorio llega cuando empieza a apagarse. Android puede entregarlo unos minutos tarde para ahorrar batería.", "La racha con %s está por terminar",
+                "%1$d días. Termina a las %2$s; envía un mensaje para mantenerla", "Avisos de quién deja de seguirte",
+                "Una vez al día, unos minutos después de abrir TikTok, se revisan tus seguidores como con «Revisar ahora» y una notificación dice quién se fue. La primera revisión solo guarda la lista", "%s dejó de seguirte",
+                "%d personas dejaron de seguirte", "Seguidores"
         });
         TABLES.put("pt", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -467,7 +518,17 @@ final class I18n {
                 "Região da conta", "Idioma do app", "Região do vídeo", "Idioma da legenda", "Local marcado", "Exibido apenas em", "Distância até você", "Idioma do comentário", "Toque numa linha para copiá-la", "Copiado",
                 "Detalhes da bandeira", "Toque na bandeira de um autor para ver a região da conta e do vídeo, os idiomas e o local marcado. Requer “País do autor”", "1 dia", "3 dias",
                 "Duração do vídeo", "Oculta recomendações mais curtas ou mais longas do que você escolher", "Duração", "Ocultar se menor que, s", "Ocultar se maior que, s", "180 segundos são 3 minutos. Campo vazio ou 0 significa sem limite. Posts de fotos continuam. O filtro funciona nas recomendações.", "%d s",
-                "Toque duplo nas bordas para avançar/voltar", "Toque duas vezes na borda esquerda ou direita do vídeo para voltar ou avançar", "Passo", "%d s"
+                "Toque duplo nas bordas para avançar/voltar", "Toque duas vezes na borda esquerda ou direita do vídeo para voltar ou avançar", "Passo", "%d s",
+                "Barra inferior", "Ocultar Amigos",
+                "Ocultar Loja", "Ocultar o botão +",
+                "O botão de gravar e publicar some da barra inferior. Para publicar um vídeo, desative isto de novo", "Sem pop-ups chatos",
+                "O TikTok para de pedir para ativar notificações, assinar e-mails ou SMS, avaliar o app, sincronizar contatos ou encontrar amigos do Facebook, e a seta de compartilhar não vira mais WhatsApp", "Lembrete",
+                "Lembrete de sequência", "Uma notificação antes de uma sequência acabar, mesmo com o TikTok fechado. Nada é enviado a ninguém; as sequências são lidas do TikTok sempre que você sai dele",
+                "Lembrar", "%d h antes do fim",
+                "Se uma sequência começar a apagar mais tarde, o lembrete chega quando ela começar a apagar. O Android pode entregá-lo alguns minutos depois para poupar bateria.", "A sequência com %s está acabando",
+                "%1$d dias. Acaba às %2$s; mande uma mensagem para mantê-la", "Avisos de quem deixou de seguir",
+                "Uma vez por dia, alguns minutos depois de abrir o TikTok, seus seguidores são verificados como em “Verificar agora”, e uma notificação mostra quem saiu. A primeira verificação só guarda a lista", "%s deixou de seguir você",
+                "%d pessoas deixaram de seguir você", "Seguidores"
         });
         TABLES.put("fr", new String[]{
                 "TiktokPatchXposed", "Fil",
@@ -530,7 +591,17 @@ final class I18n {
                 "Région du compte", "Langue de l’app", "Région de la vidéo", "Langue de la légende", "Lieu identifié", "Limitée à", "Distance jusqu’à vous", "Langue du commentaire", "Touchez une ligne pour la copier", "Copié",
                 "Détails du drapeau", "Touchez le drapeau d’un auteur pour voir la région du compte et de la vidéo, les langues et le lieu identifié. Nécessite « Pays de l’auteur »", "1 jour", "3 jours",
                 "Durée des vidéos", "Masque les recommandations plus courtes ou plus longues que votre choix", "Durée", "Masquer si moins de, s", "Masquer si plus de, s", "180 secondes font 3 minutes. Champ vide ou 0 : aucune limite. Les publications photo restent. Le filtre s’applique aux recommandations.", "%d s",
-                "Double tap sur les bords pour avancer/reculer", "Touchez deux fois le bord gauche ou droit de la vidéo pour reculer ou avancer", "Pas", "%d s"
+                "Double tap sur les bords pour avancer/reculer", "Touchez deux fois le bord gauche ou droit de la vidéo pour reculer ou avancer", "Pas", "%d s",
+                "Barre du bas", "Masquer Amis",
+                "Masquer Boutique", "Masquer le bouton +",
+                "Le bouton pour filmer et publier disparaît de la barre du bas. Pour publier une vidéo, désactivez de nouveau cette option", "Sans fenêtres insistantes",
+                "TikTok ne demande plus d’activer les notifications, de s’abonner aux e-mails ou SMS, de noter l’app, de synchroniser les contacts ou de trouver des amis Facebook, et la flèche de partage ne se transforme plus en WhatsApp", "Rappel",
+                "Rappel de série", "Une notification avant la fin d’une série, même quand TikTok est fermé. Rien n’est envoyé à personne ; les séries sont lues dans TikTok chaque fois que vous le quittez",
+                "Rappeler", "%d h avant la fin",
+                "Si une série commence à s’éteindre plus tard, le rappel arrive quand elle commence à s’éteindre. Android peut le livrer quelques minutes plus tard pour économiser la batterie.", "La série avec %s se termine bientôt",
+                "%1$d jours. Se termine à %2$s ; envoyez un message pour la garder", "Notifications de désabonnement",
+                "Une fois par jour, quelques minutes après l’ouverture de TikTok, vos abonnés sont vérifiés comme avec « Vérifier », et une notification indique qui est parti. La première vérification mémorise seulement la liste", "%s s’est désabonné(e)",
+                "%d personnes se sont désabonnées", "Abonnés"
         });
         TABLES.put("it", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -593,7 +664,17 @@ final class I18n {
                 "Regione dell’account", "Lingua dell’app", "Regione del video", "Lingua della didascalia", "Luogo taggato", "Visibile solo in", "Distanza da te", "Lingua del commento", "Tocca una riga per copiarla", "Copiato",
                 "Dettagli della bandiera", "Tocca la bandiera di un autore per vedere la regione dell’account e del video, le lingue e il luogo taggato. Richiede «Paese dell’autore»", "1 giorno", "3 giorni",
                 "Durata dei video", "Nasconde i consigliati più brevi o più lunghi di quanto scegli", "Durata", "Nascondi se meno di, s", "Nascondi se più di, s", "180 secondi sono 3 minuti. Campo vuoto o 0 significa nessun limite. I post di foto restano. Il filtro vale per i consigliati.", "%d s",
-                "Doppio tocco sui bordi per cercare", "Tocca due volte il bordo sinistro o destro del video per riavvolgere o avanzare", "Intervallo", "%d s"
+                "Doppio tocco sui bordi per cercare", "Tocca due volte il bordo sinistro o destro del video per riavvolgere o avanzare", "Intervallo", "%d s",
+                "Barra in basso", "Nascondi Amici",
+                "Nascondi Shop", "Nascondi il pulsante +",
+                "Il pulsante per registrare e pubblicare sparisce dalla barra in basso. Per pubblicare un video, disattiva di nuovo questa opzione", "Niente popup insistenti",
+                "TikTok smette di chiederti di attivare le notifiche, iscriverti a e-mail o SMS, valutare l’app, sincronizzare i contatti o trovare amici di Facebook, e la freccia di condivisione non diventa più WhatsApp", "Promemoria",
+                "Promemoria serie", "Una notifica prima che una serie finisca, anche con TikTok chiuso. Non viene inviato nulla a nessuno; le serie vengono lette da TikTok ogni volta che lo lasci",
+                "Ricorda", "%d h prima della fine",
+                "Se una serie inizia a spegnersi più tardi, il promemoria arriva quando inizia a spegnersi. Android può consegnarlo qualche minuto dopo per risparmiare batteria.", "La serie con %s sta per finire",
+                "%1$d giorni. Finisce alle %2$s; invia un messaggio per mantenerla", "Notifiche di chi smette di seguirti",
+                "Una volta al giorno, qualche minuto dopo l’apertura di TikTok, i follower vengono controllati come con «Controlla ora» e una notifica dice chi se n’è andato. Il primo controllo memorizza solo l’elenco", "%s ha smesso di seguirti",
+                "%d persone hanno smesso di seguirti", "Follower"
         });
         TABLES.put("pl", new String[]{
                 "TiktokPatchXposed", "Kanał",
@@ -656,7 +737,17 @@ final class I18n {
                 "Region konta", "Język aplikacji", "Region filmu", "Język opisu", "Oznaczone miejsce", "Widoczny tylko w", "Odległość od ciebie", "Język komentarza", "Dotknij wiersza, aby go skopiować", "Skopiowano",
                 "Szczegóły flagi", "Dotknij flagi autora, aby zobaczyć region konta i filmu, języki i oznaczone miejsce. Wymaga „Kraj autora”", "1 dzień", "3 dni",
                 "Długość filmu", "Ukrywa polecane filmy krótsze lub dłuższe niż wybrane", "Długość", "Ukryj krótsze niż, s", "Ukryj dłuższe niż, s", "180 sekund to 3 minuty. Puste pole lub 0 oznacza brak limitu. Posty ze zdjęciami zostają. Filtr działa w polecanych.", "%d s",
-                "Przewijanie podwójnym dotknięciem", "Dwukrotne dotknięcie lewej lub prawej krawędzi filmu przewija wstecz lub do przodu", "Krok przewijania", "%d s"
+                "Przewijanie podwójnym dotknięciem", "Dwukrotne dotknięcie lewej lub prawej krawędzi filmu przewija wstecz lub do przodu", "Krok przewijania", "%d s",
+                "Dolny pasek", "Ukryj Znajomi",
+                "Ukryj Sklep", "Ukryj przycisk +",
+                "Przycisk nagrywania i publikowania znika z dolnego paska. Aby opublikować film, wyłącz to ponownie", "Bez natrętnych okienek",
+                "TikTok przestaje prosić o włączenie powiadomień, zapisanie się na e-maile lub SMS-y, ocenę aplikacji, synchronizację kontaktów i szukanie znajomych z Facebooka, a strzałka udostępniania nie zmienia się już w WhatsApp", "Przypomnienie",
+                "Przypomnienie o serii", "Powiadomienie przed końcem serii, nawet gdy TikTok jest zamknięty. Nic nie jest nikomu wysyłane; serie są odczytywane z TikToka za każdym razem, gdy go opuszczasz",
+                "Przypomnij", "%d godz. przed końcem",
+                "Jeśli seria zacznie gasnąć później, przypomnienie przyjdzie, gdy zacznie gasnąć. Android może je dostarczyć kilka minut później, by oszczędzać baterię.", "Seria wkrótce się skończy: %s",
+                "Dni: %1$d. Kończy się o %2$s; napisz wiadomość, aby ją utrzymać", "Powiadomienia o utracie obserwujących",
+                "Raz dziennie, kilka minut po otwarciu TikToka, obserwujący są sprawdzani jak przez „Sprawdź teraz”, a powiadomienie pokazuje, kto odszedł. Pierwsze sprawdzenie tylko zapamiętuje listę", "%s przestał(a) Cię obserwować",
+                "Przestało Cię obserwować: %d", "Obserwujący"
         });
         TABLES.put("tr", new String[]{
                 "TiktokPatchXposed", "Akış",
@@ -719,7 +810,17 @@ final class I18n {
                 "Hesap bölgesi", "Uygulama dili", "Video bölgesi", "Açıklama dili", "Etiketlenen yer", "Yalnızca şurada gösterilir", "Sana uzaklık", "Yorum dili", "Kopyalamak için bir satıra dokun", "Kopyalandı",
                 "Bayrak ayrıntıları", "Hesap ve video bölgesini, dilleri ve etiketlenen yeri görmek için bir yazarın bayrağına dokun. “Hesabın ülkesi” gerekir", "1 gün", "3 gün",
                 "Video süresi", "Seçtiğinden kısa veya uzun önerilen videoları gizler", "Süre", "Şundan kısaysa gizle, sn", "Şundan uzunsa gizle, sn", "180 saniye 3 dakikadır. Boş alan veya 0 sınırsız demektir. Fotoğraf gönderileri kalır. Filtre önerilerde çalışır.", "%d sn",
-                "Kenarlara çift dokunarak sar", "Videonun sol veya sağ kenarına çift dokunarak geri veya ileri sar", "Sarma adımı", "%d sn"
+                "Kenarlara çift dokunarak sar", "Videonun sol veya sağ kenarına çift dokunarak geri veya ileri sar", "Sarma adımı", "%d sn",
+                "Alt çubuk", "Arkadaşlar'ı gizle",
+                "Mağaza'yı gizle", "+ düğmesini gizle",
+                "Kayıt ve paylaşım düğmesi alt çubuktan kalkar. Video paylaşmak için bunu yeniden kapat", "Rahatsız edici açılır pencereler yok",
+                "TikTok bildirimleri açmanı, e-posta veya SMS'e abone olmanı, uygulamayı puanlamanı, kişileri eşitlemeni ya da Facebook arkadaşlarını bulmanı istemeyi bırakır ve paylaş oku artık WhatsApp'a dönüşmez", "Hatırlatıcı",
+                "Seri hatırlatıcısı", "Bir seri bitmeden önce, TikTok kapalıyken bile bildirim. Kimseye bir şey gönderilmez; seriler TikTok'tan her çıktığında okunur",
+                "Hatırlat", "Bitişten %d sa önce",
+                "Bir seri daha geç sönmeye başlarsa hatırlatıcı sönmeye başladığında gelir. Android pil tasarrufu için birkaç dakika geç iletebilir.", "%s ile seri bitmek üzere",
+                "%1$d gün. %2$s saatinde bitiyor; korumak için mesaj gönder", "Takipten çıkma bildirimleri",
+                "Günde bir kez, TikTok'u açtıktan birkaç dakika sonra takipçilerin “Şimdi kontrol et”teki gibi kontrol edilir ve kimin ayrıldığını bir bildirim söyler. İlk kontrol yalnızca listeyi hatırlar", "%s seni takipten çıktı",
+                "%d kişi seni takipten çıktı", "Takipçiler"
         });
         TABLES.put("id", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -782,7 +883,17 @@ final class I18n {
                 "Wilayah akun", "Bahasa aplikasi", "Wilayah video", "Bahasa keterangan", "Tempat yang ditandai", "Hanya ditampilkan di", "Jarak darimu", "Bahasa komentar", "Ketuk baris untuk menyalinnya", "Disalin",
                 "Detail bendera", "Ketuk bendera kreator untuk melihat wilayah akun dan video, bahasa, dan tempat yang ditandai. Memerlukan “Negara kreator”", "1 hari", "3 hari",
                 "Durasi video", "Menyembunyikan rekomendasi yang lebih pendek atau lebih panjang dari pilihanmu", "Durasi", "Sembunyikan jika kurang dari, dtk", "Sembunyikan jika lebih dari, dtk", "180 detik sama dengan 3 menit. Kolom kosong atau 0 berarti tanpa batas. Postingan foto tetap tampil. Filter berlaku di rekomendasi.", "%d dtk",
-                "Ketuk dua kali tepi untuk melompat", "Ketuk dua kali tepi kiri atau kanan video untuk mundur atau maju", "Langkah lompat", "%d dtk"
+                "Ketuk dua kali tepi untuk melompat", "Ketuk dua kali tepi kiri atau kanan video untuk mundur atau maju", "Langkah lompat", "%d dtk",
+                "Bilah bawah", "Sembunyikan Teman",
+                "Sembunyikan Shop", "Sembunyikan tombol +",
+                "Tombol untuk merekam dan memposting hilang dari bilah bawah. Untuk memposting video, matikan lagi opsi ini", "Tanpa pop-up mengganggu",
+                "TikTok berhenti memintamu menyalakan notifikasi, berlangganan email atau SMS, menilai aplikasi, menyinkronkan kontak, atau mencari teman Facebook, dan panah bagikan tidak lagi berubah menjadi WhatsApp", "Pengingat",
+                "Pengingat streak", "Notifikasi sebelum streak berakhir, bahkan saat TikTok ditutup. Tidak ada yang dikirim ke siapa pun; streak dibaca dari TikTok setiap kali kamu keluar",
+                "Ingatkan", "%d jam sebelum berakhir",
+                "Jika streak mulai memudar lebih lambat, pengingat datang saat streak mulai memudar. Android bisa mengirimnya beberapa menit terlambat untuk menghemat baterai.", "Streak dengan %s akan berakhir",
+                "%1$d hari. Berakhir pukul %2$s; kirim pesan untuk mempertahankannya", "Notifikasi berhenti mengikuti",
+                "Sekali sehari, beberapa menit setelah TikTok dibuka, pengikutmu diperiksa seperti dengan “Periksa sekarang”, dan notifikasi memberi tahu siapa yang pergi. Pemeriksaan pertama hanya mengingat daftarnya", "%s berhenti mengikutimu",
+                "%d orang berhenti mengikutimu", "Pengikut"
         });
         TABLES.put("ar", new String[]{
                 "TiktokPatchXposed", "الموجز", "حظر الإعلانات", "الإعلانات في الموجز وعند بدء التشغيل وقوائم الفيديو الأخرى", "إخفاء البث المباشر",
@@ -874,7 +985,17 @@ final class I18n {
                 "منطقة الحساب", "لغة التطبيق", "منطقة الفيديو", "لغة الوصف", "المكان الموسوم", "يظهر فقط في", "المسافة عنك", "لغة التعليق", "اضغط على سطر لنسخه", "تم النسخ",
                 "تفاصيل العلم", "اضغط على علم صاحب الفيديو لعرض منطقة الحساب والفيديو واللغات والمكان الموسوم. يتطلب «بلد صاحب الفيديو»", "يوم واحد", "3 أيام",
                 "مدة الفيديو", "إخفاء الفيديوهات المقترحة الأقصر أو الأطول مما تختار", "المدة", "إخفاء الأقصر من (ثانية)", "إخفاء الأطول من (ثانية)", "180 ثانية تساوي 3 دقائق. ترك الحقل فارغًا أو إدخال 0 يعني عدم وضع حد. منشورات الصور تبقى. تعمل التصفية على الفيديوهات المقترحة.", "%d ث",
-                "النقر المزدوج على الحواف للتقديم/الترجيع", "انقر مرتين على الحافة اليسرى أو اليمنى للفيديو للترجيع أو التقديم", "مقدار التقديم", "%d ث"
+                "النقر المزدوج على الحواف للتقديم/الترجيع", "انقر مرتين على الحافة اليسرى أو اليمنى للفيديو للترجيع أو التقديم", "مقدار التقديم", "%d ث",
+                "الشريط السفلي", "إخفاء «الأصدقاء»",
+                "إخفاء «المتجر»", "إخفاء زر +",
+                "يختفي زر التصوير والنشر من الشريط السفلي. لنشر فيديو، أوقف هذا الخيار مجددًا", "بلا نوافذ مزعجة",
+                "يتوقف TikTok عن مطالبتك بتفعيل الإشعارات والاشتراك في البريد أو الرسائل النصية وتقييم التطبيق ومزامنة جهات الاتصال والبحث عن أصدقاء فيسبوك، ولا يتحول سهم المشاركة إلى واتساب بعد الآن", "التذكير",
+                "تذكير بسلسلة التفاعل", "إشعار قبل انتهاء سلسلة التفاعل، حتى وTikTok مغلق. لا يُرسل شيء لأي أحد؛ تُقرأ السلاسل من TikTok في كل مرة تغادره",
+                "التذكير قبل", "قبل الانتهاء بـ %d ساعة",
+                "إذا بدأت السلسلة بالخفوت لاحقًا، يصل التذكير عند بدء خفوتها. قد يؤخره Android بضع دقائق لتوفير البطارية.", "سلسلة التفاعل مع %s على وشك الانتهاء",
+                "%1$d يوم. تنتهي عند %2$s؛ أرسل رسالة للحفاظ عليها", "إشعارات إلغاء المتابعة",
+                "مرة يوميًا، بعد دقائق من فتح TikTok، يُفحص متابعوك كما في «افحص الآن»، ويخبرك إشعار بمن غادر. الفحص الأول يحفظ القائمة فقط", "ألغى %s متابعتك",
+                "عدد من ألغوا متابعتك: %d", "المتابعون"
         });
         TABLES.put("zh", new String[]{
                 "TiktokPatchXposed", "推荐", "屏蔽广告", "推荐流、启动时和其他视频列表中的广告", "隐藏直播", "推荐流中的直播和 LIVE 按钮", "隐藏“你可能认识的人”", "根据你的通讯录推荐的视频",
@@ -940,7 +1061,17 @@ final class I18n {
                 "账号地区", "应用语言", "视频地区", "描述语言", "标记的地点", "仅在以下地区显示", "与你的距离", "评论语言", "点按某一行即可复制", "已复制",
                 "国旗详情", "点按作者的国旗，查看账号和视频地区、语言及标记的地点。需开启“作者所在国家”", "1 天", "3 天",
                 "视频时长", "隐藏比所选更短或更长的推荐视频", "时长", "隐藏短于（秒）", "隐藏长于（秒）", "180 秒即 3 分钟。留空或填 0 表示不限制。图文帖不受影响。过滤只作用于推荐。", "%d 秒",
-                "双击边缘快进/快退", "双击视频左边缘或右边缘可快退或快进", "快进/快退步长", "%d 秒"
+                "双击边缘快进/快退", "双击视频左边缘或右边缘可快退或快进", "快进/快退步长", "%d 秒",
+                "底部导航栏", "隐藏“朋友”",
+                "隐藏“商城”", "隐藏 + 按钮",
+                "拍摄和发布按钮会从底部导航栏消失。要发布视频，请重新关闭此开关", "屏蔽烦人弹窗",
+                "TikTok 不再要求你开启通知、订阅邮件或短信、给应用评分、同步通讯录或查找 Facebook 好友，分享箭头也不会再变成 WhatsApp", "提醒",
+                "火花提醒", "在火花熄灭前发送通知，即使 TikTok 已关闭。不会向任何人发送内容；每次离开 TikTok 时都会读取火花信息",
+                "提醒时间", "结束前 %d 小时",
+                "如果火花较晚才开始变暗，提醒会在开始变暗时到达。Android 为了省电可能会延迟几分钟送达。", "与 %s 的火花即将熄灭",
+                "已持续 %1$d 天。将于 %2$s 熄灭，发条消息就能保住", "取消关注通知",
+                "每天一次，在打开 TikTok 几分钟后，像“立即检查”一样检查你的粉丝，并通过通知告诉你谁取消了关注。第一次检查只会记录列表", "%s 取消了关注你",
+                "%d 人取消了关注你", "粉丝"
         });
     }
 

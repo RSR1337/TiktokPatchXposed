@@ -120,6 +120,8 @@ public final class ModSettingsActivity extends Activity {
         });
         setContentView(root);
         push(mainPage(), false);
+        // Opened from the unfollow notification: its list, with the main page behind it.
+        if (Notices.PAGE_FOLLOWERS.equals(getIntent().getStringExtra(Notices.PAGE_EXTRA))) push(followersPage(), false);
         updateRestartBar(false);
     }
 
@@ -485,6 +487,7 @@ public final class ModSettingsActivity extends Activity {
             new Setting(Category.INTERFACE, S.GROUP_COLORS, S.CLASSIC_EMOJI, S.CLASSIC_EMOJI_DESC, Prefs.CLASSIC_EMOJI),
             new Setting(Category.INTERFACE, S.GROUP_SCREEN, S.BURN_IN, S.BURN_IN_DESC, Prefs.BURN_IN),
             new Setting(Category.INTERFACE, S.GROUP_SCREEN, S.KEEP_BRIGHTNESS, S.KEEP_BRIGHTNESS_DESC, Prefs.KEEP_BRIGHTNESS),
+            new Setting(Category.INTERFACE, S.GROUP_SCREEN, S.NO_NAGS, S.NO_NAGS_DESC, Prefs.NO_NAGS),
             new Setting(Category.INTERFACE, S.GROUP_PROFILE, S.NEW_PROFILE, S.NEW_PROFILE_DESC, Prefs.NEW_PROFILE),
             new Setting(Category.INTERFACE, S.GROUP_PROFILE, S.ACCOUNT_DATE, S.ACCOUNT_DATE_DESC, Prefs.ACCOUNT_DATE),
             new Setting(Category.INTERFACE, S.GROUP_PROFILE, S.HIDE_INBOX_STORIES, S.HIDE_INBOX_STORIES_DESC, Prefs.HIDE_INBOX_STORIES),
@@ -492,6 +495,9 @@ public final class ModSettingsActivity extends Activity {
             new Setting(Category.INTERFACE, S.GROUP_PROFILE, S.MESSAGE_TIME, S.MESSAGE_TIME_DESC, Prefs.MESSAGE_TIME),
             new Setting(Category.INTERFACE, S.GROUP_PROFILE, S.READ_ALL, S.READ_ALL_DESC, Prefs.READ_ALL),
             new Setting(Category.INTERFACE, S.GROUP_PROFILE, S.KEEP_UNSENT, S.KEEP_UNSENT_DESC, Prefs.KEEP_UNSENT),
+            new Setting(Category.INTERFACE, S.GROUP_TABS, S.HIDE_TAB_FRIENDS, null, Prefs.HIDE_TAB_FRIENDS),
+            new Setting(Category.INTERFACE, S.GROUP_TABS, S.HIDE_TAB_SHOP, null, Prefs.HIDE_TAB_SHOP),
+            new Setting(Category.INTERFACE, S.GROUP_TABS, S.HIDE_TAB_CREATE, S.HIDE_TAB_CREATE_DESC, Prefs.HIDE_TAB_CREATE),
             new Setting(Category.SOCIAL, null, S.COPY_COMMENT, S.COPY_COMMENT_DESC, Prefs.COPY_COMMENT_TEXT),
             new Setting(Category.SOCIAL, null, S.AUTO_TRANSLATE, S.AUTO_TRANSLATE_DESC, Prefs.AUTO_TRANSLATE),
             new Setting(Category.SOCIAL, null, S.COMMENT_REPOSTS, S.COMMENT_REPOSTS_DESC, Prefs.COMMENT_REPOSTS),
@@ -535,6 +541,8 @@ public final class ModSettingsActivity extends Activity {
             new Setting(Category.REGION, null, S.REGION_LANGUAGE, S.REGION_LANGUAGE_DESC, Prefs.REGION_LANGUAGE),
             new Setting(Category.REGION, null, S.FEED_REGION_OWN, S.FEED_REGION_OWN_DESC, Prefs.FEED_REGION_OWN),
             new Setting(Category.STREAKS, null, S.AUTO_STREAK, S.AUTO_STREAK_DESC, Prefs.AUTO_STREAK),
+            new Setting(Category.STREAKS, null, S.STREAK_REMINDER, S.STREAK_REMINDER_DESC, Prefs.STREAK_REMINDER),
+            new Setting(Category.ACCOUNT, null, S.UNFOLLOW_ALERTS, S.UNFOLLOW_ALERTS_DESC, Prefs.UNFOLLOW_ALERTS),
             new Setting(Category.LAB, null, S.EXTRA_FEATURES, S.EXTRA_FEATURES_DESC, Prefs.EXTRA_FEATURES),
             new Setting(Category.LAB, null, S.NO_LOGIN_WALL, S.NO_LOGIN_WALL_DESC, Prefs.NO_LOGIN_WALL),
             new Setting(Category.LAB, null, S.NO_HASHTAG_LIMIT, S.NO_HASHTAG_LIMIT_DESC, Prefs.NO_HASHTAG_LIMIT),
@@ -724,6 +732,7 @@ public final class ModSettingsActivity extends Activity {
         TextView status = (TextView) texts(info, I18n.get(S.FOLLOWERS_CHECK), " ").getChildAt(1);
         LinearLayout check = row(card);
         texts(check, I18n.get(S.FOLLOWERS_CHECK_NOW), null);
+        toggle(card, S.UNFOLLOW_ALERTS, S.UNFOLLOW_ALERTS_DESC, Prefs.UNFOLLOW_ALERTS);
         page.footer(I18n.get(S.FOLLOWERS_CHECK_DESC));
         LinearLayout lists = new LinearLayout(this);
         lists.setOrientation(LinearLayout.VERTICAL);
@@ -1024,7 +1033,8 @@ public final class ModSettingsActivity extends Activity {
             {"refresh rate", "REFRESH_RATE"}, {"story download", "STORY_DOWNLOAD"}, {"avatar download", "AVATAR_DOWNLOAD"},
             {"message time", "MESSAGE_TIME"}, {"chat menu", "CHAT_STICKER"}, {"hd upload", "HD_UPLOAD"},
             {"read receipts", "GHOST_READ"}, {"read all", "READ_ALL"},
-            {"unsent messages", "KEEP_UNSENT"}, {"double tap like", "NO_DOUBLE_TAP_LIKE"}, {"double tap seek", "DOUBLE_TAP_SEEK"}, {"LIVE record", "LIVE_RECORD"}};
+            {"unsent messages", "KEEP_UNSENT"}, {"double tap like", "NO_DOUBLE_TAP_LIKE"}, {"double tap seek", "DOUBLE_TAP_SEEK"}, {"LIVE record", "LIVE_RECORD"},
+            {"bottom tabs", "GROUP_TABS"}, {"no nags", "NO_NAGS"}, {"streak reminder", "STREAK_REMINDER"}, {"unfollow alerts", "UNFOLLOW_ALERTS"}};
 
     private View statusPage() {
         Page page = new Page(I18n.get(S.STATUS_TITLE), true);
@@ -1583,6 +1593,17 @@ public final class ModSettingsActivity extends Activity {
                 seconds -> String.format(locale, I18n.get(S.DOUBLE_TAP_SEEK_SECONDS), seconds), S.DOUBLE_TAP_SEEK_DESC, null);
     }
 
+    private String remindLabel() {
+        return String.format(locale, I18n.get(S.STREAK_REMIND_HOURS), StreakReminderPlan.hours(Prefs.number(Prefs.STREAK_REMIND_HOURS)));
+    }
+
+    private View remindSheet() {
+        List<Integer> choices = new ArrayList<>();
+        for (int hours : StreakReminderPlan.HOUR_CHOICES) choices.add(hours);
+        return choiceSheet(Prefs.STREAK_REMIND_HOURS, choices,
+                hours -> String.format(locale, I18n.get(S.STREAK_REMIND_HOURS), hours), S.STREAK_REMIND_FOOTER, null);
+    }
+
     private String bitrateLabel() {
         long mbps = Prefs.number(Prefs.HD_BITRATE);
         return mbps <= 0 ? I18n.get(S.FONT_TIKTOK) : String.format(locale, I18n.get(S.HD_MBPS), mbps);
@@ -2056,6 +2077,14 @@ public final class ModSettingsActivity extends Activity {
         TextView whom = navigation(settings, I18n.get(S.STREAK_RECIPIENTS), recipientsLabel(), view -> openSheet(recipientsSheet()));
         page.footer(I18n.get(S.STREAK_TIME_NOTE));
 
+        // The reminder works on its own, with auto streaks on or off.
+        page.section(I18n.get(S.GROUP_REMINDER));
+        LinearLayout reminder = page.card();
+        toggle(reminder, S.STREAK_REMINDER, S.STREAK_REMINDER_DESC, Prefs.STREAK_REMINDER);
+        TextView early = navigation(reminder, I18n.get(S.STREAK_REMIND_WHEN), remindLabel(), view -> openSheet(remindSheet()));
+        View earlyRow = (View) early.getParent();
+        subOption(earlyRow);
+
         // "Selected: N" needs the streak chats; read them once, quietly, while the page opens.
         new Thread(Safe.run("settings", () -> {
             List<AutoStreakManager.Partner> partners = AutoStreakManager.partners();
@@ -2074,6 +2103,8 @@ public final class ModSettingsActivity extends Activity {
             if (modes.getTag() instanceof Runnable) ((Runnable) modes.getTag()).run();
             what.setText(stickerLabel());
             whom.setText(recipientsLabel());
+            early.setText(remindLabel());
+            earlyRow.setVisibility(Prefs.on(Prefs.STREAK_REMINDER) ? View.VISIBLE : View.GONE);
             String id = StreakSticker.chosen();
             String key = id == null ? "fire" : id;
             if (!key.equals(shownSticker[0])) {
@@ -3093,7 +3124,8 @@ public final class ModSettingsActivity extends Activity {
             Prefs.UNMUTE, Prefs.SELF_REPOST, Prefs.HD_UPLOAD, Prefs.GHOST_ONLINE, Prefs.GHOST_READ,
             Prefs.COMMENT_PHOTOS, Prefs.NO_HASHTAG_LIMIT, Prefs.CAMERA_EXTRAS, Prefs.HIDE_ROOT, Prefs.PIP_FEED,
             Prefs.PREFER_H264, Prefs.PHOTO_BEST, Prefs.NO_MOTION_SENSORS, Prefs.NO_TIKTOK_ANALYTICS, Prefs.UPLOAD_ORIGINAL,
-            Prefs.FEED_REGION_OWN, Prefs.KEEP_UNSENT, Prefs.NO_DOUBLE_TAP_LIKE, Prefs.ACCOUNT_DATE, Prefs.LIVE_RECORD, Prefs.COMMENT_NO_LIMIT, Prefs.CLASSIC_EMOJI, Prefs.OFFLINE_MORE};
+            Prefs.FEED_REGION_OWN, Prefs.KEEP_UNSENT, Prefs.NO_DOUBLE_TAP_LIKE, Prefs.ACCOUNT_DATE, Prefs.LIVE_RECORD, Prefs.COMMENT_NO_LIMIT, Prefs.CLASSIC_EMOJI, Prefs.OFFLINE_MORE,
+            Prefs.NO_NAGS, Prefs.HIDE_TAB_FRIENDS, Prefs.HIDE_TAB_SHOP, Prefs.HIDE_TAB_CREATE, Prefs.STREAK_REMINDER, Prefs.UNFOLLOW_ALERTS};
 
     /**
      * A small mark after a row's title: an outlined "Beta" for settings under test, a plain

@@ -45,6 +45,8 @@ final class SettingsEntry {
     private static volatile WeakReference<Activity> resumed = new WeakReference<>(null);
     private static volatile long lastOpen;
     private static volatile boolean openPending;
+    /** A settings page to open with the screen, from a module notification; null for the main page. */
+    private static volatile String pendingPage;
 
     private SettingsEntry() { }
 
@@ -57,6 +59,8 @@ final class SettingsEntry {
                 Intent intent = (Intent) param.args[1];
                 if (!intent.getBooleanExtra(OPEN_EXTRA, false)) return;
                 intent.removeExtra(OPEN_EXTRA);
+                pendingPage = intent.getStringExtra(Notices.PAGE_EXTRA);
+                intent.removeExtra(Notices.PAGE_EXTRA);
                 openPending = true;
             }
         });
@@ -93,7 +97,11 @@ final class SettingsEntry {
         if (host == null) return;
         boolean dark = (host.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
-        host.startActivity(ModSettingsActivity.intent(host, dark));
+        Intent intent = ModSettingsActivity.intent(host, dark);
+        String page = pendingPage;
+        pendingPage = null;
+        if (page != null) intent.putExtra(Notices.PAGE_EXTRA, page);
+        host.startActivity(intent);
     }
 
     // ---- row ---------------------------------------------------------------------------
@@ -307,6 +315,8 @@ final class SettingsEntry {
                 Intent intent = activity.getIntent();
                 if (state == null && intent != null && intent.getBooleanExtra(OPEN_EXTRA, false)) {
                     intent.removeExtra(OPEN_EXTRA);
+                    pendingPage = intent.getStringExtra(Notices.PAGE_EXTRA);
+                    intent.removeExtra(Notices.PAGE_EXTRA);
                     openPending = true;
                 }
             }

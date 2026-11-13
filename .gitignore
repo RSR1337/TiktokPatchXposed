@@ -33,3 +33,12 @@ hs_err_pid*
 
 # Local test leftovers
 /test-ttmod-settings.xml
+
+Decompiled*/
+**/Decompiled*/
+/graft
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
+
+graphify-out/

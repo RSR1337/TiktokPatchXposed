@@ -101,6 +101,18 @@ final class AbOverrides {
             VALUES.put("studio_enable_ve_copy_with_metadata", true);
             VALUES.put("studio_enable_upload_source_file_directly", true);
         }
+        if (Prefs.on(Prefs.NO_NAGS)) {
+            // TikTok's own kill switches for its "turn on notifications" and email/SMS sign-up prompts.
+            for (String key : new String[]{"channel_auth_all_push_guide_disabled", "channel_auth_hybrid_all_push_guide_disabled",
+                    "channel_auth_all_edm_guide_disabled", "channel_auth_all_sms_guide_disabled"}) {
+                VALUES.put(key, true);
+            }
+            // The rating prompt shows for 1, for 2 (after likes) and for 0 (after activation); 3 is none of them.
+            VALUES.put("tt_praise_dialog_show_type", 3);
+            // Non-zero turns the share arrow into a WhatsApp button; the other one pulses it after a while.
+            VALUES.put("interction_share_button_whatsapp_style", 0);
+            VALUES.put("stay_home_share_guide", 0);
+        }
         if (Prefs.on(Prefs.CAMERA_EXTRAS)) {
             VALUES.put("camera_teleprompter_mode", 1);
             VALUES.put("video_capture_green_screen_standalone", true);
