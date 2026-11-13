@@ -82,6 +82,7 @@ final class LiveRecord {
     private static final Runnable TICK = new Runnable() {
         @Override public void run() {
             try {
+                watch();
                 refresh();
             } catch (Throwable error) {
                 Safe.log("LIVE record timer", error);
@@ -112,7 +113,18 @@ final class LiveRecord {
         Hooks.findAndHook(Activity.class, "onResume", new Hooks.Hook() {
             @Override protected void after(Hooks.Call param) {
                 Activity activity = (Activity) param.thisObject;
-                if (ROOM.equals(activity.getClass().getName()) && Build.VERSION.SDK_INT >= 29) attach(activity);
+                if (!ROOM.equals(activity.getClass().getName())) return;
+                Recorder active = recorder;
+                if (active != null && active.owner.get() != activity) left(active, "another LIVE room opened");
+                if (Build.VERSION.SDK_INT >= 29) attach(activity);
+            }
+        });
+        Hooks.findAndHook(Activity.class, "onPause", new Hooks.Hook() {
+            @Override protected void after(Hooks.Call param) {
+                Recorder active = recorder;
+                if (active != null && active.owner.get() == param.thisObject && ((Activity) param.thisObject).isFinishing()) {
+                    left(active, "LIVE room left");
+                }
             }
         });
         Hooks.findAndHook(Activity.class, "onDestroy", new Hooks.Hook() {
@@ -132,6 +144,36 @@ final class LiveRecord {
         if (data == stream || data.isEmpty() || !data.contains("flv")) return;
         if (!data.equals(stream)) RuntimeLog.log("LIVE record: stream seen (" + data.length() + " chars)");
         stream = data;
+    }
+
+    private static void watch() {
+        Recorder active = recorder;
+        if (active == null || active.stoppedAt > 0) return;
+        Activity owner = active.owner.get();
+        if (owner == null || owner.isFinishing() || owner.isDestroyed()) {
+            left(active, "LIVE room closed");
+            return;
+        }
+        String shown = roomId(currentRoom(owner));
+        if (active.room != null && shown != null && !shown.equals(active.room)) {
+            if (++active.moved >= 2) left(active, "another LIVE on screen");
+        } else {
+            active.moved = 0;
+        }
+    }
+
+    private static void left(Recorder active, String why) {
+        if (active.stoppedAt > 0) return;
+        RuntimeLog.log("LIVE record: stopped, " + why);
+        active.stop();
+    }
+
+    private static String roomId(Object room) {
+        if (room == null) return null;
+        Object id = Reflect.call(room, "getIdStr");
+        if (id instanceof String && !((String) id).isEmpty()) return (String) id;
+        id = Reflect.call(room, "getId");
+        return id instanceof Number && ((Number) id).longValue() != 0 ? String.valueOf(id) : null;
     }
 
     private static String freshStream() {
@@ -335,7 +377,31 @@ final class LiveRecord {
             if (next == null || next == fragment) break;
             fragment = next;
         }
-        return fragment == activity ? null : room(fragment);
+        Object room = fragment == activity ? null : room(fragment);
+        return room != null ? room : resumedRoom(Reflect.call(activity, "getSupportFragmentManager"), 0);
+    }
+
+    private static Object resumedRoom(Object manager, int depth) {
+        Object store = Reflect.get(manager, "mFragmentStore");
+        if (store == null || depth > 6) return null;
+        List<?> added = null;
+        for (Field field : Reflect.fields(store.getClass())) {
+            if (field.getType() != ArrayList.class || Modifier.isStatic(field.getModifiers())) continue;
+            try {
+                field.setAccessible(true);
+                added = new ArrayList<>((List<?>) field.get(store));
+            } catch (Throwable ignored) { }
+            break;
+        }
+        if (added == null) return null;
+        for (Object fragment : added) {
+            if (!Reflect.callBoolean(fragment, "isResumed") || !Reflect.callBoolean(fragment, "getUserVisibleHint")) continue;
+            Object deeper = resumedRoom(Reflect.get(fragment, "mChildFragmentManager"), depth + 1);
+            if (deeper != null) return deeper;
+            Object room = room(fragment);
+            if (room != null) return room;
+        }
+        return null;
     }
 
     private static String[] host(Activity activity) {
@@ -453,6 +519,8 @@ final class LiveRecord {
         final int width;
         final int height;
         final String[] host;
+        final String room;
+        int moved;
         volatile String path = "";
         final long startedAt = SystemClock.elapsedRealtime();
         volatile long stoppedAt;
@@ -466,6 +534,7 @@ final class LiveRecord {
             this.width = option.width;
             this.height = option.height;
             this.host = host;
+            this.room = roomId(currentRoom(activity));
         }
 
         void stop() {

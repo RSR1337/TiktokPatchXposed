@@ -51,6 +51,7 @@ Features marked 🧪 work but are not fully tested. All new features are off by 
 - **Hide "People you may know"**: videos and whole cards with people from your contacts.
 - **Hide paid content and products**, **hide AI videos**.
 - **Only fresh videos**: hides recommendations older than the chosen period.
+- **Video length**: hides recommendations shorter or longer than the limits you set, in seconds.
 - **Hide videos I've seen**: the module remembers what you watched and leaves it out when TikTok sends it again.
 - **Own filter**: by words, hashtags, authors, countries, minimum likes and views.
 
@@ -60,6 +61,7 @@ Features marked 🧪 work but are not fully tested. All new features are off by 
 - **Exact date and time**: on videos, stories, comments and reposts, with seconds if you like.
 - **Exact numbers**: likes, comments, shares, views and profile counts in full.
 - 🧪 **No like on double tap**: double-tapping a video no longer likes it.
+- **Double-tap edges to seek**: double-tap the left or right edge to rewind or skip 5, 10, 15 or 30 seconds.
 - 🧪 **Picture-in-picture**: TikTok's own floating video window.
 - **3× speed** in TikTok's own speed menu.
 - **Screen refresh rate**: hold 60, 90 or 120 Hz; TikTok no longer lowers it to the video's frame rate.

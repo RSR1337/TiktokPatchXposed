@@ -16,7 +16,7 @@ final class DoubleTapLike {
     static void install(ClassLoader loader) {
         Hooks.Hook skip = new Hooks.Hook() {
             @Override protected void before(Hooks.Call param) {
-                if (Prefs.on(Prefs.NO_DOUBLE_TAP_LIKE)) param.setResult(null);
+                if (Prefs.on(Prefs.NO_DOUBLE_TAP_LIKE) && !DoubleTapSeek.claims(param.thisObject)) param.setResult(null);
             }
         };
         int hooks = 0;

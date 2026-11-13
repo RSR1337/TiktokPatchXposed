@@ -69,10 +69,15 @@ final class Prefs {
     static final String HIDE_SEEN = "hide_seen_videos";
     static final String KEEP_UNSENT = "keep_unsent_messages";
     static final String NO_DOUBLE_TAP_LIKE = "no_double_tap_like";
+    static final String DOUBLE_TAP_SEEK = "double_tap_seek";
+    static final String DOUBLE_TAP_SEEK_SECONDS = "double_tap_seek_seconds";
     static final String ACCOUNT_DATE = "account_created_date";
     /** A REC button in LIVE rooms. Idea and first version by RSR1337 (PR #16). */
     static final String LIVE_RECORD = "live_record";
     static final String OLD_VIDEO_DAYS = "old_video_days";
+    static final String DURATION_FILTER = "duration_filter";
+    static final String DURATION_MIN = "duration_min_seconds";
+    static final String DURATION_MAX = "duration_max_seconds";
     static final int DEFAULT_OLD_VIDEO_DAYS = 90;
     /** Paid content, shop/product videos and search ads. */
     static final String PROMO = "hide_promo";
@@ -215,9 +220,11 @@ final class Prefs {
         DEFAULTS.put(READ_ON_REPLY, false);
         DEFAULTS.put(MESSAGE_TIME, false);
         DEFAULTS.put(OLD_VIDEOS, false);
+        DEFAULTS.put(DURATION_FILTER, false);
         DEFAULTS.put(HIDE_SEEN, false);
         DEFAULTS.put(KEEP_UNSENT, false);
         DEFAULTS.put(NO_DOUBLE_TAP_LIKE, false);
+        DEFAULTS.put(DOUBLE_TAP_SEEK, false);
         DEFAULTS.put(ACCOUNT_DATE, false);
         DEFAULTS.put(LIVE_RECORD, false);
         DEFAULTS.put(PROMO, true);
@@ -302,7 +309,7 @@ final class Prefs {
         for (String key : new String[]{FILTER_WORDS, FILTER_AUTHORS, FILTER_COUNTRIES, SPEEDS, TRANSLATE_EXCLUDE, STREAK_STICKER,
                 STREAK_STICKER_TITLE, STREAK_STICKER_URL, STREAK_EXCLUDED, ANDROID_ID, FONT_SOURCE, FONT_FILE, FEED_REGION,
                 DOWNLOAD_NAME, DOWNLOAD_FOLDER}) TEXTS.put(key, loaded.getString(key, ""));
-        for (String key : new String[]{FILTER_MIN_LIKES, FILTER_MIN_VIEWS}) NUMBERS.put(key, loaded.getLong(key, 0));
+        for (String key : new String[]{FILTER_MIN_LIKES, FILTER_MIN_VIEWS, DURATION_MIN, DURATION_MAX}) NUMBERS.put(key, loaded.getLong(key, 0));
         NUMBERS.put(ACCENT_COLOR, loaded.getLong(ACCENT_COLOR, DEFAULT_ACCENT));
         NUMBERS.put(OVERLAY_OPACITY, loaded.getLong(OVERLAY_OPACITY, 100));
         NUMBERS.put(REFRESH_RATE, loaded.getLong(REFRESH_RATE, 0));
@@ -311,13 +318,14 @@ final class Prefs {
         NUMBERS.put(QUALITY_WIFI, loaded.getLong(QUALITY_WIFI, 0));
         NUMBERS.put(QUALITY_MOBILE, loaded.getLong(QUALITY_MOBILE, 0));
         NUMBERS.put(DOWNLOAD_PLACE, loaded.getLong(DOWNLOAD_PLACE, 0));
+        NUMBERS.put(DOUBLE_TAP_SEEK_SECONDS, loaded.getLong(DOUBLE_TAP_SEEK_SECONDS, DoubleTapSeekPolicy.DEFAULT_STEP_SECONDS));
         rebuildRules();
     }
 
     /** Text strings, numbers and the region, besides the switches in {@link #DEFAULTS}. */
     private static final String[] TEXT_KEYS = {REGION, FILTER_WORDS, FILTER_AUTHORS, FILTER_COUNTRIES, SPEEDS, TRANSLATE_EXCLUDE,
             STREAK_STICKER, STREAK_STICKER_TITLE, STREAK_STICKER_URL, STREAK_EXCLUDED, FEED_REGION, DOWNLOAD_NAME, DOWNLOAD_FOLDER};
-    private static final String[] LONG_KEYS = {FILTER_MIN_LIKES, FILTER_MIN_VIEWS, ACCENT_COLOR, OVERLAY_OPACITY, REFRESH_RATE, HD_BITRATE, STREAK_TIME, QUALITY_WIFI, QUALITY_MOBILE, DOWNLOAD_PLACE};
+    private static final String[] LONG_KEYS = {FILTER_MIN_LIKES, FILTER_MIN_VIEWS, DURATION_MIN, DURATION_MAX, ACCENT_COLOR, OVERLAY_OPACITY, REFRESH_RATE, HD_BITRATE, STREAK_TIME, QUALITY_WIFI, QUALITY_MOBILE, DOWNLOAD_PLACE, DOUBLE_TAP_SEEK_SECONDS};
 
     /** All settings as JSON, for a backup the user keeps wherever they like. */
     static String export() {

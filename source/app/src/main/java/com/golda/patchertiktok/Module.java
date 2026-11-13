@@ -32,6 +32,7 @@ final class Module {
             run("resume position", () -> ResumePosition.install(loader));
             run("auto-scroll", () -> AutoScroll.install(loader));
             run("double tap like", () -> DoubleTapLike.install(loader));
+            run("double tap seek", () -> DoubleTapSeek.install(loader));
             run("comment copy", () -> CommentCopy.install(loader));
             run("comment media", () -> CommentMedia.install(loader));
             run("external browser", () -> ExternalLinks.install(loader));

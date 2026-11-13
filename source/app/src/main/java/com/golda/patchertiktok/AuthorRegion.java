@@ -32,8 +32,14 @@ final class AuthorRegion {
     private static final String OWNER = "com.golda.patchertiktok.flagOwner";
     private static final String WATCHED = "com.golda.patchertiktok.flagWatched";
     private static final String WRITTEN = "com.golda.patchertiktok.flagWritten";
+    private static final String BOUND = "com.golda.patchertiktok.flagBound";
+    private static final String BOUND_AWEME = "com.golda.patchertiktok.flagAweme";
+    private static final String ATTACH = "com.golda.patchertiktok.flagAttach";
+    private static final String AUTHOR_INFO = "com.ss.android.ugc.aweme.feed.assem.videoauthorinfo.VideoAuthorInfoRelationAssem";
+    private static final String ITEM_PARAMS = "com.ss.android.ugc.aweme.feed.model.VideoItemParams";
     private static Method currentAweme;
     private static Method pager;
+    private static Class<?> pagerType;
     private static int dateId;
 
     private AuthorRegion() { }
@@ -51,6 +57,7 @@ final class AuthorRegion {
             if (method.getParameterCount() == 0 && PAGER.equals(method.getReturnType().getName())) {
                 method.setAccessible(true);
                 pager = method;
+                pagerType = method.getReturnType();
             }
         }
         int hooks = 0;
@@ -63,7 +70,66 @@ final class AuthorRegion {
             });
             hooks++;
         }
-        RuntimeLog.log("author region: hooks=" + hooks);
+        RuntimeLog.log("author region: hooks=" + hooks + " bind=" + installBind(loader));
+    }
+
+    private static int installBind(ClassLoader loader) {
+        Class<?> assem = Hooks.findClass(AUTHOR_INFO, loader);
+        Class<?> params = Hooks.findClass(ITEM_PARAMS, loader);
+        if (assem == null || params == null) return 0;
+        int hooks = 0;
+        for (Method method : Reflect.methods(assem)) {
+            Class<?>[] types = method.getParameterTypes();
+            if (types.length != 1 || types[0] != params || method.getReturnType() != void.class) continue;
+            Hooks.hook(method, new Hooks.Hook() {
+                @Override protected void after(Hooks.Call param) {
+                    Object aweme = Reflect.call(param.args[0], "getAweme");
+                    Hooks.setExtra(param.thisObject, BOUND_AWEME, aweme);
+                    if (Prefs.on(Prefs.AUTHOR_REGION)) bind(param.thisObject, aweme);
+                }
+            });
+            hooks++;
+        }
+        return hooks;
+    }
+
+    private static void bind(Object assem, Object aweme) {
+        Object container = Reflect.call(assem, "getContainerView");
+        if (!(container instanceof View) || aweme == null || id((View) container) < 0) return;
+        View view = (View) container;
+        TextView label = pageLabel(view);
+        if (label == null) {
+            if (Hooks.getExtra(view, ATTACH) != null) return;
+            Hooks.setExtra(view, ATTACH, Boolean.TRUE);
+            view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View attached) {
+                    Object current = Hooks.getExtra(assem, BOUND_AWEME);
+                    if (current != null && Prefs.on(Prefs.AUTHOR_REGION)) {
+                        attached.post(Safe.run("author region", () -> bind(assem, current)));
+                    }
+                }
+
+                @Override public void onViewDetachedFromWindow(View detached) { }
+            });
+            return;
+        }
+        String code = region(aweme);
+        Hooks.setExtra(label, BOUND, Boolean.TRUE);
+        RegionCard.attach(label, code, Reflect.call(aweme, "getAuthor"), aweme, null);
+        pin(label, RegionFlag.of(code), null);
+    }
+
+    private static TextView pageLabel(View container) {
+        View found = container.findViewById(dateId);
+        if (found instanceof TextView) return (TextView) found;
+        if (pagerType == null) return null;
+        for (android.view.ViewParent parent = container.getParent(); parent instanceof View; parent = parent.getParent()) {
+            if (pagerType.isInstance(parent.getParent())) {
+                found = ((View) parent).findViewById(dateId);
+                return found instanceof TextView ? (TextView) found : null;
+            }
+        }
+        return null;
     }
 
     private static boolean profileWanted() {
@@ -104,7 +170,7 @@ final class AuthorRegion {
                 private void guardedAfterTextChanged(android.text.Editable text) {
                     // Our own write is not news.
                     if (label.getText().toString().equals(Hooks.getExtra(label, WRITTEN))) return;
-                    if (Hooks.getExtra(label, OWNER) == null) Hooks.setExtra(label, FLAG, null);
+                    if (Hooks.getExtra(label, OWNER) == null && Hooks.getExtra(label, BOUND) == null) Hooks.setExtra(label, FLAG, null);
                     label.post(Safe.run("author region", () -> refresh(label)));
                 }
             });

@@ -462,10 +462,12 @@ public final class ModSettingsActivity extends Activity {
             new Setting(Category.FEED, S.GROUP_REMOVE, S.PROMO, S.PROMO_DESC, Prefs.PROMO),
             new Setting(Category.FEED, S.GROUP_FILTERS, S.AI_CONTENT, S.AI_CONTENT_DESC, Prefs.AI_CONTENT),
             new Setting(Category.FEED, S.GROUP_FILTERS, S.OLD_VIDEOS, S.OLD_VIDEOS_DESC, Prefs.OLD_VIDEOS),
+            new Setting(Category.FEED, S.GROUP_FILTERS, S.DURATION_FILTER, S.DURATION_FILTER_DESC, Prefs.DURATION_FILTER),
             new Setting(Category.FEED, S.GROUP_FILTERS, S.HIDE_SEEN, S.HIDE_SEEN_DESC, Prefs.HIDE_SEEN),
             new Setting(Category.FEED, S.GROUP_FILTERS, S.CUSTOM_FILTER, S.CUSTOM_FILTER_DESC, Prefs.CUSTOM_FILTER),
             new Setting(Category.PLAYBACK, S.GROUP_PLAYBACK, S.AUTO_SCROLL, S.AUTO_SCROLL_DESC, Prefs.AUTO_SCROLL),
             new Setting(Category.PLAYBACK, S.GROUP_PLAYBACK, S.NO_DOUBLE_TAP_LIKE, S.NO_DOUBLE_TAP_LIKE_DESC, Prefs.NO_DOUBLE_TAP_LIKE),
+            new Setting(Category.PLAYBACK, S.GROUP_PLAYBACK, S.DOUBLE_TAP_SEEK, S.DOUBLE_TAP_SEEK_DESC, Prefs.DOUBLE_TAP_SEEK),
             new Setting(Category.PLAYBACK, S.GROUP_PLAYBACK, S.REMEMBER_SPEED, S.REMEMBER_SPEED_DESC, Prefs.REMEMBER_SPEED),
             new Setting(Category.PLAYBACK, S.GROUP_PLAYBACK, S.RESUME_POSITION, S.RESUME_POSITION_DESC, Prefs.RESUME_POSITION),
             new Setting(Category.PLAYBACK, S.GROUP_PLAYBACK, S.UNMUTE, S.UNMUTE_DESC, Prefs.UNMUTE),
@@ -1022,7 +1024,7 @@ public final class ModSettingsActivity extends Activity {
             {"refresh rate", "REFRESH_RATE"}, {"story download", "STORY_DOWNLOAD"}, {"avatar download", "AVATAR_DOWNLOAD"},
             {"message time", "MESSAGE_TIME"}, {"chat menu", "CHAT_STICKER"}, {"hd upload", "HD_UPLOAD"},
             {"read receipts", "GHOST_READ"}, {"read all", "READ_ALL"},
-            {"unsent messages", "KEEP_UNSENT"}, {"double tap like", "NO_DOUBLE_TAP_LIKE"}, {"LIVE record", "LIVE_RECORD"}};
+            {"unsent messages", "KEEP_UNSENT"}, {"double tap like", "NO_DOUBLE_TAP_LIKE"}, {"double tap seek", "DOUBLE_TAP_SEEK"}, {"LIVE record", "LIVE_RECORD"}};
 
     private View statusPage() {
         Page page = new Page(I18n.get(S.STATUS_TITLE), true);
@@ -1245,6 +1247,14 @@ public final class ModSettingsActivity extends Activity {
                 value.setCompoundDrawablesRelative(swatch((int) Prefs.number(Prefs.ACCENT_COLOR), dp(22)), null, null, null);
                 row.setVisibility(Prefs.on(Prefs.ACCENT) ? View.VISIBLE : View.GONE);
             });
+        } else if (Prefs.DOUBLE_TAP_SEEK.equals(key)) {
+            TextView value = navigation(card, I18n.get(S.DOUBLE_TAP_SEEK_STEP), seekStepLabel(), view -> openSheet(seekStepSheet()));
+            View row = (View) value.getParent();
+            subOption(row);
+            syncs.add(() -> {
+                value.setText(seekStepLabel());
+                row.setVisibility(Prefs.on(Prefs.DOUBLE_TAP_SEEK) ? View.VISIBLE : View.GONE);
+            });
         } else if (Prefs.HD_UPLOAD.equals(key)) {
             TextView value = navigation(card, I18n.get(S.HD_BITRATE), bitrateLabel(), view -> openSheet(bitrateSheet()));
             View row = (View) value.getParent();
@@ -1292,6 +1302,14 @@ public final class ModSettingsActivity extends Activity {
             syncs.add(() -> {
                 value.setText(ageLabel());
                 row.setVisibility(Prefs.on(Prefs.OLD_VIDEOS) ? View.VISIBLE : View.GONE);
+            });
+        } else if (Prefs.DURATION_FILTER.equals(key)) {
+            TextView value = navigation(card, I18n.get(S.DURATION_LIMITS), durationLabel(),
+                    view -> push(durationPage(), true));
+            View row = (View) value.getParent();
+            syncs.add(() -> {
+                value.setText(durationLabel());
+                row.setVisibility(Prefs.on(Prefs.DURATION_FILTER) ? View.VISIBLE : View.GONE);
             });
         }
     }
@@ -1551,6 +1569,18 @@ public final class ModSettingsActivity extends Activity {
     private View qualitySheet(String key) {
         List<Integer> choices = java.util.Arrays.asList(PlaybackQuality.AUTO, PlaybackQuality.BEST, PlaybackQuality.SAVER);
         return choiceSheet(key, choices, mode -> I18n.get(QUALITY_NAMES[mode]), S.QUALITY_FOOTER, null);
+    }
+
+    private String seekStepLabel() {
+        int seconds = DoubleTapSeekPolicy.normalizeStepSeconds(Prefs.number(Prefs.DOUBLE_TAP_SEEK_SECONDS));
+        return String.format(locale, I18n.get(S.DOUBLE_TAP_SEEK_SECONDS), seconds);
+    }
+
+    private View seekStepSheet() {
+        List<Integer> choices = new ArrayList<>();
+        for (int seconds : DoubleTapSeekPolicy.STEP_CHOICES) choices.add(seconds);
+        return choiceSheet(Prefs.DOUBLE_TAP_SEEK_SECONDS, choices,
+                seconds -> String.format(locale, I18n.get(S.DOUBLE_TAP_SEEK_SECONDS), seconds), S.DOUBLE_TAP_SEEK_DESC, null);
     }
 
     private String bitrateLabel() {
@@ -2886,6 +2916,25 @@ public final class ModSettingsActivity extends Activity {
             if (AGE_DAYS[index] == days) return I18n.get(AGE_NAMES[index]);
         }
         return String.format(locale, I18n.get(S.AGE_DAYS), days);
+    }
+
+    private View durationPage() {
+        Page page = new Page(I18n.get(S.DURATION_FILTER), true);
+        LinearLayout card = page.card();
+        numberRow(card, I18n.get(S.DURATION_MIN), Prefs.DURATION_MIN);
+        numberRow(card, I18n.get(S.DURATION_MAX), Prefs.DURATION_MAX);
+        page.footer(I18n.get(S.DURATION_FOOTER));
+        return page.root;
+    }
+
+    private String durationLabel() {
+        long min = Prefs.number(Prefs.DURATION_MIN);
+        long max = Prefs.number(Prefs.DURATION_MAX);
+        String seconds = I18n.get(S.DURATION_SECONDS);
+        if (min > 0 && max > 0) return String.format(locale, "%d–", min) + String.format(locale, seconds, max);
+        if (min > 0) return "≥ " + String.format(locale, seconds, min);
+        if (max > 0) return "≤ " + String.format(locale, seconds, max);
+        return I18n.get(S.OFF);
     }
 
     private String regionLabel() {

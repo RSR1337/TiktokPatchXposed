@@ -1,5 +1,7 @@
 package com.golda.patchertiktok;
 
+import android.os.SystemClock;
+
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -11,6 +13,9 @@ final class FeedFilter {
     private static final String SNAPSHOT = "com.golda.patchertiktok.cleanFeed";
     private static final String RECOMMENDED = "com.golda.patchertiktok.recommendedFeed";
     private static final String KEPT = "com.golda.patchertiktok.keptForLoading";
+    private static final int REFILLS = 8;
+    private static final long REFILL_MS = 12000;
+    private static final ThreadLocal<Boolean> REFILLING = new ThreadLocal<>();
     private static final String FEED_SOURCE = "com.ss.android.ugc.aweme.feed.FeedApiService";
     private static final String CACHE_TYPE = "com.ss.android.ugc.aweme.feed.model.AwemeBizOptExtKt";
     private static volatile Method cacheType;
@@ -132,12 +137,23 @@ final class FeedFilter {
         Class<?> service = Hooks.findClass(FEED_SOURCE, loader);
         if (service == null || Hooks.hookAll(service, "fetchFeedList", new Hooks.Hook() {
             @Override protected void after(Hooks.Call param) {
+                if (REFILLING.get() != null) return;
                 Object list = param.getResult();
                 if (list == null) return;
                 Hooks.setExtra(list, RECOMMENDED, Boolean.TRUE);
-                Object items = Reflect.get(list, "items");
-                if (!(items instanceof List<?>)) return;
-                List<?> filtered = filter((List<?>) items, true, true);
+                List<?> items = items(list);
+                if (items == null) return;
+                List<?> filtered = filter(items, true, true, false);
+                if (filtered.isEmpty() && !items.isEmpty()) {
+                    Object fresh = refill(param);
+                    if (fresh != null) {
+                        param.setResult(list = fresh);
+                        Hooks.setExtra(list, RECOMMENDED, Boolean.TRUE);
+                        filtered = filter(items = items(fresh), true, true, false);
+                    } else {
+                        filtered = filter(items, true, true);
+                    }
+                }
                 if (filtered != items) {
                     try {
                         Hooks.setField(list, "items", filtered);
@@ -148,6 +164,31 @@ final class FeedFilter {
         }) == 0) {
             RuntimeLog.log("feed filter: For You source not found, age and own filters apply nowhere");
         }
+    }
+
+    private static Object refill(Hooks.Call param) {
+        long deadline = SystemClock.elapsedRealtime() + REFILL_MS;
+        REFILLING.set(Boolean.TRUE);
+        try {
+            Method fetch = (Method) param.method;
+            fetch.setAccessible(true);
+            for (int attempt = 0; attempt < REFILLS && SystemClock.elapsedRealtime() < deadline; attempt++) {
+                Object list = fetch.invoke(param.thisObject, param.args);
+                List<?> items = list == null ? null : items(list);
+                if (items == null || items.isEmpty()) return null;
+                if (!filter(items, true, true, false).isEmpty()) return list;
+            }
+        } catch (Throwable error) {
+            RuntimeLog.log("feed filter: refill stopped: " + error);
+        } finally {
+            REFILLING.remove();
+        }
+        return null;
+    }
+
+    private static List<?> items(Object list) {
+        Object items = Reflect.get(list, "items");
+        return items instanceof List<?> ? (List<?>) items : null;
     }
 
     private static boolean recommended(Object list) {
@@ -197,7 +238,11 @@ final class FeedFilter {
         long cutoff = recommended ? ageLimit : 0;
         long cachedCutoff = !recommended && incoming ? ageLimit : 0;
         boolean seen = recommended && incoming && Prefs.on(Prefs.HIDE_SEEN);
-        if (!ads && !live && !suggested && !promo && !ai && rules.isEmpty() && cutoff == 0 && cachedCutoff == 0 && !seen) return items;
+        boolean length = recommended && Prefs.on(Prefs.DURATION_FILTER);
+        long minSeconds = length ? Prefs.number(Prefs.DURATION_MIN) : 0;
+        long maxSeconds = length ? Prefs.number(Prefs.DURATION_MAX) : 0;
+        if (!ads && !live && !suggested && !promo && !ai && rules.isEmpty() && cutoff == 0 && cachedCutoff == 0 && !seen
+                && minSeconds == 0 && maxSeconds == 0) return items;
         ArrayList<Object> filtered = null;
         Object fallback = null;
         long fallbackTime = -1;
@@ -218,6 +263,7 @@ final class FeedFilter {
                 boolean chosen = (ai && ContentFilter.isAi(aweme))
                         || (cutoff > 0 && created > 0 && created < cutoff)
                         || ContentFilter.hiddenByRules(aweme, rules)
+                        || outsideLength(aweme, minSeconds, maxSeconds)
                         || (seen && SeenVideos.seen(aweme));
                 if (chosen) {
                     remove = true;
@@ -242,6 +288,24 @@ final class FeedFilter {
             if (recommended) Hooks.setExtra(unwrap(fallback), KEPT, Boolean.TRUE);
         }
         return filtered != null ? filtered : items;
+    }
+
+    private static boolean outsideLength(Object aweme, long minSeconds, long maxSeconds) {
+        if (minSeconds <= 0 && maxSeconds <= 0 || aweme == null || isPhoto(aweme)) return false;
+        return outsideLength(ResumePosition.duration(aweme), minSeconds, maxSeconds);
+    }
+
+    static boolean outsideLength(long durationMs, long minSeconds, long maxSeconds) {
+        if (durationMs <= 0) return false;
+        long seconds = Math.round(durationMs / 1000.0);
+        return minSeconds > 0 && seconds < minSeconds || maxSeconds > 0 && seconds > maxSeconds;
+    }
+
+    private static boolean isPhoto(Object aweme) {
+        Object type = Reflect.call(aweme, "getAwemeType");
+        return type instanceof Number && ((Number) type).intValue() == 150
+                || Reflect.call(aweme, "getPhotoModeImageInfo") != null
+                || Reflect.call(aweme, "getPhotoModeTextInfo") != null;
     }
 
     static boolean hiddenWhenShown(Object aweme) {

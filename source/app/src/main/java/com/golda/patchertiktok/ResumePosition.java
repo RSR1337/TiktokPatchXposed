@@ -123,7 +123,7 @@ final class ResumePosition {
         return value instanceof Number ? ((Number) value).longValue() : 0L;
     }
 
-    private static Method seek(Object manager) {
+    static Method seek(Object manager) {
         if (manager == null) return null;
         try {
             Method method = manager.getClass().getMethod("seek", float.class);
@@ -134,7 +134,7 @@ final class ResumePosition {
         }
     }
 
-    private static Object invoke(Method method, Object target) {
+    static Object invoke(Method method, Object target) {
         try {
             return method.invoke(target);
         } catch (Throwable error) {
