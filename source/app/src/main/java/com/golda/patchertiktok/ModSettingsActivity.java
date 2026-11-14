@@ -460,6 +460,7 @@ public final class ModSettingsActivity extends Activity {
     private static final Setting[] SETTINGS = {
             new Setting(Category.FEED, S.GROUP_REMOVE, S.ADS, S.ADS_DESC, Prefs.ADS),
             new Setting(Category.FEED, S.GROUP_REMOVE, S.LIVE, S.LIVE_DESC, Prefs.LIVE),
+            new Setting(Category.FEED, S.GROUP_REMOVE, S.LIVE_FEED, S.LIVE_FEED_DESC, Prefs.LIVE_FEED),
             new Setting(Category.FEED, S.GROUP_REMOVE, S.ACQUAINTANCES, S.ACQUAINTANCES_DESC, Prefs.ACQUAINTANCES),
             new Setting(Category.FEED, S.GROUP_REMOVE, S.PROMO, S.PROMO_DESC, Prefs.PROMO),
             new Setting(Category.FEED, S.GROUP_FILTERS, S.AI_CONTENT, S.AI_CONTENT_DESC, Prefs.AI_CONTENT),
@@ -1034,7 +1035,7 @@ public final class ModSettingsActivity extends Activity {
             {"message time", "MESSAGE_TIME"}, {"chat menu", "CHAT_STICKER"}, {"hd upload", "HD_UPLOAD"},
             {"read receipts", "GHOST_READ"}, {"read all", "READ_ALL"},
             {"unsent messages", "KEEP_UNSENT"}, {"double tap like", "NO_DOUBLE_TAP_LIKE"}, {"double tap seek", "DOUBLE_TAP_SEEK"}, {"LIVE record", "LIVE_RECORD"},
-            {"bottom tabs", "GROUP_TABS"}, {"no nags", "NO_NAGS"}, {"streak reminder", "STREAK_REMINDER"}, {"unfollow alerts", "UNFOLLOW_ALERTS"}};
+            {"bottom tabs", "GROUP_TABS"}, {"bottom bar", "GROUP_TABS"}, {"no nags", "NO_NAGS"}, {"streak reminder", "STREAK_REMINDER"}, {"unfollow alerts", "UNFOLLOW_ALERTS"}};
 
     private View statusPage() {
         Page page = new Page(I18n.get(S.STATUS_TITLE), true);
@@ -3125,7 +3126,7 @@ public final class ModSettingsActivity extends Activity {
             Prefs.COMMENT_PHOTOS, Prefs.NO_HASHTAG_LIMIT, Prefs.CAMERA_EXTRAS, Prefs.HIDE_ROOT, Prefs.PIP_FEED,
             Prefs.PREFER_H264, Prefs.PHOTO_BEST, Prefs.NO_MOTION_SENSORS, Prefs.NO_TIKTOK_ANALYTICS, Prefs.UPLOAD_ORIGINAL,
             Prefs.FEED_REGION_OWN, Prefs.KEEP_UNSENT, Prefs.NO_DOUBLE_TAP_LIKE, Prefs.ACCOUNT_DATE, Prefs.LIVE_RECORD, Prefs.COMMENT_NO_LIMIT, Prefs.CLASSIC_EMOJI, Prefs.OFFLINE_MORE,
-            Prefs.NO_NAGS, Prefs.HIDE_TAB_FRIENDS, Prefs.HIDE_TAB_SHOP, Prefs.HIDE_TAB_CREATE, Prefs.STREAK_REMINDER, Prefs.UNFOLLOW_ALERTS};
+            Prefs.NO_NAGS, Prefs.HIDE_TAB_FRIENDS, Prefs.HIDE_TAB_SHOP, Prefs.HIDE_TAB_CREATE, Prefs.STREAK_REMINDER, Prefs.UNFOLLOW_ALERTS, Prefs.LIVE_FEED};
 
     /**
      * A small mark after a row's title: an outlined "Beta" for settings under test, a plain

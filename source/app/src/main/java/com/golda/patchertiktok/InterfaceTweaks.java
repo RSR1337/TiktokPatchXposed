@@ -1,5 +1,10 @@
 package com.golda.patchertiktok;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 /**
  * Smaller interface switches. The Inbox builds its widgets from injectors that each say whether
  * they are enabled; the stories row above the chats ("skylight") is one of them. Without an account
@@ -74,6 +79,71 @@ final class InterfaceTweaks {
             }) > 0) found++;
         }
         RuntimeLog.log("bottom tabs: " + found + " of " + TABS.length + " switches");
+    }
+
+    private static final String TAB_BAR_FINGERPRINT = "collectBottomTabsV2: ";
+
+    // TikTok's usual bar path never calls enable(); this filter is what actually hides the tabs.
+    static void installTabBar(ClassLoader loader) {
+        Class<?> builder = Discovery.firstClass(loader, TAB_BAR_FINGERPRINT);
+        if (builder == null) {
+            RuntimeLog.log("bottom bar builder not found");
+            return;
+        }
+        int hooked = 0;
+        for (java.lang.reflect.Method method : Reflect.methods(builder)) {
+            Class<?>[] parameters = method.getParameterTypes();
+            if (!"kotlin.Pair".equals(method.getReturnType().getName()) || parameters.length != 3
+                    || !android.app.Activity.class.isAssignableFrom(parameters[0]) || parameters[2] != int.class) continue;
+            if (Hooks.tryHook(method, new Hooks.Hook() {
+                @Override protected void after(Hooks.Call param) {
+                    if (param.hasThrowable() || param.getResult() == null) return;
+                    Object filtered = withoutHiddenTabs(param.getResult());
+                    if (filtered != null) param.setResult(filtered);
+                }
+            })) hooked++;
+        }
+        RuntimeLog.log("bottom bar builder: " + hooked + " in " + builder.getName());
+    }
+
+    private static Object withoutHiddenTabs(Object pair) {
+        try {
+            Object first = pair.getClass().getMethod("getFirst").invoke(pair);
+            Object second = pair.getClass().getMethod("getSecond").invoke(pair);
+            if (!(first instanceof List<?>) || !(second instanceof List<?>)) return null;
+            Set<String> hiddenTags = new HashSet<>();
+            List<Object> protocols = new ArrayList<>();
+            for (Object protocol : (List<?>) second) {
+                if (protocol != null && hidden(protocol.getClass().getName())) {
+                    hiddenTags.add(String.valueOf(call(protocol, "getTag")));
+                } else {
+                    protocols.add(protocol);
+                }
+            }
+            if (hiddenTags.isEmpty()) return null;
+            List<Object> nodes = new ArrayList<>();
+            for (Object node : (List<?>) first) {
+                if (node == null || !hiddenTags.contains(String.valueOf(call(node, "tag")))) nodes.add(node);
+            }
+            RuntimeLog.log("bottom bar: hid " + hiddenTags + ", " + nodes.size() + " tabs left");
+            return pair.getClass().getConstructor(Object.class, Object.class).newInstance(nodes, protocols);
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            RuntimeLog.log("bottom bar not filtered: " + error);
+            return null;
+        }
+    }
+
+    private static Object call(Object target, String name) throws ReflectiveOperationException {
+        java.lang.reflect.Method method = target.getClass().getMethod(name);
+        method.setAccessible(true);
+        return method.invoke(target);
+    }
+
+    private static boolean hidden(String className) {
+        for (String[] tab : TABS) {
+            if (tab[0].equals(className) && Prefs.on(tab[1])) return true;
+        }
+        return false;
     }
 
     /**

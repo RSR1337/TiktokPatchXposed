@@ -86,7 +86,7 @@ final class I18n {
         REGION_DETAILS, REGION_DETAILS_DESC, AGE_DAY, AGE_3_DAYS,
         DURATION_FILTER, DURATION_FILTER_DESC, DURATION_LIMITS, DURATION_MIN, DURATION_MAX, DURATION_FOOTER, DURATION_SECONDS,
         DOUBLE_TAP_SEEK, DOUBLE_TAP_SEEK_DESC, DOUBLE_TAP_SEEK_STEP, DOUBLE_TAP_SEEK_SECONDS,
-        GROUP_TABS, HIDE_TAB_FRIENDS, HIDE_TAB_SHOP, HIDE_TAB_CREATE, HIDE_TAB_CREATE_DESC, NO_NAGS, NO_NAGS_DESC, GROUP_REMINDER, STREAK_REMINDER, STREAK_REMINDER_DESC, STREAK_REMIND_WHEN, STREAK_REMIND_HOURS, STREAK_REMIND_FOOTER, STREAK_REMIND_TITLE, STREAK_REMIND_TEXT, UNFOLLOW_ALERTS, UNFOLLOW_ALERTS_DESC, UNFOLLOW_ONE, UNFOLLOW_MANY, FOLLOWERS_CHANNEL
+        GROUP_TABS, HIDE_TAB_FRIENDS, HIDE_TAB_SHOP, HIDE_TAB_CREATE, HIDE_TAB_CREATE_DESC, NO_NAGS, NO_NAGS_DESC, GROUP_REMINDER, STREAK_REMINDER, STREAK_REMINDER_DESC, STREAK_REMIND_WHEN, STREAK_REMIND_HOURS, STREAK_REMIND_FOOTER, STREAK_REMIND_TITLE, STREAK_REMIND_TEXT, UNFOLLOW_ALERTS, UNFOLLOW_ALERTS_DESC, UNFOLLOW_ONE, UNFOLLOW_MANY, FOLLOWERS_CHANNEL, LIVE_FEED, LIVE_FEED_DESC
     }
 
     private static final Map<String, String[]> TABLES = new HashMap<>();
@@ -163,7 +163,8 @@ final class I18n {
                 "If a streak starts fading later, the reminder comes when it starts to fade. Android may deliver it a few minutes late to save battery.", "Streak with %s is ending",
                 "%1$d days. It ends at %2$s; send a message to keep it", "Unfollow notifications",
                 "Once a day, a few minutes after you open TikTok, your followers are checked as with “Check now”, and a notification says who left. The first check only remembers the list", "%s unfollowed you",
-                "%d people unfollowed you", "Followers"
+                "%d people unfollowed you", "Followers",
+                "Hide LIVE in Home", "Live streams in For You and the other feeds; the LIVE button stays"
         });
         TABLES.put("ru", new String[]{
                 "TiktokPatchXposed", "Лента",
@@ -236,7 +237,8 @@ final class I18n {
                 "Если огонёк начинает гаснуть позже, напоминание придёт, когда он начнёт гаснуть. Android может доставить его на несколько минут позже ради экономии батареи.", "Огонёк скоро сгорит: %s",
                 "%1$d дн. Сгорит в %2$s — напишите, чтобы сохранить", "Уведомления об отписках",
                 "Раз в день, через несколько минут после открытия TikTok, подписчики проверяются как по «Проверить», и уведомление показывает, кто отписался. Первая проверка только запоминает список", "Отписка: %s",
-                "Отписок: %d", "Подписчики"
+                "Отписок: %d", "Подписчики",
+                "Скрыть LIVE в ленте", "Трансляции в «Рекомендациях» и других лентах; кнопка LIVE остаётся"
         });
         TABLES.put("uk", new String[]{
                 "TiktokPatchXposed", "Стрічка",
@@ -309,7 +311,8 @@ final class I18n {
                 "Якщо вогник починає згасати пізніше, нагадування прийде, коли він почне згасати. Android може доставити його на кілька хвилин пізніше, щоб заощадити батарею.", "Вогник скоро згасне: %s",
                 "%1$d дн. Згасне о %2$s — напишіть, щоб зберегти", "Сповіщення про відписки",
                 "Раз на день, за кілька хвилин після відкриття TikTok, підписники перевіряються, як за «Перевірити», і сповіщення показує, хто відписався. Перша перевірка лише запам’ятовує список", "Відписка: %s",
-                "Відписок: %d", "Підписники"
+                "Відписок: %d", "Підписники",
+                "Сховати LIVE у стрічці", "Трансляції в «Для тебе» та інших стрічках; кнопка LIVE лишається"
         });
         TABLES.put("de", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -382,7 +385,8 @@ final class I18n {
                 "Beginnt eine Flamme erst später zu verblassen, kommt die Erinnerung, sobald sie verblasst. Android stellt sie zum Akkusparen eventuell ein paar Minuten später zu.", "Flamme mit %s erlischt bald",
                 "%1$d Tage. Endet um %2$s – schreib eine Nachricht, um sie zu halten", "Benachrichtigung bei Entfolgen",
                 "Einmal am Tag, ein paar Minuten nach dem Öffnen von TikTok, werden deine Follower wie mit „Jetzt prüfen“ geprüft, und eine Benachrichtigung zeigt, wer gegangen ist. Die erste Prüfung merkt sich nur die Liste", "%s folgt dir nicht mehr",
-                "%d Personen folgen dir nicht mehr", "Follower"
+                "%d Personen folgen dir nicht mehr", "Follower",
+                "LIVE im Feed ausblenden", "Livestreams in „Für dich“ und den anderen Feeds; der LIVE-Button bleibt"
         });
         TABLES.put("es", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -455,7 +459,8 @@ final class I18n {
                 "Si una racha empieza a apagarse más tarde, el recordatorio llega cuando empieza a apagarse. Android puede entregarlo unos minutos tarde para ahorrar batería.", "La racha con %s está por terminar",
                 "%1$d días. Termina a las %2$s; envía un mensaje para mantenerla", "Avisos de quién deja de seguirte",
                 "Una vez al día, unos minutos después de abrir TikTok, se revisan tus seguidores como con «Revisar ahora» y una notificación dice quién se fue. La primera revisión solo guarda la lista", "%s dejó de seguirte",
-                "%d personas dejaron de seguirte", "Seguidores"
+                "%d personas dejaron de seguirte", "Seguidores",
+                "Ocultar LIVE en el feed", "Directos en «Para ti» y los demás feeds; el botón LIVE se queda"
         });
         TABLES.put("pt", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -528,7 +533,8 @@ final class I18n {
                 "Se uma sequência começar a apagar mais tarde, o lembrete chega quando ela começar a apagar. O Android pode entregá-lo alguns minutos depois para poupar bateria.", "A sequência com %s está acabando",
                 "%1$d dias. Acaba às %2$s; mande uma mensagem para mantê-la", "Avisos de quem deixou de seguir",
                 "Uma vez por dia, alguns minutos depois de abrir o TikTok, seus seguidores são verificados como em “Verificar agora”, e uma notificação mostra quem saiu. A primeira verificação só guarda a lista", "%s deixou de seguir você",
-                "%d pessoas deixaram de seguir você", "Seguidores"
+                "%d pessoas deixaram de seguir você", "Seguidores",
+                "Ocultar LIVE no feed", "Lives em “Para você” e nos outros feeds; o botão LIVE continua"
         });
         TABLES.put("fr", new String[]{
                 "TiktokPatchXposed", "Fil",
@@ -601,7 +607,8 @@ final class I18n {
                 "Si une série commence à s’éteindre plus tard, le rappel arrive quand elle commence à s’éteindre. Android peut le livrer quelques minutes plus tard pour économiser la batterie.", "La série avec %s se termine bientôt",
                 "%1$d jours. Se termine à %2$s ; envoyez un message pour la garder", "Notifications de désabonnement",
                 "Une fois par jour, quelques minutes après l’ouverture de TikTok, vos abonnés sont vérifiés comme avec « Vérifier », et une notification indique qui est parti. La première vérification mémorise seulement la liste", "%s s’est désabonné(e)",
-                "%d personnes se sont désabonnées", "Abonnés"
+                "%d personnes se sont désabonnées", "Abonnés",
+                "Masquer les LIVE du fil", "Les lives dans « Pour toi » et les autres fils ; le bouton LIVE reste"
         });
         TABLES.put("it", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -674,7 +681,8 @@ final class I18n {
                 "Se una serie inizia a spegnersi più tardi, il promemoria arriva quando inizia a spegnersi. Android può consegnarlo qualche minuto dopo per risparmiare batteria.", "La serie con %s sta per finire",
                 "%1$d giorni. Finisce alle %2$s; invia un messaggio per mantenerla", "Notifiche di chi smette di seguirti",
                 "Una volta al giorno, qualche minuto dopo l’apertura di TikTok, i follower vengono controllati come con «Controlla ora» e una notifica dice chi se n’è andato. Il primo controllo memorizza solo l’elenco", "%s ha smesso di seguirti",
-                "%d persone hanno smesso di seguirti", "Follower"
+                "%d persone hanno smesso di seguirti", "Follower",
+                "Nascondi le LIVE nel feed", "Le dirette in «Per te» e negli altri feed; il pulsante LIVE resta"
         });
         TABLES.put("pl", new String[]{
                 "TiktokPatchXposed", "Kanał",
@@ -747,7 +755,8 @@ final class I18n {
                 "Jeśli seria zacznie gasnąć później, przypomnienie przyjdzie, gdy zacznie gasnąć. Android może je dostarczyć kilka minut później, by oszczędzać baterię.", "Seria wkrótce się skończy: %s",
                 "Dni: %1$d. Kończy się o %2$s; napisz wiadomość, aby ją utrzymać", "Powiadomienia o utracie obserwujących",
                 "Raz dziennie, kilka minut po otwarciu TikToka, obserwujący są sprawdzani jak przez „Sprawdź teraz”, a powiadomienie pokazuje, kto odszedł. Pierwsze sprawdzenie tylko zapamiętuje listę", "%s przestał(a) Cię obserwować",
-                "Przestało Cię obserwować: %d", "Obserwujący"
+                "Przestało Cię obserwować: %d", "Obserwujący",
+                "Ukryj LIVE w feedzie", "Transmisje na żywo w „Dla Ciebie” i innych feedach; przycisk LIVE zostaje"
         });
         TABLES.put("tr", new String[]{
                 "TiktokPatchXposed", "Akış",
@@ -820,7 +829,8 @@ final class I18n {
                 "Bir seri daha geç sönmeye başlarsa hatırlatıcı sönmeye başladığında gelir. Android pil tasarrufu için birkaç dakika geç iletebilir.", "%s ile seri bitmek üzere",
                 "%1$d gün. %2$s saatinde bitiyor; korumak için mesaj gönder", "Takipten çıkma bildirimleri",
                 "Günde bir kez, TikTok'u açtıktan birkaç dakika sonra takipçilerin “Şimdi kontrol et”teki gibi kontrol edilir ve kimin ayrıldığını bir bildirim söyler. İlk kontrol yalnızca listeyi hatırlar", "%s seni takipten çıktı",
-                "%d kişi seni takipten çıktı", "Takipçiler"
+                "%d kişi seni takipten çıktı", "Takipçiler",
+                "Akışta LIVE'ı gizle", "Sana Özel ve diğer akışlardaki canlı yayınlar; LIVE düğmesi kalır"
         });
         TABLES.put("id", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -893,7 +903,8 @@ final class I18n {
                 "Jika streak mulai memudar lebih lambat, pengingat datang saat streak mulai memudar. Android bisa mengirimnya beberapa menit terlambat untuk menghemat baterai.", "Streak dengan %s akan berakhir",
                 "%1$d hari. Berakhir pukul %2$s; kirim pesan untuk mempertahankannya", "Notifikasi berhenti mengikuti",
                 "Sekali sehari, beberapa menit setelah TikTok dibuka, pengikutmu diperiksa seperti dengan “Periksa sekarang”, dan notifikasi memberi tahu siapa yang pergi. Pemeriksaan pertama hanya mengingat daftarnya", "%s berhenti mengikutimu",
-                "%d orang berhenti mengikutimu", "Pengikut"
+                "%d orang berhenti mengikutimu", "Pengikut",
+                "Sembunyikan LIVE di beranda", "Siaran LIVE di Untuk Anda dan feed lain; tombol LIVE tetap ada"
         });
         TABLES.put("ar", new String[]{
                 "TiktokPatchXposed", "الموجز", "حظر الإعلانات", "الإعلانات في الموجز وعند بدء التشغيل وقوائم الفيديو الأخرى", "إخفاء البث المباشر",
@@ -995,7 +1006,8 @@ final class I18n {
                 "إذا بدأت السلسلة بالخفوت لاحقًا، يصل التذكير عند بدء خفوتها. قد يؤخره Android بضع دقائق لتوفير البطارية.", "سلسلة التفاعل مع %s على وشك الانتهاء",
                 "%1$d يوم. تنتهي عند %2$s؛ أرسل رسالة للحفاظ عليها", "إشعارات إلغاء المتابعة",
                 "مرة يوميًا، بعد دقائق من فتح TikTok، يُفحص متابعوك كما في «افحص الآن»، ويخبرك إشعار بمن غادر. الفحص الأول يحفظ القائمة فقط", "ألغى %s متابعتك",
-                "عدد من ألغوا متابعتك: %d", "المتابعون"
+                "عدد من ألغوا متابعتك: %d", "المتابعون",
+                "إخفاء البث المباشر من الرئيسية", "البث المباشر في «لك» وباقي صفحات الرئيسية، ويبقى زر LIVE"
         });
         TABLES.put("zh", new String[]{
                 "TiktokPatchXposed", "推荐", "屏蔽广告", "推荐流、启动时和其他视频列表中的广告", "隐藏直播", "推荐流中的直播和 LIVE 按钮", "隐藏“你可能认识的人”", "根据你的通讯录推荐的视频",
@@ -1071,7 +1083,8 @@ final class I18n {
                 "如果火花较晚才开始变暗，提醒会在开始变暗时到达。Android 为了省电可能会延迟几分钟送达。", "与 %s 的火花即将熄灭",
                 "已持续 %1$d 天。将于 %2$s 熄灭，发条消息就能保住", "取消关注通知",
                 "每天一次，在打开 TikTok 几分钟后，像“立即检查”一样检查你的粉丝，并通过通知告诉你谁取消了关注。第一次检查只会记录列表", "%s 取消了关注你",
-                "%d 人取消了关注你", "粉丝"
+                "%d 人取消了关注你", "粉丝",
+                "在首页隐藏直播", "“推荐”和其他信息流中的直播；保留 LIVE 按钮"
         });
     }
 

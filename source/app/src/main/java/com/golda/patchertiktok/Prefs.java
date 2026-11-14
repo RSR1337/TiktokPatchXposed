@@ -16,6 +16,7 @@ final class Prefs {
 
     static final String ADS = "block_ads";
     static final String LIVE = "hide_live";
+    static final String LIVE_FEED = "hide_live_feed";
     static final String ACQUAINTANCES = "hide_acquaintances";
     static final String SEEKBAR = "seekbar";
     static final String NO_WATERMARK = "no_watermark";
@@ -207,6 +208,7 @@ final class Prefs {
     static {
         DEFAULTS.put(ADS, true);
         DEFAULTS.put(LIVE, true);
+        DEFAULTS.put(LIVE_FEED, false);
         DEFAULTS.put(ACQUAINTANCES, true);
         DEFAULTS.put(SEEKBAR, true);
         DEFAULTS.put(NO_WATERMARK, true);

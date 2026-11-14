@@ -228,7 +228,7 @@ final class FeedFilter {
     private static List<?> filter(List<?> items, boolean recommended, boolean incoming, boolean keepOne) {
         if (items == null || items.isEmpty()) return items;
         boolean ads = Prefs.on(Prefs.ADS);
-        boolean live = Prefs.on(Prefs.LIVE);
+        boolean live = Prefs.on(Prefs.LIVE) || Prefs.on(Prefs.LIVE_FEED);
         boolean suggested = Prefs.on(Prefs.ACQUAINTANCES);
         boolean promo = Prefs.on(Prefs.PROMO);
         boolean ai = Prefs.on(Prefs.AI_CONTENT);

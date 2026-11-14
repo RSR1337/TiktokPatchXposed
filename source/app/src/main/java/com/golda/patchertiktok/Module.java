@@ -100,6 +100,7 @@ final class Module {
         if (!main) return;
         run("language", () -> I18n.use(app.getResources().getConfiguration().getLocales().get(0)));
         run("code index", () -> Discovery.init(app));
+        run("bottom bar", () -> InterfaceTweaks.installTabBar(loader));
         run("friend card", () -> FeedFilter.installCardInsertion(loader));
         run("seen videos", () -> SeenVideos.install(app, loader));
         run("stories seen", () -> StoriesSeen.install(app, loader));
