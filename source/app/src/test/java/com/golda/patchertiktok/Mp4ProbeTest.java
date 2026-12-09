@@ -60,6 +60,14 @@ public class Mp4ProbeTest {
         assertNull(Mp4Probe.parseBytes("not-an-mp4".getBytes(StandardCharsets.US_ASCII), 10));
     }
 
+    @Test public void completenessRequiresResolutionFpsAndTotalBytes() {
+        assertFalse(Mp4Probe.isComplete(null));
+        assertFalse(Mp4Probe.isComplete(new Mp4Probe.Result(1080, 1920, 0, 1000L, "avc1", true, true)));
+        assertFalse(Mp4Probe.isComplete(new Mp4Probe.Result(1080, 1920, 60, 0L, "avc1", true, false)));
+        assertFalse(Mp4Probe.isComplete(new Mp4Probe.Result(0, 0, 60, 1000L, "avc1", true, false)));
+        assertTrue(Mp4Probe.isComplete(new Mp4Probe.Result(1080, 1920, 60, 1000L, "avc1", true, false)));
+    }
+
     private static byte[] progressiveMoov(int width, int height, int timescale, int samples, long totalDelta,
             String codec, boolean withAudio) {
         byte[] hdlr = fullBox("hdlr", 0, 0, new byte[]{0, 0, 0, 0, 'v', 'i', 'd', 'e', 0, 0, 0, 0});

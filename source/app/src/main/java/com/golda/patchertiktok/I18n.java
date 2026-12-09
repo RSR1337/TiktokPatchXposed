@@ -89,7 +89,9 @@ final class I18n {
         GROUP_TABS, HIDE_TAB_FRIENDS, HIDE_TAB_SHOP, HIDE_TAB_CREATE, HIDE_TAB_CREATE_DESC, NO_NAGS, NO_NAGS_DESC, GROUP_REMINDER, STREAK_REMINDER, STREAK_REMINDER_DESC, STREAK_REMIND_WHEN, STREAK_REMIND_HOURS, STREAK_REMIND_FOOTER, STREAK_REMIND_TITLE, STREAK_REMIND_TEXT, UNFOLLOW_ALERTS, UNFOLLOW_ALERTS_DESC, UNFOLLOW_ONE, UNFOLLOW_MANY, FOLLOWERS_CHANNEL, LIVE_FEED, LIVE_FEED_DESC,
         HIDE_TAB_INBOX, HIDE_TAB_INBOX_DESC, LIVE_REGION, LIVE_REGION_DESC,
         LIVE_UNBLUR, LIVE_UNBLUR_DESC, LIVE_ENIGMA, LIVE_ENIGMA_DESC,
-        AGE_HOURS, AGE_HOURS_HINT, TAB_MAIN, MODE_ALL, PICKS, ACCENT_SHORT
+        AGE_HOURS, AGE_HOURS_HINT, TAB_MAIN, MODE_ALL, PICKS, ACCENT_SHORT,
+        DL_SLIDESHOW, DL_SLIDESHOW_DESC, DL_SLIDESHOW_ONE_DESC, DL_SELECT_PHOTOS, DL_SELECT_PHOTOS_DESC,
+        DL_SELECT_ALL, DL_SELECT_NONE, DL_SELECT_COUNT, DL_SAVE_SELECTED, DL_MERGE_SELECTED, DL_MERGING
     }
 
     private static final Map<String, String[]> TABLES = new HashMap<>();
@@ -172,7 +174,10 @@ final class I18n {
                 "Flags in LIVE", "Country flags after names in LIVE comments and in the profile card. LIVE sends no country, so each commenter is looked up once in the background from one of their public videos; people without public videos get no flag",
                 "Unblur LIVE match scores", "Disables client-side blurring on high match scores and the rival smoke debuff; only shows exact points when TikTok's server still sends them",
                 "Recognize Enigma in LIVE", "Sets the Enigma recognition flag on LIVE user and profile card requests; TikTok's server may still withhold masked accounts",
-                "%d hours", "Number of hours", "Main", "All", "Choose", "Color"
+                "%d hours", "Number of hours", "Main", "All", "Choose", "Color",
+                "Video with sound", "%d photos with sound (MP4)", "Photo with sound (MP4)",
+                "Select photos", "Save or merge selected (%d)", "Select all", "Clear",
+                "%1$d of %2$d selected", "Save photos (%d)", "Video with sound (%d)", "Creating video…"
         });
         TABLES.put("ru", new String[]{
                 "TiktokPatchXposed", "Лента",
@@ -251,7 +256,10 @@ final class I18n {
                 "Флаги в LIVE", "Флаги стран после имён в комментариях LIVE и в карточке профиля. LIVE не передаёт страну, поэтому каждый комментатор один раз проверяется в фоне по одному из его публичных видео; у кого нет публичных видео, флага не будет",
                 "Снять размытие очков в LIVE", "Отключает локальное размытие высоких очков в баттлах и эффект дыма соперника; точные очки видны, только если сервер TikTok продолжает их отправлять",
                 "Распознавать Enigma в LIVE", "Устанавливает флаг распознавания Enigma в запросах профиля LIVE; сервер TikTok всё равно может скрывать замаскированные аккаунты",
-                "%d ч.", "Количество часов", "Главное", "Все", "Выбор", "Цвет"
+                "%d ч.", "Количество часов", "Главное", "Все", "Выбор", "Цвет",
+                "Видео со звуком", "Фото (%d) со звуком (MP4)", "Фото со звуком (MP4)",
+                "Выбрать фото", "Сохранить или объединить (%d)", "Выбрать все", "Снять",
+                "Выбрано: %1$d из %2$d", "Сохранить фото (%d)", "Видео со звуком (%d)", "Создание видео…"
         });
         TABLES.put("uk", new String[]{
                 "TiktokPatchXposed", "Стрічка",
@@ -330,7 +338,10 @@ final class I18n {
                 "Прапори в LIVE", "Прапори країн після імен у коментарях LIVE і в картці профілю. LIVE не передає країну, тому кожного коментатора один раз перевіряють у фоні за одним із його публічних відео; хто не має публічних відео, лишиться без прапора",
                 "Зняти розмиття очок у LIVE", "Вимикає локальне розмиття високих очок у батлах та ефект диму суперника; точні очки видно, лише якщо сервер TikTok надсилає їх",
                 "Розпізнавати Enigma в LIVE", "Встановлює прапор розпізнавання Enigma у запитах профілю LIVE; сервер TikTok усе одно може приховувати замасковані акаунти",
-                "%d год.", "Кількість годин", "Головне", "Усі", "Вибір", "Колір"
+                "%d год.", "Кількість годин", "Головне", "Усі", "Вибір", "Колір",
+                "Відео зі звуком", "Фото (%d) зі звуком (MP4)", "Фото зі звуком (MP4)",
+                "Обрати фото", "Зберегти або об’єднати (%d)", "Обрати всі", "Очистити",
+                "Обрано: %1$d з %2$d", "Зберегти фото (%d)", "Відео зі звуком (%d)", "Створення відео…"
         });
         TABLES.put("de", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -409,7 +420,10 @@ final class I18n {
                 "Flaggen im LIVE", "Länderflaggen nach den Namen in LIVE-Kommentaren und in der Profilkarte. LIVE sendet kein Land, daher wird jede Person einmal im Hintergrund anhand eines ihrer öffentlichen Videos nachgeschlagen; wer keine öffentlichen Videos hat, bekommt keine Flagge",
                 "LIVE-Match-Punkte entschärfen", "Deaktiviert die lokale Unschärfe hoher Match-Punkte und den Rauch-Debuff des Gegners; exakte Punkte erscheinen nur, wenn TikToks Server sie sendet",
                 "Enigma im LIVE erkennen", "Setzt das Enigma-Erkennungsflag bei LIVE-Nutzer- und Profilkarten-Anfragen; TikToks Server kann maskierte Konten dennoch verbergen",
-                "%d Stunden", "Anzahl der Stunden", "Wichtig", "Alle", "Auswahl", "Farbe"
+                "%d Stunden", "Anzahl der Stunden", "Wichtig", "Alle", "Auswahl", "Farbe",
+                "Video mit Ton", "%d Fotos mit Ton (MP4)", "Foto mit Ton (MP4)",
+                "Fotos auswählen", "Ausgewählte speichern oder verbinden (%d)", "Alle", "Keine",
+                "%1$d von %2$d ausgewählt", "Fotos speichern (%d)", "Video mit Ton (%d)", "Video wird erstellt…"
         });
         TABLES.put("es", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -488,7 +502,10 @@ final class I18n {
                 "Banderas en LIVE", "Banderas de país tras los nombres en los comentarios del LIVE y en la tarjeta de perfil. El LIVE no envía el país, así que cada persona se consulta una vez en segundo plano a partir de uno de sus videos públicos; quien no tenga videos públicos no tendrá bandera",
                 "Quitar desenfoque de puntos en LIVE", "Desactiva el desenfoque local de puntuaciones altas en batallas y el efecto de humo rival; solo muestra puntos exactos si el servidor de TikTok los envía",
                 "Reconocer Enigma en LIVE", "Activa la marca de reconocimiento Enigma en solicitudes de usuario y tarjeta de perfil en LIVE; el servidor de TikTok puede seguir ocultando cuentas enmascaradas",
-                "%d horas", "Número de horas", "Principal", "Todo", "Elegir", "Color"
+                "%d horas", "Número de horas", "Principal", "Todo", "Elegir", "Color",
+                "Vídeo con sonido", "%d fotos con sonido (MP4)", "Foto con sonido (MP4)",
+                "Seleccionar fotos", "Guardar o combinar (%d)", "Todas", "Limpiar",
+                "%1$d de %2$d seleccionadas", "Guardar fotos (%d)", "Vídeo con sonido (%d)", "Creando vídeo…"
         });
         TABLES.put("pt", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -567,7 +584,10 @@ final class I18n {
                 "Bandeiras na LIVE", "Bandeiras de país após os nomes nos comentários da LIVE e no cartão de perfil. A LIVE não envia o país, então cada pessoa é consultada uma vez em segundo plano por um de seus vídeos públicos; quem não tem vídeos públicos fica sem bandeira",
                 "Remover desfoque de pontos na LIVE", "Desativa o desfoque local de pontuações altas em batalhas e o efeito de fumaça rival; os pontos exatos só aparecem se o servidor do TikTok os enviar",
                 "Reconhecer Enigma na LIVE", "Define a flag de reconhecimento Enigma nas solicitações de usuário e cartão de perfil na LIVE; o servidor do TikTok ainda pode ocultar contas mascaradas",
-                "%d horas", "Número de horas", "Principal", "Tudo", "Escolher", "Cor"
+                "%d horas", "Número de horas", "Principal", "Tudo", "Escolher", "Cor",
+                "Vídeo com som", "%d fotos com som (MP4)", "Foto com som (MP4)",
+                "Selecionar fotos", "Salvar ou juntar (%d)", "Todas", "Limpar",
+                "%1$d de %2$d selecionadas", "Salvar fotos (%d)", "Vídeo com som (%d)", "Criando vídeo…"
         });
         TABLES.put("fr", new String[]{
                 "TiktokPatchXposed", "Fil",
@@ -646,7 +666,10 @@ final class I18n {
                 "Drapeaux en LIVE", "Drapeaux de pays après les noms dans les commentaires du LIVE et dans la carte de profil. Le LIVE n’envoie pas de pays : chaque personne est recherchée une fois en arrière-plan à partir d’une de ses vidéos publiques ; sans vidéo publique, pas de drapeau",
                 "Déflouter les points en LIVE", "Désactive le floutage local des scores élevés en match et l’effet de fumée adverse ; les points exacts ne s’affichent que si le serveur TikTok les envoie",
                 "Reconnaître Enigma en LIVE", "Active l’indicateur de reconnaissance Enigma sur les requêtes utilisateur et carte de profil LIVE ; le serveur TikTok peut tout de même masquer les comptes",
-                "%d heures", "Nombre d’heures", "Essentiel", "Tout", "Choisir", "Couleur"
+                "%d heures", "Nombre d’heures", "Essentiel", "Tout", "Choisir", "Couleur",
+                "Vidéo avec son", "%d photos avec son (MP4)", "Photo avec son (MP4)",
+                "Sélectionner des photos", "Enregistrer ou fusionner (%d)", "Tout", "Effacer",
+                "%1$d sur %2$d sélectionnées", "Enregistrer (%d)", "Vidéo avec son (%d)", "Création de la vidéo…"
         });
         TABLES.put("it", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -725,7 +748,10 @@ final class I18n {
                 "Bandiere nelle LIVE", "Bandiere del paese dopo i nomi nei commenti delle LIVE e nella scheda profilo. La LIVE non invia il paese, quindi ogni persona viene cercata una volta in background da uno dei suoi video pubblici; chi non ha video pubblici resta senza bandiera",
                 "Rimuovi sfocatura punteggi LIVE", "Disattiva la sfocatura locale dei punteggi alti nei match e l’effetto fumo rivale; i punti esatti appaiono solo se il server di TikTok li invia",
                 "Riconosci Enigma in LIVE", "Imposta il flag di riconoscimento Enigma nelle richieste utente e scheda profilo LIVE; il server di TikTok può comunque nascondere gli account mascherati",
-                "%d ore", "Numero di ore", "Principale", "Tutto", "Scegli", "Colore"
+                "%d ore", "Numero di ore", "Principale", "Tutto", "Scegli", "Colore",
+                "Video con audio", "%d foto con audio (MP4)", "Foto con audio (MP4)",
+                "Seleziona foto", "Salva o unisci (%d)", "Tutte", "Deseleziona",
+                "%1$d di %2$d selezionate", "Salva foto (%d)", "Video con audio (%d)", "Creazione video…"
         });
         TABLES.put("pl", new String[]{
                 "TiktokPatchXposed", "Kanał",
@@ -804,7 +830,10 @@ final class I18n {
                 "Flagi w LIVE", "Flagi krajów po nazwach w komentarzach LIVE i na karcie profilu. LIVE nie podaje kraju, więc każda osoba jest raz sprawdzana w tle na podstawie jednego z jej publicznych filmów; kto nie ma publicznych filmów, nie dostanie flagi",
                 "Usuń rozmycie punktów LIVE", "Wyłącza lokalne rozmycie wysokich wyników w bitwach oraz efekt dymu rywala; dokładne punkty widać tylko wtedy, gdy wysyła je serwer TikToka",
                 "Rozpoznawaj Enigma w LIVE", "Ustawia flagę rozpoznawania Enigma w żądaniach użytkownika i karty profilu LIVE; serwer TikToka może nadal ukrywać zamaskowane konta",
-                "%d godz.", "Liczba godzin", "Główne", "Wszystko", "Wybór", "Kolor"
+                "%d godz.", "Liczba godzin", "Główne", "Wszystko", "Wybór", "Kolor",
+                "Wideo z dźwiękiem", "Zdjęcia (%d) z dźwiękiem (MP4)", "Zdjęcie z dźwiękiem (MP4)",
+                "Wybierz zdjęcia", "Zapisz lub połącz (%d)", "Wszystkie", "Wyczyść",
+                "Wybrano %1$d z %2$d", "Zapisz zdjęcia (%d)", "Wideo z dźwiękiem (%d)", "Tworzenie wideo…"
         });
         TABLES.put("tr", new String[]{
                 "TiktokPatchXposed", "Akış",
@@ -883,7 +912,10 @@ final class I18n {
                 "LIVE'da bayraklar", "LIVE yorumlarında ve profil kartında isimlerin ardından ülke bayrakları. LIVE ülke göndermez; bu yüzden her kişi, herkese açık videolarından biriyle arka planda bir kez sorgulanır. Herkese açık videosu olmayanlarda bayrak görünmez",
                 "LIVE maç puanı bulanıklığını kaldır", "Maçlardaki yüksek puan bulanıklığını ve rakip duman efektini yerel olarak kapatır; kesin puanlar yalnızca TikTok sunucusu gönderiyorsa görünür",
                 "LIVE'da Enigma'yı tanı", "LIVE kullanıcı ve profil kartı isteklerinde Enigma tanıma bayrağını açar; TikTok sunucusu maskeli hesapları yine de gizleyebilir",
-                "%d saat", "Saat sayısı", "Ana", "Tümü", "Seç", "Renk"
+                "%d saat", "Saat sayısı", "Ana", "Tümü", "Seç", "Renk",
+                "Sesli video", "Sesli %d fotoğraf (MP4)", "Sesli fotoğraf (MP4)",
+                "Fotoğrafları seç", "Seçilenleri kaydet veya birleştir (%d)", "Tümü", "Temizle",
+                "%2$d fotoğraftan %1$d seçildi", "Fotoğrafları kaydet (%d)", "Sesli video (%d)", "Video oluşturuluyor…"
         });
         TABLES.put("id", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -962,7 +994,10 @@ final class I18n {
                 "Bendera di LIVE", "Bendera negara setelah nama di komentar LIVE dan di kartu profil. LIVE tidak mengirim negara, jadi setiap orang dicek sekali di latar belakang dari salah satu video publiknya; yang tidak punya video publik tidak mendapat bendera",
                 "Hilangkan blur poin LIVE", "Menonaktifkan blur lokal pada skor pertandingan tinggi dan efek asap lawan; poin persis hanya tampil jika server TikTok tetap mengirimkannya",
                 "Kenali Enigma di LIVE", "Mengaktifkan flag pengenalan Enigma pada permintaan pengguna dan kartu profil LIVE; server TikTok mungkin tetap menyembunyikan akun bertopeng",
-                "%d jam", "Jumlah jam", "Utama", "Semua", "Pilih", "Warna"
+                "%d jam", "Jumlah jam", "Utama", "Semua", "Pilih", "Warna",
+                "Video dengan suara", "%d foto dengan suara (MP4)", "Foto dengan suara (MP4)",
+                "Pilih foto", "Simpan atau gabungkan (%d)", "Semua", "Hapus",
+                "%1$d dari %2$d dipilih", "Simpan foto (%d)", "Video dengan suara (%d)", "Membuat video…"
         });
         TABLES.put("ar", new String[]{
                 "TiktokPatchXposed", "الموجز", "حظر الإعلانات", "الإعلانات في الموجز وعند بدء التشغيل وقوائم الفيديو الأخرى", "إخفاء البث المباشر",
@@ -1070,7 +1105,10 @@ final class I18n {
                 "الأعلام في البث المباشر", "أعلام الدول بعد الأسماء في تعليقات البث المباشر وفي بطاقة الملف الشخصي. لا يرسل البث المباشر الدولة، لذا يُبحث عن كل شخص مرة واحدة في الخلفية من أحد فيديوهاته العامة؛ ومن لا يملك فيديوهات عامة لا يظهر له علم",
                 "إلغاء تضبيب نقاط البث المباشر", "يعطّل التضبيب المحلي للنقاط العالية في الجولات وتأثير الدخان على نقاط المنافس؛ تظهر الأرقام الدقيقة فقط إذا أرسلها خادم TikTok",
                 "التعرّف على حسابات Enigma في البث", "يفعّل علامة التعرّف على دور Enigma في طلبات المستخدم وبطاقة الملف الشخصي في البث؛ قد يستمر خادم TikTok في إخفاء الحسابات المقنّعة",
-                "%d ساعة", "عدد الساعات", "الرئيسي", "الكل", "اختيار", "اللون"
+                "%d ساعة", "عدد الساعات", "الرئيسي", "الكل", "اختيار", "اللون",
+                "فيديو مع الصوت", "%d صور مع الصوت (MP4)", "صورة مع الصوت (MP4)",
+                "تحديد الصور", "حفظ أو دمج المحددة (%d)", "تحديد الكل", "مسح",
+                "تم تحديد %1$d من %2$d", "حفظ الصور (%d)", "فيديو مع الصوت (%d)", "جارٍ إنشاء الفيديو…"
         });
         TABLES.put("zh", new String[]{
                 "TiktokPatchXposed", "推荐", "屏蔽广告", "推荐流、启动时和其他视频列表中的广告", "隐藏直播", "推荐流中的直播和 LIVE 按钮", "隐藏“你可能认识的人”", "根据你的通讯录推荐的视频",
@@ -1152,7 +1190,10 @@ final class I18n {
                 "直播中的国旗", "在直播评论和个人资料卡中的名字后显示国旗。直播不提供国家信息，因此会在后台根据每位评论者的一个公开视频查询一次；没有公开视频的人不会显示国旗",
                 "取消直播比赛积分模糊", "关闭本地对高分比赛积分的模糊处理和对手烟雾遮挡效果；仅在 TikTok 服务器仍下发精确积分时可见",
                 "尝试识别直播 Enigma", "在直播用户和资料卡请求中启用 Enigma 识别标志；TikTok 服务器仍可能隐藏已戴面具的账号",
-                "%d 小时", "小时数", "常用", "全部", "选择", "颜色"
+                "%d 小时", "小时数", "常用", "全部", "选择", "颜色",
+                "带声音的视频", "%d 张照片与声音 (MP4)", "照片与声音 (MP4)",
+                "选择照片", "保存或合并所选 (%d)", "全选", "清空",
+                "已选 %1$d / %2$d", "保存照片 (%d)", "带声音的视频 (%d)", "正在生成视频…"
         });
     }
 

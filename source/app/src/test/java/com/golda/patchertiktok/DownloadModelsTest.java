@@ -54,6 +54,7 @@ public class DownloadModelsTest {
         DownloadModels.Item audio = DownloadModels.audio(post);
         assertEquals(DownloadFormat.Kind.AUDIO, audio.kind);
         assertEquals("https://cdn.example/sound", audio.urls.get(0));
+        assertEquals(18_000L, DownloadModels.musicDurationMs(post));
     }
 
     @Test public void emptyRawBitRateFallsBackToBitRate() {
@@ -137,6 +138,16 @@ public class DownloadModelsTest {
         assertEquals("https://cdn.example/h264-60", choices.get(0).urls.get(0));
     }
 
+    @Test public void probedBestVideoIndexPrefersHigherResolutionAndFpsWhileKeepingTiesInOrder() {
+        DownloadModels.Item low = new DownloadModels.Item(DownloadFormat.Kind.VIDEO,
+                Collections.singletonList("https://cdn.example/low"), 720, 1280, 1_000_000, 1_000_000, false, 30);
+        DownloadModels.Item h264Best = new DownloadModels.Item(DownloadFormat.Kind.VIDEO,
+                Collections.singletonList("https://cdn.example/h264"), 1080, 1920, 2_000_000, 2_000_000, false, 60);
+        DownloadModels.Item hevcTie = new DownloadModels.Item(DownloadFormat.Kind.VIDEO,
+                Collections.singletonList("https://cdn.example/hevc"), 1080, 1920, 3_000_000, 3_000_000, false, 60);
+        assertEquals(1, DownloadModels.bestVideoIndex(Arrays.asList(low, h264Best, hevcTie)));
+    }
+
     public static final class Post {
         final Video video = new Video();
         Music music;
@@ -202,5 +213,6 @@ public class DownloadModelsTest {
 
     public static final class Music {
         public Address getPlayUrl() { return new Address("sound"); }
+        public int getDuration() { return 18; }
     }
 }

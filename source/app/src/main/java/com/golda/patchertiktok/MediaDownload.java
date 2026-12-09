@@ -12,6 +12,7 @@ import android.provider.MediaStore;
 
 import java.io.BufferedInputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -49,56 +50,112 @@ final class MediaDownload {
         return false;
     }
 
-    private static void saveUrl(Context context, DownloadModels.Item item, String url,
-            DownloadName.Info info, String batch, int index, int total, long now) throws IOException {
-        ContentResolver resolver = context.getContentResolver();
-        DownloadFormat.Kind kind = item.kind;
-        HttpURLConnection connection = null;
-        Uri row = null;
-        File legacyFile = null;
-        boolean published = false;
+    /** Downloads {@code item} into {@code destination} after validating container headers; null if all mirrors fail. */
+    static DownloadFormat.Format fetchToFile(DownloadModels.Item item, File destination) {
+        if (item == null || destination == null) return null;
+        for (String url : item.urls) {
+            try {
+                DownloadFormat.Format format = downloadUrlToFile(item.kind, url, destination);
+                if (format != null) return format;
+            } catch (Exception ignored) {
+                destination.delete();
+            }
+        }
+        return null;
+    }
+
+    /** Publishes an already-prepared local file into MediaStore (or legacy storage) with user naming/folder settings. */
+    static boolean saveFile(Context context, File source, DownloadFormat.Kind kind, String mime, String extension,
+            String quality, DownloadName.Info info, String batch, int index, int total, long now) {
+        if (context == null || source == null || !source.isFile() || source.length() <= 0) return false;
+        String name = DownloadName.file(Prefs.text(Prefs.DOWNLOAD_NAME), info, kind, quality, index,
+                total, batch, extension, now, TimeZone.getDefault());
+        Target target = target(kind, info, now);
         try {
-            connection = open(url);
+            writeToTarget(context, target, name, mime, output -> {
+                try (InputStream input = new FileInputStream(source)) {
+                    copy(input, output, source.length(), 2L << 30);
+                }
+            });
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private static DownloadFormat.Format downloadUrlToFile(DownloadFormat.Kind kind, String url, File destination)
+            throws IOException {
+        HttpURLConnection connection = open(url);
+        try {
             long length = connection.getContentLengthLong();
-            long limit = kind == DownloadFormat.Kind.PHOTO ? 64L << 20 : 2L << 30;
+            long limit = limitFor(kind);
             if (length > limit) throw new IOException("Media too large");
             try (BufferedInputStream input = new BufferedInputStream(connection.getInputStream(), 64 * 1024)) {
-                input.mark(64);
-                byte[] head = new byte[64];
-                int count = 0;
-                while (count < head.length) {
-                    int read = input.read(head, count, head.length - count);
-                    if (read < 0) break;
-                    count += read;
+                DownloadFormat.Format format = sniffFormat(input, kind);
+                if (format == null) throw new IOException("Unknown media container");
+                try (OutputStream output = new FileOutputStream(destination)) {
+                    copy(input, output, length, limit);
                 }
-                input.reset();
-                DownloadFormat.Format format = DownloadFormat.detect(kind, head, count);
+                return format;
+            }
+        } finally {
+            disconnectQuietly(connection);
+        }
+    }
+
+    private static void saveUrl(Context context, DownloadModels.Item item, String url,
+            DownloadName.Info info, String batch, int index, int total, long now) throws IOException {
+        DownloadFormat.Kind kind = item.kind;
+        HttpURLConnection connection = open(url);
+        try {
+            long length = connection.getContentLengthLong();
+            long limit = limitFor(kind);
+            if (length > limit) throw new IOException("Media too large");
+            try (BufferedInputStream input = new BufferedInputStream(connection.getInputStream(), 64 * 1024)) {
+                DownloadFormat.Format format = sniffFormat(input, kind);
                 if (format == null) throw new IOException("Unknown media container");
                 String name = DownloadName.file(Prefs.text(Prefs.DOWNLOAD_NAME), info, kind, quality(item), index,
                         total, batch, format.extension, now, TimeZone.getDefault());
                 Target target = target(kind, info, now);
-                if (Build.VERSION.SDK_INT >= 29) {
-                    row = pending(resolver, target, name, format.mime);
-                    if (row == null) throw new IOException("MediaStore insert failed");
-                    try (OutputStream output = resolver.openOutputStream(row, "w")) {
-                        if (output == null) throw new IOException("MediaStore stream unavailable");
-                        copy(input, output, length, limit);
-                    }
-                    ContentValues publish = new ContentValues();
-                    publish.put(MediaStore.MediaColumns.IS_PENDING, 0);
-                    if (resolver.update(row, publish, null, null) != 1) throw new IOException("MediaStore publish failed");
-                    published = true;
-                } else {
-                    File dir = new File(Environment.getExternalStorageDirectory(), target.path);
-                    if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Storage directory unavailable");
-                    legacyFile = uniqueFile(dir, name);
-                    try (OutputStream output = new FileOutputStream(legacyFile)) {
-                        copy(input, output, length, limit);
-                    }
-                    published = true;
-                    MediaScannerConnection.scanFile(context, new String[]{legacyFile.getAbsolutePath()},
-                            new String[]{format.mime}, null);
+                writeToTarget(context, target, name, format.mime, output -> copy(input, output, length, limit));
+            }
+        } finally {
+            disconnectQuietly(connection);
+        }
+    }
+
+    private interface StreamWriter {
+        void write(OutputStream output) throws IOException;
+    }
+
+    private static void writeToTarget(Context context, Target target, String name, String mime, StreamWriter writer)
+            throws IOException {
+        ContentResolver resolver = context.getContentResolver();
+        Uri row = null;
+        File legacyFile = null;
+        boolean published = false;
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                row = pending(resolver, target, name, mime);
+                if (row == null) throw new IOException("MediaStore insert failed");
+                try (OutputStream output = resolver.openOutputStream(row, "w")) {
+                    if (output == null) throw new IOException("MediaStore stream unavailable");
+                    writer.write(output);
                 }
+                ContentValues publish = new ContentValues();
+                publish.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                if (resolver.update(row, publish, null, null) != 1) throw new IOException("MediaStore publish failed");
+                published = true;
+            } else {
+                File dir = new File(Environment.getExternalStorageDirectory(), target.path);
+                if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Storage directory unavailable");
+                legacyFile = uniqueFile(dir, name);
+                try (OutputStream output = new FileOutputStream(legacyFile)) {
+                    writer.write(output);
+                }
+                published = true;
+                MediaScannerConnection.scanFile(context, new String[]{legacyFile.getAbsolutePath()},
+                        new String[]{mime}, null);
             }
         } finally {
             if (row != null && !published) {
@@ -107,10 +164,31 @@ final class MediaDownload {
             if (legacyFile != null && !published) {
                 legacyFile.delete();
             }
-            if (connection != null) {
-                try { connection.disconnect(); } catch (RuntimeException ignored) { }
-            }
         }
+    }
+
+    private static long limitFor(DownloadFormat.Kind kind) {
+        return kind == DownloadFormat.Kind.PHOTO ? 64L << 20 : 2L << 30;
+    }
+
+    private static void disconnectQuietly(HttpURLConnection connection) {
+        if (connection != null) {
+            try { connection.disconnect(); } catch (RuntimeException ignored) { }
+        }
+    }
+
+    private static DownloadFormat.Format sniffFormat(BufferedInputStream input, DownloadFormat.Kind kind)
+            throws IOException {
+        input.mark(64);
+        byte[] head = new byte[64];
+        int count = 0;
+        while (count < head.length) {
+            int read = input.read(head, count, head.length - count);
+            if (read < 0) break;
+            count += read;
+        }
+        input.reset();
+        return DownloadFormat.detect(kind, head, count);
     }
 
     private static File uniqueFile(File dir, String name) {
@@ -126,7 +204,7 @@ final class MediaDownload {
         return new File(dir, stem + '_' + System.currentTimeMillis() + ext);
     }
 
-    private static HttpURLConnection open(String address) throws IOException {
+    static HttpURLConnection open(String address) throws IOException {
         String current = address;
         for (int hop = 0; hop <= 5; hop++) {
             if (!DownloadFormat.webUrl(current)) throw new IOException("Unsupported URL");

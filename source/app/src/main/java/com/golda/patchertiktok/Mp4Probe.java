@@ -37,7 +37,7 @@ final class Mp4Probe {
     private static final int HEAD_CHUNK = 64 * 1024;
     private static final int MAX_MOOV_CHUNK = 512 * 1024;
     private static final int TAIL_CHUNK = 128 * 1024;
-    private static final int CACHE_LIMIT = 64;
+    private static final int CACHE_LIMIT = 512;
     private static final Map<String, Result> CACHE = Collections.synchronizedMap(
             new LinkedHashMap<String, Result>(CACHE_LIMIT, 0.75f, true) {
                 @Override protected boolean removeEldestEntry(Map.Entry<String, Result> eldest) {
@@ -56,18 +56,38 @@ final class Mp4Probe {
         return null;
     }
 
+    static boolean isComplete(Result result) {
+        return result != null && result.width > 0 && result.height > 0 && result.fps > 0 && result.totalBytes > 0;
+    }
+
     static Result probe(List<String> urls) {
         if (urls == null) return null;
         Result hit = cached(urls);
-        if (hit != null) return hit;
+        if (isComplete(hit)) return hit;
+        Result best = hit;
         for (String url : urls) {
             Result result = probeUrl(url);
             if (result != null && (result.fps > 0 || (result.width > 0 && result.height > 0))) {
-                CACHE.put(url, result);
-                return result;
+                Result merged = mergeBetter(best, result);
+                CACHE.put(url, merged);
+                best = merged;
+                if (isComplete(best)) return best;
             }
         }
-        return null;
+        return best;
+    }
+
+    private static Result mergeBetter(Result previous, Result next) {
+        if (previous == null) return next;
+        if (next == null) return previous;
+        int w = next.width > 0 ? next.width : previous.width;
+        int h = next.height > 0 ? next.height : previous.height;
+        int fps = next.fps > 0 ? next.fps : previous.fps;
+        long bytes = next.totalBytes > 0 ? next.totalBytes : previous.totalBytes;
+        String codec = !next.codec.isEmpty() ? next.codec : previous.codec;
+        boolean hasAudio = next.hasAudio || previous.hasAudio;
+        boolean fragmented = next.fragmented || previous.fragmented;
+        return new Result(w, h, fps, bytes, codec, hasAudio, fragmented);
     }
 
     private static Result probeUrl(String url) {
@@ -81,12 +101,29 @@ final class Mp4Probe {
             long moovSize = layout[1];
             long afterMdat = layout[2];
             Result best = direct;
-            if (moovStart >= 0 && moovSize > 0 && moovSize <= MAX_MOOV_CHUNK && moovStart + moovSize > head.bytes.length) {
+            byte[] moovBytes = (moovStart >= 0 && moovSize > 0 && moovStart + moovSize <= head.bytes.length)
+                    ? copyRange(head.bytes, (int) moovStart, (int) moovSize)
+                    : null;
+            if (moovBytes == null && moovStart >= 0 && moovSize > 0 && moovSize <= MAX_MOOV_CHUNK
+                    && moovStart + moovSize > head.bytes.length) {
                 Fetch moovFetch = fetch(url, moovStart, moovStart + moovSize - 1, (int) moovSize);
                 if (moovFetch != null) {
+                    moovBytes = moovFetch.bytes;
                     Result parsed = parseBytes(moovFetch.bytes, head.totalBytes > 0 ? head.totalBytes : moovFetch.totalBytes);
                     if (parsed != null && parsed.fps > 0) return parsed;
-                    if (best == null) best = parsed;
+                    best = mergeBetter(best, parsed);
+                }
+            }
+            if ((best == null || best.fps <= 0) && moovBytes != null && moovStart >= 0 && moovSize > 0) {
+                long afterMoov = moovStart + moovSize;
+                if (head.totalBytes <= 0 || afterMoov < head.totalBytes) {
+                    Fetch moofFetch = fetch(url, afterMoov, afterMoov + HEAD_CHUNK - 1, HEAD_CHUNK);
+                    if (moofFetch != null && moofFetch.bytes.length > 0) {
+                        Result parsed = parseBytes(concat(moovBytes, moofFetch.bytes),
+                                head.totalBytes > 0 ? head.totalBytes : moofFetch.totalBytes);
+                        if (parsed != null && parsed.fps > 0) return parsed;
+                        best = mergeBetter(best, parsed);
+                    }
                 }
             }
             if (afterMdat > 0 && head.totalBytes > afterMdat) {
@@ -95,7 +132,7 @@ final class Mp4Probe {
                 if (tailFetch != null) {
                     Result parsed = parseBytes(tailFetch.bytes, head.totalBytes);
                     if (parsed != null && parsed.fps > 0) return parsed;
-                    if (best == null) best = parsed;
+                    best = mergeBetter(best, parsed);
                 }
             }
             if (head.totalBytes > HEAD_CHUNK) {
@@ -104,13 +141,26 @@ final class Mp4Probe {
                 if (tailFetch != null) {
                     Result parsed = parseBytes(tailFetch.bytes, head.totalBytes);
                     if (parsed != null && parsed.fps > 0) return parsed;
-                    if (best == null) best = parsed;
+                    best = mergeBetter(best, parsed);
                 }
             }
             return best;
         } catch (IOException | RuntimeException ignored) {
             return null;
         }
+    }
+
+    private static byte[] copyRange(byte[] src, int offset, int length) {
+        byte[] copy = new byte[length];
+        System.arraycopy(src, offset, copy, 0, length);
+        return copy;
+    }
+
+    private static byte[] concat(byte[] first, byte[] second) {
+        byte[] combined = new byte[first.length + second.length];
+        System.arraycopy(first, 0, combined, 0, first.length);
+        System.arraycopy(second, 0, combined, first.length, second.length);
+        return combined;
     }
 
     /** Returns {@code [moovStart, moovSize, firstOffsetAfterMdat]} from top-level boxes in {@code data}. */

@@ -63,6 +63,7 @@ final class DownloadSheet {
     private final LinearLayout sheet;
     private final List<TextView> titleViews = new ArrayList<>();
     private final List<TextView> detailViews = new ArrayList<>();
+    private final List<TextView> bestBadges = new ArrayList<>();
     private boolean closing;
     private final java.util.concurrent.atomic.AtomicReference<Runnable> onDismiss = new java.util.concurrent.atomic.AtomicReference<>();
 
@@ -121,6 +122,12 @@ final class DownloadSheet {
                 detailView.setVisibility(View.VISIBLE);
             }
         }
+    }
+
+    void setBest(int index, boolean best) {
+        if (index < 0 || index >= bestBadges.size()) return;
+        TextView badge = bestBadges.get(index);
+        if (badge != null) badge.setVisibility(best ? View.VISIBLE : View.GONE);
     }
 
     private void open(String heading, String subheading, List<Row> rows, Pick pick, Runnable dismissed) {
@@ -250,17 +257,17 @@ final class DownloadSheet {
         line.setGravity(Gravity.CENTER_VERTICAL);
         TextView titleView = text(item.title, 15, palette.textPrimary, true);
         line.addView(titleView);
-        if (item.best) {
-            TextView badge = text(I18n.get(I18n.S.DL_BEST), 11, 0xFFFFFFFF, true);
-            GradientDrawable chip = new GradientDrawable();
-            chip.setColor(palette.accent);
-            chip.setCornerRadius(dp(8));
-            badge.setBackground(chip);
-            badge.setPadding(dp(7), dp(2), dp(7), dp(2));
-            LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(-2, -2);
-            badgeParams.leftMargin = dp(8);
-            line.addView(badge, badgeParams);
-        }
+        TextView badge = text(I18n.get(I18n.S.DL_BEST), 11, 0xFFFFFFFF, true);
+        GradientDrawable chip = new GradientDrawable();
+        chip.setColor(palette.accent);
+        chip.setCornerRadius(dp(8));
+        badge.setBackground(chip);
+        badge.setPadding(dp(7), dp(2), dp(7), dp(2));
+        LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(-2, -2);
+        badgeParams.leftMargin = dp(8);
+        badge.setVisibility(item.best ? View.VISIBLE : View.GONE);
+        line.addView(badge, badgeParams);
+        bestBadges.add(badge);
         texts.addView(line);
         TextView detail = text(item.detail == null ? "" : item.detail, 12, palette.textSecondary, false);
         detail.setPadding(0, dp(1), 0, 0);

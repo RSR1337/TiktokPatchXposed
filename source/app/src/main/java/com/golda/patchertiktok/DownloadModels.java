@@ -46,6 +46,21 @@ final class DownloadModels {
     private static final int CODEC_HEVC = 1;
     private static final int CODEC_UNSUPPORTED = 2;
     private static final Pattern DASH_EXTRA_FORMAT = Pattern.compile("\"format\"\\s*:\\s*\"dash\"", Pattern.CASE_INSENSITIVE);
+    static final Comparator<Item> PROBED_VIDEO_ORDER = (a, b) -> {
+        int pixels = Long.compare((long) b.width * b.height, (long) a.width * a.height);
+        if (pixels != 0) return pixels;
+        return Integer.compare(b.fps, a.fps);
+    };
+
+    /** Index of the highest-resolution, highest-fps video item; ties keep existing codec preference order. */
+    static int bestVideoIndex(List<Item> videos) {
+        if (videos == null || videos.isEmpty()) return -1;
+        int best = 0;
+        for (int i = 1; i < videos.size(); i++) {
+            if (PROBED_VIDEO_ORDER.compare(videos.get(i), videos.get(best)) < 0) best = i;
+        }
+        return best;
+    }
 
     private static final class Candidate {
         final Item item;
@@ -225,6 +240,13 @@ final class DownloadModels {
         Object address = Reflect.call(Reflect.call(aweme, "getMusic"), "getPlayUrl");
         return item(DownloadFormat.Kind.AUDIO, address, 0, 0,
                 number(Reflect.call(address, "getSize")), 0, false);
+    }
+
+    static long musicDurationMs(Object aweme) {
+        Object seconds = Reflect.call(Reflect.call(aweme, "getMusic"), "getDuration");
+        return seconds instanceof Number && ((Number) seconds).longValue() > 0
+                ? ((Number) seconds).longValue() * 1_000L
+                : 0L;
     }
 
     static List<?> photoImages(Object aweme) {

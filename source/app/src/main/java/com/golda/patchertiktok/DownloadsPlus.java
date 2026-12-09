@@ -152,6 +152,35 @@ public final class DownloadsPlus {
         }
     }
 
+    private static final class Job {
+        final List<DownloadModels.Item> items;
+        final DownloadModels.Item audio;
+        final long audioDurationMs;
+        final boolean merge;
+        final boolean pickPhotos;
+
+        private Job(List<DownloadModels.Item> items, DownloadModels.Item audio, long audioDurationMs,
+                boolean merge, boolean pickPhotos) {
+            this.items = items;
+            this.audio = audio;
+            this.audioDurationMs = audioDurationMs;
+            this.merge = merge;
+            this.pickPhotos = pickPhotos;
+        }
+
+        static Job save(List<DownloadModels.Item> items) {
+            return new Job(items, null, 0, false, false);
+        }
+
+        static Job slideshow(List<DownloadModels.Item> photos, DownloadModels.Item audio, long durationMs) {
+            return new Job(photos, audio, durationMs, true, false);
+        }
+
+        static Job picker(List<DownloadModels.Item> photos, DownloadModels.Item audio, long durationMs) {
+            return new Job(photos, audio, durationMs, false, true);
+        }
+    }
+
     private static void handle(Hooks.Call call, Activity activity, Object post) {
         List<?> images = DownloadModels.photoImages(post);
         boolean photo = !images.isEmpty();
@@ -165,7 +194,7 @@ public final class DownloadsPlus {
             return;
         }
         List<DownloadSheet.Row> rows = new ArrayList<>();
-        List<List<DownloadModels.Item>> jobs = new ArrayList<>();
+        List<Job> jobs = new ArrayList<>();
         if (!options(post, photo, rows, jobs)) return;
         // TikTok's own download stays one tap away: its photo picker, slideshow video and watermark.
         rows.add(new DownloadSheet.Row(I18n.get(photo ? I18n.S.DL_PICK_PHOTOS : I18n.S.DL_ORIGINAL),
@@ -176,21 +205,23 @@ public final class DownloadsPlus {
         Object owner = call.thisObject;
         Object[] args = call.args.clone();
         DownloadName.Info info = info(post, id);
+        String subheading = info.author.isEmpty() ? null : "@" + info.author;
         AtomicBoolean submitted = new AtomicBoolean();
+        AtomicBoolean handedOff = new AtomicBoolean();
         ACTIVE.add(key);
         try {
             DownloadSheet sheet = DownloadSheet.open(activity, I18n.get(photo ? I18n.S.DL_TITLE_PHOTOS : I18n.S.DL_TITLE),
-                    info.author.isEmpty() ? null : "@" + info.author, rows,
+                    subheading, rows,
                     which -> {
                         if (which < 0 || which >= jobs.size()) return;
-                        List<DownloadModels.Item> job = jobs.get(which);
+                        Job job = jobs.get(which);
                         if (job == null) {
                             original(action, owner, args);
                         } else {
-                            submitted.set(download(activity, info, key, job));
+                            runJob(activity, info, subheading, key, job, submitted, handedOff, null);
                         }
                     },
-                    () -> { if (!submitted.get()) ACTIVE.remove(key); });
+                    () -> { if (!submitted.get() && !handedOff.get()) ACTIVE.remove(key); });
             if (!photo) probeVideoRows(sheet, jobs, submitted);
             call.setResult(null);
         } catch (RuntimeException ignored) {
@@ -199,8 +230,9 @@ public final class DownloadsPlus {
     }
 
     /** The photos, or each video quality, then the sound, as sheet rows with their jobs. False without media. */
-    private static boolean options(Object post, boolean photo, List<DownloadSheet.Row> rows,
-            List<List<DownloadModels.Item>> jobs) {
+    private static boolean options(Object post, boolean photo, List<DownloadSheet.Row> rows, List<Job> jobs) {
+        DownloadModels.Item audio = DownloadModels.audio(post);
+        long audioMs = audio != null ? DownloadModels.musicDurationMs(post) : 0L;
         if (photo) {
             List<DownloadModels.Item> pictures = DownloadModels.photos(DownloadModels.photoImages(post));
             if (pictures.isEmpty()) return false;
@@ -209,25 +241,44 @@ public final class DownloadsPlus {
                             ? String.format(Locale.ROOT, I18n.get(I18n.S.DL_PHOTO_COUNT), pictures.size())
                             : DownloadFormat.dimensions(pictures.get(0).width, pictures.get(0).height),
                     Glyph.Kind.IMAGE, DownloadSheet.PHOTO_TILE, false));
-            jobs.add(pictures);
+            jobs.add(Job.save(pictures));
+            if (audio != null) {
+                String desc = pictures.size() > 1
+                        ? String.format(Locale.ROOT, I18n.get(I18n.S.DL_SLIDESHOW_DESC), pictures.size())
+                        : I18n.get(I18n.S.DL_SLIDESHOW_ONE_DESC);
+                rows.add(new DownloadSheet.Row(I18n.get(I18n.S.DL_SLIDESHOW), desc,
+                        Glyph.Kind.PLAY, DownloadSheet.VIDEO_TILE, false));
+                jobs.add(Job.slideshow(pictures, audio, audioMs));
+            }
+            if (pictures.size() > 1) {
+                DownloadSheet.Row pickRow = new DownloadSheet.Row(I18n.get(I18n.S.DL_SELECT_PHOTOS),
+                        String.format(Locale.ROOT, I18n.get(I18n.S.DL_SELECT_PHOTOS_DESC), pictures.size()),
+                        Glyph.Kind.IMAGE, DownloadSheet.PHOTO_TILE, false);
+                pickRow.arrow = false;
+                rows.add(pickRow);
+                jobs.add(Job.picker(pictures, audio, audioMs));
+            }
         } else {
-            List<DownloadModels.Item> videos = DownloadModels.videos(post);
-            if (videos.isEmpty()) return false;
+            List<DownloadModels.Item> rawVideos = DownloadModels.videos(post);
+            if (rawVideos.isEmpty()) return false;
+            List<DownloadModels.Item> videos = new ArrayList<>(rawVideos.size());
+            for (DownloadModels.Item video : rawVideos) {
+                Mp4Probe.Result cached = Mp4Probe.cached(video.urls);
+                videos.add(cached != null ? mergeProbe(video, cached) : video);
+            }
+            videos.sort(DownloadModels.PROBED_VIDEO_ORDER);
             for (int i = 0; i < videos.size(); i++) {
                 DownloadModels.Item video = videos.get(i);
-                Mp4Probe.Result cached = Mp4Probe.cached(video.urls);
-                if (cached != null) video = mergeProbe(video, cached);
                 rows.add(new DownloadSheet.Row(DownloadFormat.resolution(video.width, video.height),
                         DownloadFormat.videoDetail(video.bytes, video.estimated, video.fps), Glyph.Kind.PLAY,
                         DownloadSheet.VIDEO_TILE, i == 0 && videos.size() > 1));
-                jobs.add(Collections.singletonList(video));
+                jobs.add(Job.save(Collections.singletonList(video)));
             }
         }
-        DownloadModels.Item audio = DownloadModels.audio(post);
         if (audio != null) {
             rows.add(new DownloadSheet.Row(I18n.get(I18n.S.DL_AUDIO), DownloadFormat.size(audio.bytes, false),
                     Glyph.Kind.NOTE, DownloadSheet.AUDIO_TILE, false));
-            jobs.add(Collections.singletonList(audio));
+            jobs.add(Job.save(Collections.singletonList(audio)));
         }
         return true;
     }
@@ -240,21 +291,29 @@ public final class DownloadsPlus {
         String id = String.valueOf(Reflect.call(post, "getAid"));
         if (id.isEmpty() || "null".equals(id) || ACTIVE.contains(id)) return false;
         List<DownloadSheet.Row> rows = new ArrayList<>();
-        List<List<DownloadModels.Item>> jobs = new ArrayList<>();
+        List<Job> jobs = new ArrayList<>();
         boolean photo = !DownloadModels.photoImages(post).isEmpty();
         if (!options(post, photo, rows, jobs)) return false;
         DownloadName.Info info = info(post, id);
+        String subheading = info.author.isEmpty() ? null : "@" + info.author;
         AtomicBoolean submitted = new AtomicBoolean();
+        AtomicBoolean handedOff = new AtomicBoolean();
         ACTIVE.add(id);
         try {
             DownloadSheet sheet = DownloadSheet.open(activity, I18n.get(photo ? I18n.S.DL_TITLE_PHOTOS : I18n.S.DL_TITLE),
-                    info.author.isEmpty() ? null : "@" + info.author, rows,
+                    subheading, rows,
                     which -> {
-                        if (which >= 0 && which < jobs.size()) submitted.set(download(activity, info, id, jobs.get(which)));
+                        if (which >= 0 && which < jobs.size()) {
+                            runJob(activity, info, subheading, id, jobs.get(which), submitted, handedOff, dismissed);
+                        }
                     },
                     () -> {
-                        if (!submitted.get()) ACTIVE.remove(id);
-                        if (dismissed != null) dismissed.run();
+                        if (!submitted.get() && !handedOff.get()) {
+                            ACTIVE.remove(id);
+                            if (dismissed != null) dismissed.run();
+                        } else if (submitted.get() && dismissed != null) {
+                            dismissed.run();
+                        }
                     });
             if (!photo) probeVideoRows(sheet, jobs, submitted);
             return true;
@@ -264,16 +323,47 @@ public final class DownloadsPlus {
         }
     }
 
-    private static void probeVideoRows(DownloadSheet sheet, List<List<DownloadModels.Item>> jobs,
+    private static void runJob(Activity activity, DownloadName.Info info, String subheading, String key, Job job,
+            AtomicBoolean submitted, AtomicBoolean handedOff, Runnable dismissed) {
+        if (job == null) return;
+        if (job.pickPhotos) {
+            handedOff.set(true);
+            PhotoPickerSheet.show(activity, subheading, job.items, job.audio != null,
+                    (picked, mergeWithAudio) -> {
+                        if (mergeWithAudio && job.audio != null) {
+                            submitted.set(downloadSlideshow(activity, info, key, picked, job.audio, job.audioDurationMs));
+                        } else {
+                            submitted.set(download(activity, info, key, picked));
+                        }
+                    },
+                    () -> {
+                        if (!submitted.get()) ACTIVE.remove(key);
+                        if (dismissed != null) dismissed.run();
+                    });
+            return;
+        }
+        if (job.merge) {
+            submitted.set(downloadSlideshow(activity, info, key, job.items, job.audio, job.audioDurationMs));
+        } else {
+            submitted.set(download(activity, info, key, job.items));
+        }
+    }
+
+    private static void probeVideoRows(DownloadSheet sheet, List<Job> jobs,
             AtomicBoolean submitted) {
         if (sheet == null) return;
+        List<Integer> videoRowIndices = new ArrayList<>();
         for (int i = 0; i < jobs.size(); i++) {
-            List<DownloadModels.Item> job = jobs.get(i);
-            if (job == null || job.size() != 1) continue;
-            DownloadModels.Item item = job.get(0);
-            if (item.kind != DownloadFormat.Kind.VIDEO || item.urls.isEmpty()) continue;
-            if (Mp4Probe.cached(item.urls) != null) continue;
-            final int rowIndex = i;
+            Job job = jobs.get(i);
+            if (job != null && job.items != null && job.items.size() == 1
+                    && job.items.get(0).kind == DownloadFormat.Kind.VIDEO) {
+                videoRowIndices.add(i);
+            }
+        }
+        for (int rowIndex : videoRowIndices) {
+            DownloadModels.Item item = jobs.get(rowIndex).items.get(0);
+            if (item.urls.isEmpty()) continue;
+            if (Mp4Probe.isComplete(Mp4Probe.cached(item.urls))) continue;
             PROBE_POOL.execute(Safe.run("mp4 probe", () -> {
                 Mp4Probe.Result probe = Mp4Probe.probe(item.urls);
                 if (probe == null || (probe.fps <= 0 && (probe.width <= 0 || probe.height <= 0) && probe.totalBytes <= 0)) {
@@ -282,9 +372,17 @@ public final class DownloadsPlus {
                 sheet.postIfOpen(() -> {
                     if (submitted.get()) return;
                     DownloadModels.Item updated = mergeProbe(item, probe);
-                    jobs.set(rowIndex, Collections.singletonList(updated));
+                    jobs.set(rowIndex, Job.save(Collections.singletonList(updated)));
                     sheet.updateRow(rowIndex, DownloadFormat.resolution(updated.width, updated.height),
                             DownloadFormat.videoDetail(updated.bytes, updated.estimated, updated.fps));
+                    if (videoRowIndices.size() > 1) {
+                        List<DownloadModels.Item> currentVideos = new ArrayList<>(videoRowIndices.size());
+                        for (int idx : videoRowIndices) currentVideos.add(jobs.get(idx).items.get(0));
+                        int bestIdx = DownloadModels.bestVideoIndex(currentVideos);
+                        for (int v = 0; v < videoRowIndices.size(); v++) {
+                            sheet.setBest(videoRowIndices.get(v), v == bestIdx);
+                        }
+                    }
                 });
             }));
         }
@@ -341,33 +439,60 @@ public final class DownloadsPlus {
 
     /** Returns false before consuming TikTok's action if the bounded job queue is full. */
     private static boolean download(Context context, DownloadName.Info info, String key, List<DownloadModels.Item> choices) {
+        List<DownloadModels.Item> items = new ArrayList<>(choices);
+        return submitWorker(context, key, I18n.S.DL_STARTED, (app, batch, now) -> {
+            int saved = 0;
+            try {
+                for (int i = 0; i < items.size(); i++) {
+                    if (MediaDownload.save(app, items.get(i), info, batch, i + 1, items.size(), now)) saved++;
+                }
+            } catch (Throwable ignored) {
+            } finally {
+                ACTIVE.remove(key);
+                String message;
+                if (saved == items.size()) {
+                    message = I18n.get(I18n.S.DL_SAVED) + " " + MediaDownload.target(items.get(0).kind, info, now).path;
+                } else if (saved == 0) {
+                    message = I18n.get(I18n.S.DL_FAILED);
+                } else {
+                    message = String.format(Locale.ROOT, I18n.get(I18n.S.DL_PARTIAL), saved, items.size());
+                }
+                toast(app, message);
+            }
+        });
+    }
+
+    private static boolean downloadSlideshow(Context context, DownloadName.Info info, String key,
+            List<DownloadModels.Item> choices, DownloadModels.Item audio, long audioDurationMs) {
+        List<DownloadModels.Item> items = new ArrayList<>(choices);
+        return submitWorker(context, key, I18n.S.DL_MERGING, (app, batch, now) -> {
+            boolean saved = false;
+            try {
+                saved = SlideshowMuxer.downloadAndSave(app, items, audio, audioDurationMs, info, batch, now);
+            } catch (Throwable error) {
+                RuntimeLog.log("slideshow download failed: " + error);
+            } finally {
+                ACTIVE.remove(key);
+                String message = saved
+                        ? I18n.get(I18n.S.DL_SAVED) + " " + MediaDownload.target(DownloadFormat.Kind.VIDEO, info, now).path
+                        : I18n.get(I18n.S.DL_FAILED);
+                toast(app, message);
+            }
+        });
+    }
+
+    private interface WorkerTask {
+        void run(Context app, String batch, long now);
+    }
+
+    private static boolean submitWorker(Context context, String key, I18n.S startNotice, WorkerTask task) {
         Context app = context.getApplicationContext();
         if (app == null) return false;
-        List<DownloadModels.Item> items = new ArrayList<>(choices);
         long now = System.currentTimeMillis();
         String batch = Long.toString(now) + '_' + UUID.randomUUID().toString().substring(0, 8);
         try {
-            WORKER.execute(Safe.run("downloads", () -> {
-                int saved = 0;
-                try {
-                    for (int i = 0; i < items.size(); i++) {
-                        if (MediaDownload.save(app, items.get(i), info, batch, i + 1, items.size(), now)) saved++;
-                    }
-                } catch (Throwable ignored) {
-                } finally {
-                    ACTIVE.remove(key);
-                    String message;
-                    if (saved == items.size()) {
-                        message = I18n.get(I18n.S.DL_SAVED) + " " + MediaDownload.target(items.get(0).kind, info, now).path;
-                    } else if (saved == 0) {
-                        message = I18n.get(I18n.S.DL_FAILED);
-                    } else {
-                        message = String.format(Locale.ROOT, I18n.get(I18n.S.DL_PARTIAL), saved, items.size());
-                    }
-                    toast(app, message);
-                }
-            }));
-            toast(app, I18n.get(I18n.S.DL_STARTED));
+            WORKER.execute(Safe.run("downloads", () -> task.run(app, batch, now)));
+            toast(app, I18n.get(startNotice));
             return true;
         } catch (RuntimeException ignored) {
             toast(app, I18n.get(I18n.S.DL_BUSY));
