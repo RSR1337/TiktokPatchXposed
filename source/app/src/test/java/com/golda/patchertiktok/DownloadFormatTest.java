@@ -21,6 +21,10 @@ public class DownloadFormatTest {
         assertEquals("4.2 MB", DownloadFormat.videoDetail(4_200_000, false, 0));
         assertEquals("60 fps", DownloadFormat.videoDetail(0, false, 60));
         assertEquals("", DownloadFormat.videoDetail(0, false, 0));
+        assertEquals("4.2 MB · 60 fps · HEVC · 4.2 Mbps",
+                DownloadFormat.videoDetail(4_200_000, false, 60, "HEVC", 4_200_000));
+        assertEquals("H.264 · 850 kbps",
+                DownloadFormat.videoDetail(0, false, 0, "H.264", 850_000));
     }
 
     @Test public void labelDecimalDoesNotDependOnDeviceLocale() {

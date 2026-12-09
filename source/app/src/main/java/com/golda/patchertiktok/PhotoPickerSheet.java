@@ -48,6 +48,7 @@ final class PhotoPickerSheet {
 
     private static final int COLUMNS = 3;
     private static final int THUMB_MAX_PX = 360;
+    private static final int[] DURATION_OPTIONS = {0, 2, 3, 5};
     private static final ExecutorService THUMB_POOL = Executors.newFixedThreadPool(4, task -> {
         Thread thread = new Thread(Safe.run("photo picker", task), "tiktok-photo-thumbs");
         thread.setDaemon(true);
@@ -64,13 +65,14 @@ final class PhotoPickerSheet {
     private final Dialog dialog;
     private final List<DownloadModels.Item> photos;
     private final boolean hasAudio;
-    private final boolean[] selected;
+    private final List<Integer> selectionOrder;
     private final Runnable[] cellRefreshers;
     private final AtomicReference<Runnable> onDismiss = new AtomicReference<>();
     private final AtomicBoolean active = new AtomicBoolean(true);
     private boolean closing;
 
     private TextView countView;
+    private TextView durationPill;
     private TextView toggleAllView;
     private TextView mergeButton;
     private TextView saveButton;
@@ -79,8 +81,8 @@ final class PhotoPickerSheet {
         this.activity = activity;
         this.photos = photos;
         this.hasAudio = hasAudio;
-        this.selected = new boolean[photos.size()];
-        for (int i = 0; i < selected.length; i++) selected[i] = true;
+        this.selectionOrder = new ArrayList<>(photos.size());
+        for (int i = 0; i < photos.size(); i++) selectionOrder.add(i);
         this.cellRefreshers = new Runnable[photos.size()];
         int night = activity.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
         this.palette = Palette.of(night != Configuration.UI_MODE_NIGHT_NO);
@@ -137,6 +139,17 @@ final class PhotoPickerSheet {
         titles.addView(countView);
         header.addView(titles, new LinearLayout.LayoutParams(0, -2, 1f));
 
+        durationPill = text("", 12, palette.textPrimary, true);
+        durationPill.setPadding(dp(10), dp(6), dp(10), dp(6));
+        GradientDrawable durBg = new GradientDrawable();
+        durBg.setColor(palette.field);
+        durBg.setCornerRadius(dp(10));
+        durationPill.setBackground(new RippleDrawable(ColorStateList.valueOf(palette.pressed), durBg, null));
+        durationPill.setOnClickListener(Safe.click("photo picker", v -> cycleDuration()));
+        LinearLayout.LayoutParams durParams = new LinearLayout.LayoutParams(-2, -2);
+        durParams.setMarginEnd(dp(6));
+        header.addView(durationPill, durParams);
+
         toggleAllView = text("", 13, palette.accent, true);
         toggleAllView.setPadding(dp(12), dp(6), dp(12), dp(6));
         GradientDrawable toggleBg = new GradientDrawable();
@@ -163,17 +176,13 @@ final class PhotoPickerSheet {
         actions.setOrientation(LinearLayout.VERTICAL);
         actions.setPadding(dp(16), dp(10), dp(16), 0);
 
-        if (hasAudio) {
-            mergeButton = actionButton(palette.accent, 0xFFFFFFFF);
-            mergeButton.setOnClickListener(Safe.click("photo picker", v -> submit(action, true)));
-            LinearLayout.LayoutParams mergeParams = new LinearLayout.LayoutParams(-1, dp(44));
-            mergeParams.bottomMargin = dp(8);
-            actions.addView(mergeButton, mergeParams);
-        }
+        mergeButton = actionButton(palette.accent, 0xFFFFFFFF);
+        mergeButton.setOnClickListener(Safe.click("photo picker", v -> submit(action, true)));
+        LinearLayout.LayoutParams mergeParams = new LinearLayout.LayoutParams(-1, dp(44));
+        mergeParams.bottomMargin = dp(8);
+        actions.addView(mergeButton, mergeParams);
 
-        int saveFill = hasAudio ? palette.field : palette.accent;
-        int saveText = hasAudio ? palette.textPrimary : 0xFFFFFFFF;
-        saveButton = actionButton(saveFill, saveText);
+        saveButton = actionButton(palette.field, palette.textPrimary);
         saveButton.setOnClickListener(Safe.click("photo picker", v -> submit(action, false)));
         LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(-1, dp(44));
         saveParams.bottomMargin = dp(8);
@@ -281,9 +290,12 @@ final class PhotoPickerSheet {
         cell.addView(border, new FrameLayout.LayoutParams(-1, -1));
 
         Runnable refresh = () -> {
-            boolean isSelected = selected[index];
+            int order = selectionOrder.indexOf(index) + 1;
+            boolean isSelected = order > 0;
             image.setAlpha(isSelected ? 1f : 0.48f);
             borderDrawable.setStroke(isSelected ? dp(2) : 0, palette.accent);
+            badge.setText(isSelected ? String.valueOf(order) : "");
+            badge.setVisibility(isSelected ? View.VISIBLE : View.INVISIBLE);
             GradientDrawable dot = new GradientDrawable();
             dot.setShape(GradientDrawable.OVAL);
             if (isSelected) {
@@ -301,8 +313,10 @@ final class PhotoPickerSheet {
 
         cell.setOnClickListener(Safe.click("photo picker", view -> {
             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-            selected[index] = !selected[index];
-            refresh.run();
+            int existing = selectionOrder.indexOf(index);
+            if (existing >= 0) selectionOrder.remove(existing);
+            else selectionOrder.add(index);
+            refreshAllCells();
             updateUi(lastAuthor);
         }));
         return cell;
@@ -310,31 +324,54 @@ final class PhotoPickerSheet {
 
     private String lastAuthor;
 
-    private void toggleAll() {
-        boolean target = selectedCount() < selected.length;
-        for (int i = 0; i < selected.length; i++) {
-            selected[i] = target;
-            if (cellRefreshers[i] != null) cellRefreshers[i].run();
-        }
-        updateUi(lastAuthor);
+    private void refreshAllCells() {
+        for (Runnable r : cellRefreshers) if (r != null) r.run();
     }
 
-    private int selectedCount() {
-        int count = 0;
-        for (boolean item : selected) if (item) count++;
-        return count;
+    private void cycleDuration() {
+        int current = (int) Prefs.number(Prefs.SLIDESHOW_SECONDS);
+        int next = DURATION_OPTIONS[0];
+        for (int i = 0; i < DURATION_OPTIONS.length; i++) {
+            if (DURATION_OPTIONS[i] == current) {
+                next = DURATION_OPTIONS[(i + 1) % DURATION_OPTIONS.length];
+                break;
+            }
+        }
+        Prefs.setNumber(Prefs.SLIDESHOW_SECONDS, next);
+        updateDurationLabel();
+    }
+
+    private void updateDurationLabel() {
+        if (durationPill == null) return;
+        int sec = (int) Prefs.number(Prefs.SLIDESHOW_SECONDS);
+        durationPill.setText(sec <= 0
+                ? I18n.get(I18n.S.DL_SLIDE_AUTO)
+                : String.format(Locale.ROOT, I18n.get(I18n.S.DL_SLIDE_SEC), sec));
+    }
+
+    private void toggleAll() {
+        boolean selectAll = selectionOrder.size() < photos.size();
+        selectionOrder.clear();
+        if (selectAll) {
+            for (int i = 0; i < photos.size(); i++) selectionOrder.add(i);
+        }
+        refreshAllCells();
+        updateUi(lastAuthor);
     }
 
     private void updateUi(String author) {
         lastAuthor = author;
-        int count = selectedCount();
-        String progress = String.format(Locale.ROOT, I18n.get(I18n.S.DL_SELECT_COUNT), count, selected.length);
+        int total = photos.size();
+        int count = selectionOrder.size();
+        String progress = String.format(Locale.ROOT, I18n.get(I18n.S.DL_SELECT_COUNT), count, total);
         countView.setText(TextUtils.isEmpty(author) ? progress : author + " · " + progress);
-        toggleAllView.setText(I18n.get(count == selected.length ? I18n.S.DL_SELECT_NONE : I18n.S.DL_SELECT_ALL));
+        updateDurationLabel();
+        toggleAllView.setText(I18n.get(count == total ? I18n.S.DL_SELECT_NONE : I18n.S.DL_SELECT_ALL));
 
         boolean enabled = count > 0;
         if (mergeButton != null) {
-            mergeButton.setText(String.format(Locale.ROOT, I18n.get(I18n.S.DL_MERGE_SELECTED), count));
+            I18n.S label = hasAudio ? I18n.S.DL_MERGE_SELECTED : I18n.S.DL_SILENT_VIDEO;
+            mergeButton.setText(String.format(Locale.ROOT, I18n.get(label), count));
             mergeButton.setEnabled(enabled);
             mergeButton.setAlpha(enabled ? 1f : 0.45f);
         }
@@ -347,9 +384,9 @@ final class PhotoPickerSheet {
 
     private void submit(Action action, boolean mergeWithAudio) {
         if (closing) return;
-        List<DownloadModels.Item> picked = new ArrayList<>();
-        for (int i = 0; i < photos.size(); i++) {
-            if (selected[i]) picked.add(photos.get(i));
+        List<DownloadModels.Item> picked = new ArrayList<>(selectionOrder.size());
+        for (int index : selectionOrder) {
+            if (index >= 0 && index < photos.size()) picked.add(photos.get(index));
         }
         if (picked.isEmpty()) return;
         if (action != null) action.chosen(picked, mergeWithAudio);

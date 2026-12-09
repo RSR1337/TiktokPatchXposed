@@ -7,6 +7,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ImageDecoder;
 import android.graphics.Matrix;
+import android.graphics.Movie;
 import android.graphics.Paint;
 import android.media.Image;
 import android.media.MediaCodec;
@@ -23,6 +24,8 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Encodes selected carousel/story photos together with the post's audio into an MP4 slideshow
@@ -31,8 +34,8 @@ import java.util.List;
 final class SlideshowMuxer {
     private static final String VIDEO_MIME = MediaFormat.MIMETYPE_VIDEO_AVC;
     private static final String AUDIO_MIME = MediaFormat.MIMETYPE_AUDIO_AAC;
-    private static final int FPS = 4;
-    private static final long FRAME_STEP_US = 1_000_000L / FPS;
+    private static final int STATIC_FPS = 4;
+    private static final int ANIMATED_FPS = 12;
     private static final long MIN_PHOTO_MS = 500L;
     private static final long DEFAULT_PHOTO_MS = 3_000L;
     private static final long MAX_VIDEO_MS = 5 * 60_000L;
@@ -72,7 +75,16 @@ final class SlideshowMuxer {
 
     /** Total slideshow length in milliseconds, matching audio duration when known. */
     static long totalDurationMs(int photoCount, long audioDurationMs) {
+        return totalDurationMs(photoCount, audioDurationMs, 0);
+    }
+
+    /** Total slideshow length in ms; positive {@code secondsPerPhoto} sets fixed timing per slide. */
+    static long totalDurationMs(int photoCount, long audioDurationMs, int secondsPerPhoto) {
         if (photoCount <= 0) return 0L;
+        if (secondsPerPhoto > 0) {
+            long requested = (long) photoCount * secondsPerPhoto * 1_000L;
+            return Math.min(MAX_VIDEO_MS, Math.max(requested, photoCount * MIN_PHOTO_MS));
+        }
         if (audioDurationMs > 0) {
             long capped = Math.min(audioDurationMs, MAX_VIDEO_MS);
             return Math.min(MAX_VIDEO_MS, Math.max(capped, photoCount * MIN_PHOTO_MS));
@@ -151,29 +163,54 @@ final class SlideshowMuxer {
      */
     static boolean downloadAndSave(Context context, List<DownloadModels.Item> photos, DownloadModels.Item audio,
             long hintedAudioMs, DownloadName.Info info, String batch, long now) {
-        if (context == null || photos == null || photos.isEmpty()) return false;
+        return downloadAndSave(context, photos, audio, hintedAudioMs, 0, info, batch, now, null).ok;
+    }
+
+    static MediaDownload.SaveResult downloadAndSave(Context context, List<DownloadModels.Item> photos,
+            DownloadModels.Item audio, long hintedAudioMs, int secondsPerPhoto, DownloadName.Info info,
+            String batch, long now, DownloadNotice.Session notice) {
+        if (context == null || photos == null || photos.isEmpty()) {
+            return new MediaDownload.SaveResult(false, null, null, false);
+        }
+        AtomicBoolean cancel = notice == null ? null : notice.cancelled;
         File workDir = new File(context.getCacheDir(), "tpx_slideshow_" + batch);
-        if (!workDir.isDirectory() && !workDir.mkdirs()) return false;
+        if (!workDir.isDirectory() && !workDir.mkdirs()) {
+            return new MediaDownload.SaveResult(false, null, null, false);
+        }
         try {
             List<File> photoFiles = new ArrayList<>(photos.size());
             for (int i = 0; i < photos.size(); i++) {
+                checkCancelled(cancel);
+                if (notice != null) {
+                    int pct = Math.round((i * 40f) / photos.size());
+                    notice.progress(pct, String.format(Locale.ROOT, "%d / %d", i + 1, photos.size()));
+                }
                 File photoFile = new File(workDir, "img_" + i);
-                if (MediaDownload.fetchToFile(photos.get(i), photoFile) == null) return false;
+                if (MediaDownload.fetchToFile(photos.get(i), photoFile, null, cancel) == null) {
+                    return new MediaDownload.SaveResult(false, null, null, cancel != null && cancel.get());
+                }
                 photoFiles.add(photoFile);
             }
             File audioFile = null;
             if (audio != null) {
+                checkCancelled(cancel);
+                if (notice != null) notice.progress(42, I18n.get(I18n.S.DL_AUDIO));
                 audioFile = new File(workDir, "audio");
-                if (MediaDownload.fetchToFile(audio, audioFile) == null) audioFile = null;
+                if (MediaDownload.fetchToFile(audio, audioFile, null, cancel) == null) audioFile = null;
             }
+            checkCancelled(cancel);
             File outMp4 = new File(workDir, "slideshow.mp4");
-            Result result = merge(workDir, photoFiles, audioFile, hintedAudioMs, outMp4);
+            Result result = merge(workDir, photoFiles, audioFile, hintedAudioMs, secondsPerPhoto, outMp4, notice, cancel);
+            checkCancelled(cancel);
+            if (notice != null) notice.progress(95, "95%");
             String quality = DownloadFormat.resolution(result.width, result.height);
-            return MediaDownload.saveFile(context, outMp4, DownloadFormat.Kind.VIDEO, "video/mp4", "mp4",
-                    quality, info, batch, 1, 1, now);
+            return MediaDownload.saveFileWithResult(context, outMp4, DownloadFormat.Kind.VIDEO, "video/mp4", "mp4",
+                    quality, info, batch, 1, 1, now, null, cancel);
+        } catch (MediaDownload.CancelledException cancelled) {
+            return new MediaDownload.SaveResult(false, null, null, true);
         } catch (Throwable error) {
             RuntimeLog.log("slideshow merge failed: " + error);
-            return false;
+            return new MediaDownload.SaveResult(false, null, null, cancel != null && cancel.get());
         } finally {
             deleteTree(workDir);
         }
@@ -181,21 +218,28 @@ final class SlideshowMuxer {
 
     static Result merge(File workDir, List<File> imageFiles, File audioFile, long hintedAudioMs, File outMp4)
             throws IOException {
+        return merge(workDir, imageFiles, audioFile, hintedAudioMs, 0, outMp4, null, null);
+    }
+
+    static Result merge(File workDir, List<File> imageFiles, File audioFile, long hintedAudioMs,
+            int secondsPerPhoto, File outMp4, DownloadNotice.Session notice, AtomicBoolean cancel) throws IOException {
         if (imageFiles == null || imageFiles.isEmpty()) throw new IOException("No images to merge");
         int[] baseBounds = firstValidBounds(imageFiles);
         if (baseBounds == null) throw new IOException("Unreadable images");
 
         PreparedAudio preparedAudio = audioFile != null && audioFile.isFile()
-                ? prepareAudio(workDir, audioFile, hintedAudioMs)
+                ? prepareAudio(workDir, audioFile, hintedAudioMs, cancel)
                 : null;
         long audioDurationMs = preparedAudio != null ? preparedAudio.durationMs : Math.max(0L, hintedAudioMs);
-        long totalMs = totalDurationMs(imageFiles.size(), audioDurationMs);
+        long totalMs = totalDurationMs(imageFiles.size(), audioDurationMs, secondsPerPhoto);
         long[] slideEndsUs = slideEndTimesUs(imageFiles.size(), totalMs);
 
         int[] size = targetDimensions(baseBounds[0], baseBounds[1], MAX_SHORT_SIDE, MAX_LONG_SIDE);
         try {
-            encodeAndMux(imageFiles, slideEndsUs, preparedAudio, size[0], size[1], outMp4);
+            encodeAndMux(imageFiles, slideEndsUs, preparedAudio, size[0], size[1], outMp4, notice, cancel);
             return new Result(size[0], size[1], totalMs);
+        } catch (MediaDownload.CancelledException cancelled) {
+            throw cancelled;
         } catch (Throwable firstError) {
             // Fall back to 720p if the device encoder rejects 1080p configuration.
             int[] fallback = targetDimensions(baseBounds[0], baseBounds[1], 720, 1280);
@@ -204,8 +248,63 @@ final class SlideshowMuxer {
                 throw new IOException(firstError);
             }
             outMp4.delete();
-            encodeAndMux(imageFiles, slideEndsUs, preparedAudio, fallback[0], fallback[1], outMp4);
+            encodeAndMux(imageFiles, slideEndsUs, preparedAudio, fallback[0], fallback[1], outMp4, notice, cancel);
             return new Result(fallback[0], fallback[1], totalMs);
+        }
+    }
+
+    /** Extracts or transcodes an audio track from an audio or video file into a standard M4A container. */
+    static boolean extractOrConvertToM4a(File inputMedia, File outM4a, AtomicBoolean cancel) {
+        if (inputMedia == null || !inputMedia.isFile() || outM4a == null) return false;
+        MediaExtractor extractor = new MediaExtractor();
+        try {
+            extractor.setDataSource(inputMedia.getAbsolutePath());
+            int track = findTrack(extractor, "audio/");
+            if (track < 0) return false;
+            MediaFormat format = extractor.getTrackFormat(track);
+            String mime = format.getString(MediaFormat.KEY_MIME);
+            if (AUDIO_MIME.equals(mime) && format.containsKey("csd-0")) {
+                remuxAudioTrackToM4a(extractor, track, format, outM4a, cancel);
+                return outM4a.isFile() && outM4a.length() > 0;
+            }
+        } catch (MediaDownload.CancelledException cancelled) {
+            outM4a.delete();
+            return false;
+        } catch (Throwable ignored) {
+            outM4a.delete();
+        } finally {
+            extractor.release();
+        }
+        try {
+            transcodeToAac(inputMedia, outM4a, 0L, cancel);
+            return outM4a.isFile() && outM4a.length() > 0;
+        } catch (Throwable error) {
+            outM4a.delete();
+            return false;
+        }
+    }
+
+    private static void remuxAudioTrackToM4a(MediaExtractor extractor, int track, MediaFormat format,
+            File outM4a, AtomicBoolean cancel) throws IOException {
+        extractor.selectTrack(track);
+        MediaMuxer muxer = new MediaMuxer(outM4a.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
+        boolean started = false;
+        try {
+            int muxTrack = muxer.addTrack(format);
+            muxer.start();
+            started = true;
+            copyAudioSamples(extractor, muxer, muxTrack, 0L, Long.MAX_VALUE,
+                    ByteBuffer.allocate(256 * 1024), new MediaCodec.BufferInfo(), new long[]{23_220L}, cancel);
+            muxer.stop();
+            started = false;
+        } finally {
+            releaseMuxer(muxer, started);
+        }
+    }
+
+    private static void checkCancelled(AtomicBoolean cancel) throws MediaDownload.CancelledException {
+        if ((cancel != null && cancel.get()) || Thread.currentThread().isInterrupted()) {
+            throw new MediaDownload.CancelledException();
         }
     }
 
@@ -235,7 +334,8 @@ final class SlideshowMuxer {
         }
     }
 
-    private static PreparedAudio prepareAudio(File workDir, File audioFile, long hintedAudioMs) throws IOException {
+    private static PreparedAudio prepareAudio(File workDir, File audioFile, long hintedAudioMs,
+            AtomicBoolean cancel) throws IOException {
         MediaExtractor extractor = new MediaExtractor();
         try {
             extractor.setDataSource(audioFile.getAbsolutePath());
@@ -254,7 +354,7 @@ final class SlideshowMuxer {
             extractor.release();
         }
         File transcoded = new File(workDir, "audio_aac.m4a");
-        transcodeToAac(audioFile, transcoded, MAX_VIDEO_MS * 1_000L);
+        transcodeToAac(audioFile, transcoded, MAX_VIDEO_MS * 1_000L, cancel);
         MediaExtractor aacExtractor = new MediaExtractor();
         try {
             aacExtractor.setDataSource(transcoded.getAbsolutePath());
@@ -285,7 +385,8 @@ final class SlideshowMuxer {
         return Math.max(0L, fallbackMs);
     }
 
-    private static void transcodeToAac(File inputAudio, File outM4a, long maxUs) throws IOException {
+    private static void transcodeToAac(File inputAudio, File outM4a, long maxUs,
+            AtomicBoolean cancel) throws IOException {
         MediaExtractor extractor = new MediaExtractor();
         MediaCodec decoder = null;
         MediaCodec encoder = null;
@@ -322,6 +423,7 @@ final class SlideshowMuxer {
             long pendingPts = 0;
 
             while (!encoderDone) {
+                checkCancelled(cancel);
                 if (!extractorDone) {
                     int inIdx = decoder.dequeueInputBuffer(CODEC_TIMEOUT_US);
                     if (inIdx >= 0) {
@@ -437,7 +539,22 @@ final class SlideshowMuxer {
     }
 
     private static void encodeAndMux(List<File> imageFiles, long[] slideEndsUs, PreparedAudio audio,
-            int width, int height, File outMp4) throws IOException {
+            int width, int height, File outMp4, DownloadNotice.Session notice, AtomicBoolean cancel)
+            throws IOException {
+        @SuppressWarnings("deprecation")
+        Movie[] movies = new Movie[imageFiles.size()];
+        boolean hasAnimated = false;
+        for (int i = 0; i < imageFiles.size(); i++) {
+            @SuppressWarnings("deprecation")
+            Movie movie = Movie.decodeFile(imageFiles.get(i).getAbsolutePath());
+            if (movie != null && movie.duration() > 0 && movie.width() > 0 && movie.height() > 0) {
+                movies[i] = movie;
+                hasAnimated = true;
+            }
+        }
+        int fps = hasAnimated ? ANIMATED_FPS : STATIC_FPS;
+        long frameStepUs = 1_000_000L / fps;
+
         int[] encoderChoice = chooseVideoEncoder();
         String codecName = encoderChoice == null ? null : encoderName(encoderChoice[0]);
         int colorFormat = encoderChoice == null
@@ -447,7 +564,7 @@ final class SlideshowMuxer {
         MediaFormat videoFormat = MediaFormat.createVideoFormat(VIDEO_MIME, width, height);
         videoFormat.setInteger(MediaFormat.KEY_COLOR_FORMAT, colorFormat);
         videoFormat.setInteger(MediaFormat.KEY_BIT_RATE, Math.max(width, height) > 1280 ? 4_000_000 : 2_500_000);
-        videoFormat.setInteger(MediaFormat.KEY_FRAME_RATE, FPS);
+        videoFormat.setInteger(MediaFormat.KEY_FRAME_RATE, fps);
         videoFormat.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
 
         MediaCodec encoder = null;
@@ -474,16 +591,31 @@ final class SlideshowMuxer {
 
             long slideStartUs = 0;
             long lastQueuedPts = -1;
+            long totalUsTarget = Math.max(1L, slideEndsUs[slideEndsUs.length - 1]);
             for (int i = 0; i < imageFiles.size(); i++) {
+                checkCancelled(cancel);
                 long slideEndUs = slideEndsUs[i];
-                renderSlide(imageFiles.get(i), canvas, canvasBitmap, paint, width, height, argb, yBuf, uBuf, vBuf);
+                @SuppressWarnings("deprecation")
+                Movie movie = movies[i];
+                if (movie == null) {
+                    renderSlide(imageFiles.get(i), canvas, canvasBitmap, paint, width, height, argb, yBuf, uBuf, vBuf);
+                }
                 requestSyncFrame(encoder);
                 long pts = Math.max(slideStartUs, lastQueuedPts + 1);
                 do {
+                    checkCancelled(cancel);
+                    if (movie != null) {
+                        int animTimeMs = (int) (((pts - slideStartUs) / 1_000L) % movie.duration());
+                        renderMovieFrame(movie, animTimeMs, canvas, canvasBitmap, width, height, argb, yBuf, uBuf, vBuf);
+                    }
                     queueFrame(encoder, yBuf, uBuf, vBuf, width, height, colorFormat, pts);
                     lastQueuedPts = pts;
                     drainVideoEncoder(encoder, muxer, audio, tracks, started, info, false);
-                    pts += FRAME_STEP_US;
+                    if (notice != null) {
+                        int pct = 45 + Math.min(48, Math.round((pts * 48f) / totalUsTarget));
+                        notice.progress(pct, pct + "%");
+                    }
+                    pts += frameStepUs;
                 } while (pts < slideEndUs);
                 slideStartUs = slideEndUs;
             }
@@ -496,7 +628,7 @@ final class SlideshowMuxer {
             if (!muxerStarted) throw new IOException("Video muxer did not start");
 
             if (audio != null && tracks[1] >= 0) {
-                writeAudioTrack(audio, muxer, tracks[1], totalUs);
+                writeAudioTrack(audio, muxer, tracks[1], totalUs, cancel);
             }
             muxer.stop();
             muxerStarted = false;
@@ -505,6 +637,25 @@ final class SlideshowMuxer {
             releaseCodec(encoder);
             releaseMuxer(muxer, muxerStarted);
         }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void renderMovieFrame(Movie movie, int timeMs, Canvas canvas, Bitmap canvasBitmap,
+            int targetW, int targetH, int[] argb, byte[] yOut, byte[] uOut, byte[] vOut) {
+        movie.setTime(Math.max(0, timeMs));
+        canvas.drawColor(Color.BLACK);
+        int mw = Math.max(1, movie.width());
+        int mh = Math.max(1, movie.height());
+        float scale = Math.min((float) targetW / mw, (float) targetH / mh);
+        float dx = (targetW - mw * scale) / 2f;
+        float dy = (targetH - mh * scale) / 2f;
+        canvas.save();
+        canvas.translate(dx, dy);
+        canvas.scale(scale, scale);
+        movie.draw(canvas, 0f, 0f);
+        canvas.restore();
+        canvasBitmap.getPixels(argb, 0, targetW, 0, 0, targetW, targetH);
+        rgbToYuv420(argb, targetW, targetH, yOut, uOut, vOut);
     }
 
     private static void renderSlide(File imageFile, Canvas canvas, Bitmap canvasBitmap, Paint paint,
@@ -670,35 +821,61 @@ final class SlideshowMuxer {
         }
     }
 
-    private static void writeAudioTrack(PreparedAudio audio, MediaMuxer muxer, int audioTrack, long maxUs)
-            throws IOException {
-        MediaExtractor extractor = new MediaExtractor();
-        try {
-            extractor.setDataSource(audio.file.getAbsolutePath());
-            extractor.selectTrack(audio.trackIndex);
-            ByteBuffer buffer = ByteBuffer.allocate(256 * 1024);
-            MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-            long firstPts = -1;
-            while (true) {
-                int size = extractor.readSampleData(buffer, 0);
-                if (size < 0) break;
-                long samplePts = extractor.getSampleTime();
-                if (samplePts < 0) {
-                    extractor.advance();
-                    continue;
-                }
-                if (firstPts < 0) firstPts = samplePts;
-                long pts = Math.max(0L, samplePts - firstPts);
-                if (pts > maxUs) break;
-                info.set(0, size, pts, extractor.getSampleFlags());
-                buffer.position(0);
-                buffer.limit(size);
-                muxer.writeSampleData(audioTrack, buffer, info);
-                extractor.advance();
+    private static void writeAudioTrack(PreparedAudio audio, MediaMuxer muxer, int audioTrack, long maxUs,
+            AtomicBoolean cancel) throws IOException {
+        ByteBuffer buffer = ByteBuffer.allocate(256 * 1024);
+        MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
+        long loopOffsetUs = 0;
+        long[] stepUs = {23_220L};
+        while (loopOffsetUs < maxUs) {
+            checkCancelled(cancel);
+            MediaExtractor extractor = new MediaExtractor();
+            long nextOffset;
+            try {
+                extractor.setDataSource(audio.file.getAbsolutePath());
+                extractor.selectTrack(audio.trackIndex);
+                nextOffset = copyAudioSamples(extractor, muxer, audioTrack, loopOffsetUs, maxUs, buffer, info, stepUs, cancel);
+            } finally {
+                extractor.release();
             }
-        } finally {
-            extractor.release();
+            if (nextOffset <= loopOffsetUs || nextOffset >= maxUs) break;
+            loopOffsetUs = nextOffset;
         }
+    }
+
+    /** Copies audio samples from {@code extractor} shifted by {@code offsetUs}; returns next offset or -1 if done. */
+    private static long copyAudioSamples(MediaExtractor extractor, MediaMuxer muxer, int muxTrack,
+            long offsetUs, long maxUs, ByteBuffer buffer, MediaCodec.BufferInfo info,
+            long[] stepUs, AtomicBoolean cancel) throws IOException {
+        long firstRawPts = -1;
+        long prevRawPts = -1;
+        long lastEndUs = offsetUs;
+        boolean wroteAny = false;
+        while (true) {
+            checkCancelled(cancel);
+            int size = extractor.readSampleData(buffer, 0);
+            if (size < 0) break;
+            long samplePts = extractor.getSampleTime();
+            if (samplePts < 0) {
+                extractor.advance();
+                continue;
+            }
+            if (firstRawPts < 0) firstRawPts = samplePts;
+            long pts = offsetUs + Math.max(0L, samplePts - firstRawPts);
+            if (pts > maxUs) return -1L;
+            if (prevRawPts >= 0 && samplePts > prevRawPts) {
+                stepUs[0] = Math.min(100_000L, Math.max(5_000L, samplePts - prevRawPts));
+            }
+            prevRawPts = samplePts;
+            lastEndUs = pts + stepUs[0];
+            info.set(0, size, pts, extractor.getSampleFlags());
+            buffer.position(0);
+            buffer.limit(size);
+            muxer.writeSampleData(muxTrack, buffer, info);
+            wroteAny = true;
+            extractor.advance();
+        }
+        return wroteAny ? lastEndUs : -1L;
     }
 
     private static int[] chooseVideoEncoder() {
@@ -759,7 +936,7 @@ final class SlideshowMuxer {
         try { muxer.release(); } catch (RuntimeException ignored) { }
     }
 
-    private static void deleteTree(File file) {
+    static void deleteTree(File file) {
         if (file == null) return;
         File[] children = file.listFiles();
         if (children != null) for (File child : children) deleteTree(child);

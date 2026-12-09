@@ -20,12 +20,35 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.TimeZone;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Background-only streaming into scoped storage; failed attempts remove their pending rows. */
 final class MediaDownload {
     static final int PLACE_BY_TYPE = 0;
     static final int PLACE_DOWNLOAD = 1;
     static final int PLACE_DCIM = 2;
+
+    interface Progress {
+        void onProgress(long bytesRead, long totalBytes);
+    }
+
+    static final class CancelledException extends IOException {
+        CancelledException() { super("Download cancelled"); }
+    }
+
+    static final class SaveResult {
+        final boolean ok;
+        final Uri uri;
+        final String mime;
+        final boolean cancelled;
+
+        SaveResult(boolean ok, Uri uri, String mime, boolean cancelled) {
+            this.ok = ok;
+            this.uri = uri;
+            this.mime = mime;
+            this.cancelled = cancelled;
+        }
+    }
 
     static final class Target {
         final Uri collection;
@@ -41,22 +64,38 @@ final class MediaDownload {
 
     static boolean save(Context context, DownloadModels.Item item, DownloadName.Info info, String batch, int index,
             int count, long now) {
+        return saveWithResult(context, item, info, batch, index, count, now, null, null).ok;
+    }
+
+    static SaveResult saveWithResult(Context context, DownloadModels.Item item, DownloadName.Info info, String batch,
+            int index, int count, long now, Progress progress, AtomicBoolean cancel) {
         for (String url : item.urls) {
+            if (cancel != null && cancel.get()) return new SaveResult(false, null, null, true);
             try {
-                saveUrl(context, item, url, info, batch, index, count, now);
-                return true;
+                return saveUrl(context, item, url, info, batch, index, count, now, progress, cancel);
+            } catch (CancelledException cancelled) {
+                return new SaveResult(false, null, null, true);
             } catch (Exception ignored) { }
         }
-        return false;
+        return new SaveResult(false, null, null, cancel != null && cancel.get());
     }
 
     /** Downloads {@code item} into {@code destination} after validating container headers; null if all mirrors fail. */
     static DownloadFormat.Format fetchToFile(DownloadModels.Item item, File destination) {
+        return fetchToFile(item, destination, null, null);
+    }
+
+    static DownloadFormat.Format fetchToFile(DownloadModels.Item item, File destination,
+            Progress progress, AtomicBoolean cancel) {
         if (item == null || destination == null) return null;
         for (String url : item.urls) {
+            if (cancel != null && cancel.get()) return null;
             try {
-                DownloadFormat.Format format = downloadUrlToFile(item.kind, url, destination);
+                DownloadFormat.Format format = downloadUrlToFile(item.kind, url, destination, progress, cancel);
                 if (format != null) return format;
+            } catch (CancelledException cancelled) {
+                destination.delete();
+                return null;
             } catch (Exception ignored) {
                 destination.delete();
             }
@@ -67,24 +106,34 @@ final class MediaDownload {
     /** Publishes an already-prepared local file into MediaStore (or legacy storage) with user naming/folder settings. */
     static boolean saveFile(Context context, File source, DownloadFormat.Kind kind, String mime, String extension,
             String quality, DownloadName.Info info, String batch, int index, int total, long now) {
-        if (context == null || source == null || !source.isFile() || source.length() <= 0) return false;
+        return saveFileWithResult(context, source, kind, mime, extension, quality, info, batch, index, total, now, null, null).ok;
+    }
+
+    static SaveResult saveFileWithResult(Context context, File source, DownloadFormat.Kind kind, String mime,
+            String extension, String quality, DownloadName.Info info, String batch, int index, int total, long now,
+            Progress progress, AtomicBoolean cancel) {
+        if (context == null || source == null || !source.isFile() || source.length() <= 0) {
+            return new SaveResult(false, null, null, false);
+        }
         String name = DownloadName.file(Prefs.text(Prefs.DOWNLOAD_NAME), info, kind, quality, index,
                 total, batch, extension, now, TimeZone.getDefault());
         Target target = target(kind, info, now);
         try {
-            writeToTarget(context, target, name, mime, output -> {
+            Uri uri = writeToTarget(context, target, name, mime, output -> {
                 try (InputStream input = new FileInputStream(source)) {
-                    copy(input, output, source.length(), 2L << 30);
+                    copy(input, output, source.length(), 2L << 30, progress, cancel);
                 }
             });
-            return true;
+            return new SaveResult(true, uri, mime, false);
+        } catch (CancelledException cancelled) {
+            return new SaveResult(false, null, null, true);
         } catch (Exception ignored) {
-            return false;
+            return new SaveResult(false, null, null, false);
         }
     }
 
-    private static DownloadFormat.Format downloadUrlToFile(DownloadFormat.Kind kind, String url, File destination)
-            throws IOException {
+    private static DownloadFormat.Format downloadUrlToFile(DownloadFormat.Kind kind, String url, File destination,
+            Progress progress, AtomicBoolean cancel) throws IOException {
         HttpURLConnection connection = open(url);
         try {
             long length = connection.getContentLengthLong();
@@ -94,7 +143,7 @@ final class MediaDownload {
                 DownloadFormat.Format format = sniffFormat(input, kind);
                 if (format == null) throw new IOException("Unknown media container");
                 try (OutputStream output = new FileOutputStream(destination)) {
-                    copy(input, output, length, limit);
+                    copy(input, output, length, limit, progress, cancel);
                 }
                 return format;
             }
@@ -103,8 +152,9 @@ final class MediaDownload {
         }
     }
 
-    private static void saveUrl(Context context, DownloadModels.Item item, String url,
-            DownloadName.Info info, String batch, int index, int total, long now) throws IOException {
+    private static SaveResult saveUrl(Context context, DownloadModels.Item item, String url,
+            DownloadName.Info info, String batch, int index, int total, long now,
+            Progress progress, AtomicBoolean cancel) throws IOException {
         DownloadFormat.Kind kind = item.kind;
         HttpURLConnection connection = open(url);
         try {
@@ -117,7 +167,9 @@ final class MediaDownload {
                 String name = DownloadName.file(Prefs.text(Prefs.DOWNLOAD_NAME), info, kind, quality(item), index,
                         total, batch, format.extension, now, TimeZone.getDefault());
                 Target target = target(kind, info, now);
-                writeToTarget(context, target, name, format.mime, output -> copy(input, output, length, limit));
+                Uri uri = writeToTarget(context, target, name, format.mime,
+                        output -> copy(input, output, length, limit, progress, cancel));
+                return new SaveResult(true, uri, format.mime, false);
             }
         } finally {
             disconnectQuietly(connection);
@@ -128,7 +180,7 @@ final class MediaDownload {
         void write(OutputStream output) throws IOException;
     }
 
-    private static void writeToTarget(Context context, Target target, String name, String mime, StreamWriter writer)
+    private static Uri writeToTarget(Context context, Target target, String name, String mime, StreamWriter writer)
             throws IOException {
         ContentResolver resolver = context.getContentResolver();
         Uri row = null;
@@ -146,6 +198,7 @@ final class MediaDownload {
                 publish.put(MediaStore.MediaColumns.IS_PENDING, 0);
                 if (resolver.update(row, publish, null, null) != 1) throw new IOException("MediaStore publish failed");
                 published = true;
+                return row;
             } else {
                 File dir = new File(Environment.getExternalStorageDirectory(), target.path);
                 if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Storage directory unavailable");
@@ -156,6 +209,7 @@ final class MediaDownload {
                 published = true;
                 MediaScannerConnection.scanFile(context, new String[]{legacyFile.getAbsolutePath()},
                         new String[]{mime}, null);
+                return null;
             }
         } finally {
             if (row != null && !published) {
@@ -233,17 +287,25 @@ final class MediaDownload {
         throw new IOException("Too many redirects");
     }
 
-    private static void copy(InputStream input, OutputStream output, long expected, long limit) throws IOException {
+    private static void copy(InputStream input, OutputStream output, long expected, long limit,
+            Progress progress, AtomicBoolean cancel) throws IOException {
         byte[] buffer = new byte[64 * 1024];
         long total = 0;
+        long nextReport = 128L * 1024L;
         long deadline = SystemClock.elapsedRealtime() + 10 * 60_000;
         for (int read; (read = input.read(buffer)) >= 0;) {
+            if (cancel != null && cancel.get()) throw new CancelledException();
             if (Thread.currentThread().isInterrupted() || SystemClock.elapsedRealtime() > deadline)
                 throw new IOException("Download interrupted");
             total += read;
             if (total > limit) throw new IOException("Media too large");
             output.write(buffer, 0, read);
+            if (progress != null && total >= nextReport) {
+                progress.onProgress(total, expected);
+                nextReport = total + 128L * 1024L;
+            }
         }
+        if (progress != null) progress.onProgress(total, expected);
         if (total == 0 || (expected >= 0 && total != expected)) throw new IOException("Incomplete media");
     }
 

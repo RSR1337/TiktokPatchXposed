@@ -24,6 +24,9 @@ final class PlaybackQuality {
     static final int AUTO = 0;
     static final int BEST = 1;
     static final int SAVER = 2;
+    static final int CAP_1080P = 3;
+    static final int CAP_720P = 4;
+    static final int CAP_576P = 5;
 
     private static volatile boolean metered;
     private static volatile long checkedAt;
@@ -65,28 +68,68 @@ final class PlaybackQuality {
     private static List<?> choose(List<?> gears) {
         boolean h264 = Prefs.on(Prefs.PREFER_H264);
         boolean sdr = Prefs.on(Prefs.NO_HDR);
+        boolean highFps = Prefs.on(Prefs.PREFER_60FPS);
         int mode = (int) Prefs.number(metered() ? Prefs.QUALITY_MOBILE : Prefs.QUALITY_WIFI);
-        if (gears.size() < 2 || (!h264 && !sdr && mode == AUTO)) return gears;
+        return choose(gears, h264, sdr, highFps, mode);
+    }
+
+    static List<?> choose(List<?> gears, boolean h264, boolean sdr, boolean highFps, int mode) {
+        if (gears == null || gears.size() < 2 || (!h264 && !sdr && !highFps && mode == AUTO)) return gears;
         List<Object> kept = new ArrayList<>(gears);
         if (h264) kept = keep(kept, gear -> number(gear, "getCodecType") == 0);
         if (sdr) kept = keep(kept, gear -> number(gear, "getHdrType") == 0);
-        if (mode == BEST || mode == SAVER) {
-            Object chosen = null;
+        if (highFps) kept = keep(kept, gear -> number(gear, "getFps") >= 50);
+        int cap = capPixels(mode);
+        if (cap > 0) {
+            List<Object> underCap = new ArrayList<>();
             for (Object gear : kept) {
-                if (chosen == null) {
-                    chosen = gear;
-                    continue;
-                }
-                int compared = Long.compare(size(gear), size(chosen));
-                if (compared == 0) compared = Long.compare(number(gear, "getBitRate"), number(chosen, "getBitRate"));
-                if (mode == BEST ? compared > 0 : compared < 0) chosen = gear;
+                long shortSide = shortSide(gear);
+                if (shortSide > 0 && shortSide <= cap) underCap.add(gear);
             }
+            if (!underCap.isEmpty()) {
+                kept = underCap;
+            } else {
+                Object smallest = extreme(kept, false);
+                if (smallest != null) {
+                    kept = new ArrayList<>(1);
+                    kept.add(smallest);
+                }
+            }
+        } else if (mode == BEST || mode == SAVER) {
+            Object chosen = extreme(kept, mode == BEST);
             if (chosen != null) {
-                kept = new ArrayList<>();
+                kept = new ArrayList<>(1);
                 kept.add(chosen);
             }
         }
         return kept.isEmpty() ? gears : kept;
+    }
+
+    private static int capPixels(int mode) {
+        if (mode == CAP_1080P) return 1080;
+        if (mode == CAP_720P) return 720;
+        if (mode == CAP_576P) return 576;
+        return 0;
+    }
+
+    private static Object extreme(List<Object> kept, boolean best) {
+        Object chosen = null;
+        for (Object gear : kept) {
+            if (chosen == null) {
+                chosen = gear;
+                continue;
+            }
+            int compared = Long.compare(size(gear), size(chosen));
+            if (compared == 0) compared = Long.compare(number(gear, "getBitRate"), number(chosen, "getBitRate"));
+            if (best ? compared > 0 : compared < 0) chosen = gear;
+        }
+        return chosen;
+    }
+
+    private static long shortSide(Object gear) {
+        long w = number(gear, "getVideoWidth");
+        long h = number(gear, "getVideoHeight");
+        return w > 0 && h > 0 ? Math.min(w, h) : Math.max(w, h);
     }
 
     private static List<Object> keep(List<Object> gears, java.util.function.Predicate<Object> wanted) {

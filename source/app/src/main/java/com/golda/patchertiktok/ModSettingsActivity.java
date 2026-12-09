@@ -482,6 +482,7 @@ public final class ModSettingsActivity extends Activity {
             new Setting(Category.PLAYBACK, S.GROUP_SCREEN, S.EXACT_COUNTS, S.EXACT_COUNTS_DESC, Prefs.EXACT_COUNTS),
             new Setting(Category.PLAYBACK, S.GROUP_SCREEN, S.PIP_FEED, S.PIP_FEED_DESC, Prefs.PIP_FEED),
             new Setting(Category.PLAYBACK, S.GROUP_QUALITY, S.PREFER_H264, S.PREFER_H264_DESC, Prefs.PREFER_H264),
+            new Setting(Category.PLAYBACK, S.GROUP_QUALITY, S.PREFER_60FPS, S.PREFER_60FPS_DESC, Prefs.PREFER_60FPS),
             new Setting(Category.PLAYBACK, S.GROUP_QUALITY, S.NO_HDR, S.NO_HDR_DESC, Prefs.NO_HDR),
             new Setting(Category.PLAYBACK, S.GROUP_QUALITY, S.PHOTO_BEST, S.PHOTO_BEST_DESC, Prefs.PHOTO_BEST),
             new Setting(Category.INTERFACE, S.GROUP_COLORS, S.ACCENT, S.ACCENT_DESC, Prefs.ACCENT),
@@ -514,6 +515,7 @@ public final class ModSettingsActivity extends Activity {
             new Setting(Category.SHARING, S.GROUP_MEDIA, S.NO_WATERMARK, null, Prefs.NO_WATERMARK),
             new Setting(Category.SHARING, S.GROUP_MEDIA, S.DOWNLOAD_ANY, S.DOWNLOAD_ANY_DESC, Prefs.DOWNLOAD_ANY),
             new Setting(Category.SHARING, S.GROUP_MEDIA, S.QUALITY_PICKER, S.QUALITY_PICKER_DESC, Prefs.QUALITY_PICKER),
+            new Setting(Category.SHARING, S.GROUP_MEDIA, S.AUDIO_M4A, S.AUDIO_M4A_DESC, Prefs.AUDIO_M4A),
             new Setting(Category.SHARING, S.GROUP_MEDIA, S.SAVE_ALL_PHOTOS, S.SAVE_ALL_PHOTOS_DESC, Prefs.SAVE_ALL_PHOTOS),
             new Setting(Category.SHARING, S.GROUP_MEDIA, S.COMMENT_MEDIA, S.COMMENT_MEDIA_DESC, Prefs.COMMENT_MEDIA),
             new Setting(Category.SHARING, S.GROUP_MEDIA, S.STORY_DOWNLOAD, S.STORY_DOWNLOAD_DESC, Prefs.STORY_DOWNLOAD),
@@ -1673,16 +1675,20 @@ public final class ModSettingsActivity extends Activity {
                 () -> getWindow().setAttributes(getWindow().getAttributes()));
     }
 
-    private static final S[] QUALITY_NAMES = {S.QUALITY_AUTO, S.QUALITY_BEST, S.QUALITY_SAVER};
+    private static final S[] QUALITY_NAMES = {
+            S.QUALITY_AUTO, S.QUALITY_BEST, S.QUALITY_SAVER, S.QUALITY_1080P, S.QUALITY_720P, S.QUALITY_576P
+    };
 
     private String qualityLabel(String key) {
         long mode = Prefs.number(key);
         return I18n.get(QUALITY_NAMES[mode >= 0 && mode < QUALITY_NAMES.length ? (int) mode : 0]);
     }
 
-    /** TikTok's own pick, the best rendition, or the smallest, for one kind of network. */
+    /** TikTok's own pick, the best/capped rendition, or the smallest, for one kind of network. */
     private View qualitySheet(String key) {
-        List<Integer> choices = java.util.Arrays.asList(PlaybackQuality.AUTO, PlaybackQuality.BEST, PlaybackQuality.SAVER);
+        List<Integer> choices = java.util.Arrays.asList(
+                PlaybackQuality.AUTO, PlaybackQuality.BEST, PlaybackQuality.SAVER,
+                PlaybackQuality.CAP_1080P, PlaybackQuality.CAP_720P, PlaybackQuality.CAP_576P);
         return choiceSheet(key, choices, mode -> I18n.get(QUALITY_NAMES[mode]), S.QUALITY_FOOTER, null);
     }
 

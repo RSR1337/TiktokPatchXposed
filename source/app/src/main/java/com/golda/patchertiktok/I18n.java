@@ -91,7 +91,11 @@ final class I18n {
         LIVE_UNBLUR, LIVE_UNBLUR_DESC, LIVE_ENIGMA, LIVE_ENIGMA_DESC,
         AGE_HOURS, AGE_HOURS_HINT, TAB_MAIN, MODE_ALL, PICKS, ACCENT_SHORT,
         DL_SLIDESHOW, DL_SLIDESHOW_DESC, DL_SLIDESHOW_ONE_DESC, DL_SELECT_PHOTOS, DL_SELECT_PHOTOS_DESC,
-        DL_SELECT_ALL, DL_SELECT_NONE, DL_SELECT_COUNT, DL_SAVE_SELECTED, DL_MERGE_SELECTED, DL_MERGING
+        DL_SELECT_ALL, DL_SELECT_NONE, DL_SELECT_COUNT, DL_SAVE_SELECTED, DL_MERGE_SELECTED, DL_MERGING,
+        DL_COVER, DL_COVER_DESC, DL_SILENT_VIDEO, DL_SLIDE_SEC, DL_SLIDE_AUTO,
+        DL_COPY_LINK, DL_COPY_LINK_DESC, DL_LINK_COPIED, DL_ALREADY_SAVED,
+        DL_PROGRESS_CHANNEL, DL_CANCEL_ACTION, DL_CANCELLED, DL_SHARE_ACTION,
+        AUDIO_M4A, AUDIO_M4A_DESC, QUALITY_1080P, QUALITY_720P, QUALITY_576P, PREFER_60FPS, PREFER_60FPS_DESC
     }
 
     private static final Map<String, String[]> TABLES = new HashMap<>();
@@ -177,7 +181,12 @@ final class I18n {
                 "%d hours", "Number of hours", "Main", "All", "Choose", "Color",
                 "Video with sound", "%d photos with sound (MP4)", "Photo with sound (MP4)",
                 "Select photos", "Save or merge selected (%d)", "Select all", "Clear",
-                "%1$d of %2$d selected", "Save photos (%d)", "Video with sound (%d)", "Creating video…"
+                "%1$d of %2$d selected", "Save photos (%d)", "Video with sound (%d)", "Creating video…",
+                "Save cover", "Video thumbnail", "Save as video (%d)", "%ds / photo", "Auto timing",
+                "Copy media link", "Direct CDN URL", "Media link copied", "Already downloaded",
+                "Downloads", "Cancel", "Download cancelled", "Share",
+                "Convert audio to M4A", "Save downloaded audio as AAC .m4a and extract sound from videos",
+                "Up to 1080p", "Up to 720p", "Up to 576p", "Prefer 60 fps", "Pick 60 fps playback when available"
         });
         TABLES.put("ru", new String[]{
                 "TiktokPatchXposed", "Лента",
@@ -259,7 +268,12 @@ final class I18n {
                 "%d ч.", "Количество часов", "Главное", "Все", "Выбор", "Цвет",
                 "Видео со звуком", "Фото (%d) со звуком (MP4)", "Фото со звуком (MP4)",
                 "Выбрать фото", "Сохранить или объединить (%d)", "Выбрать все", "Снять",
-                "Выбрано: %1$d из %2$d", "Сохранить фото (%d)", "Видео со звуком (%d)", "Создание видео…"
+                "Выбрано: %1$d из %2$d", "Сохранить фото (%d)", "Видео со звуком (%d)", "Создание видео…",
+                "Сохранить обложку", "Превью видео", "Сохранить как видео (%d)", "%d с / фото", "Авто-время",
+                "Копировать прямую ссылку", "Прямая ссылка CDN", "Ссылка скопирована", "Уже скачано ранее",
+                "Загрузки", "Отмена", "Загрузка отменена", "Поделиться",
+                "Конвертировать звук в M4A", "Сохранять звук в AAC .m4a и извлекать аудио из видео",
+                "До 1080p", "До 720p", "До 576p", "Предпочитать 60 кадров/с", "Выбирать 60 fps при наличии"
         });
         TABLES.put("uk", new String[]{
                 "TiktokPatchXposed", "Стрічка",
@@ -341,7 +355,12 @@ final class I18n {
                 "%d год.", "Кількість годин", "Головне", "Усі", "Вибір", "Колір",
                 "Відео зі звуком", "Фото (%d) зі звуком (MP4)", "Фото зі звуком (MP4)",
                 "Обрати фото", "Зберегти або об’єднати (%d)", "Обрати всі", "Очистити",
-                "Обрано: %1$d з %2$d", "Зберегти фото (%d)", "Відео зі звуком (%d)", "Створення відео…"
+                "Обрано: %1$d з %2$d", "Зберегти фото (%d)", "Відео зі звуком (%d)", "Створення відео…",
+                "Зберегти обкладинку", "Прев’ю відео", "Зберегти як відео (%d)", "%d с / фото", "Авто-час",
+                "Копіювати пряме посилання", "Пряме посилання CDN", "Посилання скопійовано", "Вже завантажено раніше",
+                "Завантаження", "Скасувати", "Завантаження скасовано", "Поділитися",
+                "Конвертувати звук у M4A", "Зберігати звук у AAC .m4a та витягувати аудіо з відео",
+                "До 1080p", "До 720p", "До 576p", "Віддавати перевагу 60 к/с", "Обирати 60 fps, якщо доступно"
         });
         TABLES.put("de", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -423,7 +442,12 @@ final class I18n {
                 "%d Stunden", "Anzahl der Stunden", "Wichtig", "Alle", "Auswahl", "Farbe",
                 "Video mit Ton", "%d Fotos mit Ton (MP4)", "Foto mit Ton (MP4)",
                 "Fotos auswählen", "Ausgewählte speichern oder verbinden (%d)", "Alle", "Keine",
-                "%1$d von %2$d ausgewählt", "Fotos speichern (%d)", "Video mit Ton (%d)", "Video wird erstellt…"
+                "%1$d von %2$d ausgewählt", "Fotos speichern (%d)", "Video mit Ton (%d)", "Video wird erstellt…",
+                "Cover speichern", "Videovorschau", "Als Video speichern (%d)", "%d s / Foto", "Auto-Zeit",
+                "Medienlink kopieren", "Direkte CDN-URL", "Medienlink kopiert", "Bereits heruntergeladen",
+                "Downloads", "Abbrechen", "Download abgebrochen", "Teilen",
+                "Audio in M4A konvertieren", "Audio als AAC .m4a speichern und Ton aus Videos extrahieren",
+                "Bis 1080p", "Bis 720p", "Bis 576p", "60 fps bevorzugen", "60 fps bei Verfügbarkeit wählen"
         });
         TABLES.put("es", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -505,7 +529,12 @@ final class I18n {
                 "%d horas", "Número de horas", "Principal", "Todo", "Elegir", "Color",
                 "Vídeo con sonido", "%d fotos con sonido (MP4)", "Foto con sonido (MP4)",
                 "Seleccionar fotos", "Guardar o combinar (%d)", "Todas", "Limpiar",
-                "%1$d de %2$d seleccionadas", "Guardar fotos (%d)", "Vídeo con sonido (%d)", "Creando vídeo…"
+                "%1$d de %2$d seleccionadas", "Guardar fotos (%d)", "Vídeo con sonido (%d)", "Creando vídeo…",
+                "Guardar portada", "Miniatura del vídeo", "Guardar como vídeo (%d)", "%d s / foto", "Tiempo auto",
+                "Copiar enlace directo", "URL directa de CDN", "Enlace copiado", "Ya descargado",
+                "Descargas", "Cancelar", "Descarga cancelada", "Compartir",
+                "Convertir audio a M4A", "Guardar audio como AAC .m4a y extraer sonido de vídeos",
+                "Hasta 1080p", "Hasta 720p", "Hasta 576p", "Preferir 60 fps", "Elegir 60 fps cuando esté disponible"
         });
         TABLES.put("pt", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -587,7 +616,12 @@ final class I18n {
                 "%d horas", "Número de horas", "Principal", "Tudo", "Escolher", "Cor",
                 "Vídeo com som", "%d fotos com som (MP4)", "Foto com som (MP4)",
                 "Selecionar fotos", "Salvar ou juntar (%d)", "Todas", "Limpar",
-                "%1$d de %2$d selecionadas", "Salvar fotos (%d)", "Vídeo com som (%d)", "Criando vídeo…"
+                "%1$d de %2$d selecionadas", "Salvar fotos (%d)", "Vídeo com som (%d)", "Criando vídeo…",
+                "Salvar capa", "Miniatura do vídeo", "Salvar como vídeo (%d)", "%d s / foto", "Tempo auto",
+                "Copiar link direto", "URL direta da CDN", "Link copiado", "Já baixado",
+                "Downloads", "Cancelar", "Download cancelado", "Compartilhar",
+                "Converter áudio para M4A", "Salvar áudio em AAC .m4a e extrair som dos vídeos",
+                "Até 1080p", "Até 720p", "Até 576p", "Preferir 60 fps", "Escolher 60 fps quando disponível"
         });
         TABLES.put("fr", new String[]{
                 "TiktokPatchXposed", "Fil",
@@ -669,7 +703,12 @@ final class I18n {
                 "%d heures", "Nombre d’heures", "Essentiel", "Tout", "Choisir", "Couleur",
                 "Vidéo avec son", "%d photos avec son (MP4)", "Photo avec son (MP4)",
                 "Sélectionner des photos", "Enregistrer ou fusionner (%d)", "Tout", "Effacer",
-                "%1$d sur %2$d sélectionnées", "Enregistrer (%d)", "Vidéo avec son (%d)", "Création de la vidéo…"
+                "%1$d sur %2$d sélectionnées", "Enregistrer (%d)", "Vidéo avec son (%d)", "Création de la vidéo…",
+                "Enregistrer la couverture", "Miniature vidéo", "Enregistrer en vidéo (%d)", "%d s / photo", "Durée auto",
+                "Copier le lien média", "URL CDN directe", "Lien copié", "Déjà téléchargé",
+                "Téléchargements", "Annuler", "Téléchargement annulé", "Partager",
+                "Convertir l’audio en M4A", "Enregistrer en AAC .m4a et extraire le son des vidéos",
+                "Jusqu’à 1080p", "Jusqu’à 720p", "Jusqu’à 576p", "Préférer 60 ips", "Choisir 60 ips si disponible"
         });
         TABLES.put("it", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -751,7 +790,12 @@ final class I18n {
                 "%d ore", "Numero di ore", "Principale", "Tutto", "Scegli", "Colore",
                 "Video con audio", "%d foto con audio (MP4)", "Foto con audio (MP4)",
                 "Seleziona foto", "Salva o unisci (%d)", "Tutte", "Deseleziona",
-                "%1$d di %2$d selezionate", "Salva foto (%d)", "Video con audio (%d)", "Creazione video…"
+                "%1$d di %2$d selezionate", "Salva foto (%d)", "Video con audio (%d)", "Creazione video…",
+                "Salva copertina", "Miniatura video", "Salva come video (%d)", "%d s / foto", "Durata auto",
+                "Copia link media", "URL CDN diretto", "Link copiato", "Già scaricato",
+                "Download", "Annulla", "Download annullato", "Condividi",
+                "Converti audio in M4A", "Salva audio in AAC .m4a ed estrai audio dai video",
+                "Fino a 1080p", "Fino a 720p", "Fino a 576p", "Preferisci 60 fps", "Scegli 60 fps se disponibile"
         });
         TABLES.put("pl", new String[]{
                 "TiktokPatchXposed", "Kanał",
@@ -833,7 +877,12 @@ final class I18n {
                 "%d godz.", "Liczba godzin", "Główne", "Wszystko", "Wybór", "Kolor",
                 "Wideo z dźwiękiem", "Zdjęcia (%d) z dźwiękiem (MP4)", "Zdjęcie z dźwiękiem (MP4)",
                 "Wybierz zdjęcia", "Zapisz lub połącz (%d)", "Wszystkie", "Wyczyść",
-                "Wybrano %1$d z %2$d", "Zapisz zdjęcia (%d)", "Wideo z dźwiękiem (%d)", "Tworzenie wideo…"
+                "Wybrano %1$d z %2$d", "Zapisz zdjęcia (%d)", "Wideo z dźwiękiem (%d)", "Tworzenie wideo…",
+                "Zapisz okładkę", "Miniatura wideo", "Zapisz jako wideo (%d)", "%d s / zdj.", "Auto czas",
+                "Kopiuj link do pliku", "Bezpośredni link CDN", "Link skopiowany", "Już pobrano",
+                "Pobieranie", "Anuluj", "Pobieranie anulowane", "Udostępnij",
+                "Konwertuj dźwięk do M4A", "Zapisuj dźwięk jako AAC .m4a i wyodrębniaj z wideo",
+                "Do 1080p", "Do 720p", "Do 576p", "Preferuj 60 kl./s", "Wybieraj 60 fps, gdy dostępne"
         });
         TABLES.put("tr", new String[]{
                 "TiktokPatchXposed", "Akış",
@@ -915,7 +964,12 @@ final class I18n {
                 "%d saat", "Saat sayısı", "Ana", "Tümü", "Seç", "Renk",
                 "Sesli video", "Sesli %d fotoğraf (MP4)", "Sesli fotoğraf (MP4)",
                 "Fotoğrafları seç", "Seçilenleri kaydet veya birleştir (%d)", "Tümü", "Temizle",
-                "%2$d fotoğraftan %1$d seçildi", "Fotoğrafları kaydet (%d)", "Sesli video (%d)", "Video oluşturuluyor…"
+                "%2$d fotoğraftan %1$d seçildi", "Fotoğrafları kaydet (%d)", "Sesli video (%d)", "Video oluşturuluyor…",
+                "Kapağı kaydet", "Video küçük resmi", "Video olarak kaydet (%d)", "%d sn / fot.", "Otomatik süre",
+                "Medya bağlantısını kopyala", "Doğrudan CDN adresi", "Bağlantı kopyalandı", "Daha önce indirildi",
+                "İndirmeler", "İptal", "İndirme iptal edildi", "Paylaş",
+                "Sesi M4A’ya dönüştür", "Sesi AAC .m4a olarak kaydet ve videodan ses çıkar",
+                "1080p’ye kadar", "720p’ye kadar", "576p’ye kadar", "60 fps tercih et", "Mümkünse 60 fps oynat"
         });
         TABLES.put("id", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -997,7 +1051,12 @@ final class I18n {
                 "%d jam", "Jumlah jam", "Utama", "Semua", "Pilih", "Warna",
                 "Video dengan suara", "%d foto dengan suara (MP4)", "Foto dengan suara (MP4)",
                 "Pilih foto", "Simpan atau gabungkan (%d)", "Semua", "Hapus",
-                "%1$d dari %2$d dipilih", "Simpan foto (%d)", "Video dengan suara (%d)", "Membuat video…"
+                "%1$d dari %2$d dipilih", "Simpan foto (%d)", "Video dengan suara (%d)", "Membuat video…",
+                "Simpan sampul", "Thumbnail video", "Simpan sebagai video (%d)", "%d dtk / foto", "Durasi otomatis",
+                "Salin tautan media", "URL CDN langsung", "Tautan disalin", "Sudah diunduh",
+                "Unduhan", "Batal", "Unduhan dibatalkan", "Bagikan",
+                "Konversi audio ke M4A", "Simpan audio sebagai AAC .m4a dan ekstrak suara dari video",
+                "Hingga 1080p", "Hingga 720p", "Hingga 576p", "Utamakan 60 fps", "Pilih pemutaran 60 fps jika tersedia"
         });
         TABLES.put("ar", new String[]{
                 "TiktokPatchXposed", "الموجز", "حظر الإعلانات", "الإعلانات في الموجز وعند بدء التشغيل وقوائم الفيديو الأخرى", "إخفاء البث المباشر",
@@ -1108,7 +1167,12 @@ final class I18n {
                 "%d ساعة", "عدد الساعات", "الرئيسي", "الكل", "اختيار", "اللون",
                 "فيديو مع الصوت", "%d صور مع الصوت (MP4)", "صورة مع الصوت (MP4)",
                 "تحديد الصور", "حفظ أو دمج المحددة (%d)", "تحديد الكل", "مسح",
-                "تم تحديد %1$d من %2$d", "حفظ الصور (%d)", "فيديو مع الصوت (%d)", "جارٍ إنشاء الفيديو…"
+                "تم تحديد %1$d من %2$d", "حفظ الصور (%d)", "فيديو مع الصوت (%d)", "جارٍ إنشاء الفيديو…",
+                "حفظ الغلاف", "الصورة المصغّرة للفيديو", "حفظ كفيديو (%d)", "%d ث / صورة", "توقيت تلقائي",
+                "نسخ رابط الوسائط", "رابط التحميل المباشر", "تم نسخ رابط الوسائط", "تم تنزيله مسبقًا",
+                "التنزيلات", "إلغاء", "تم إلغاء التنزيل", "مشاركة",
+                "تحويل الصوت إلى M4A", "حفظ الصوت بصيغة AAC .m4a واستخراجه من الفيديوهات",
+                "حتى 1080p", "حتى 720p", "حتى 576p", "تفضيل 60 إطارًا/ث", "اختيار تشغيل 60 إطارًا في الثانية عند توفره"
         });
         TABLES.put("zh", new String[]{
                 "TiktokPatchXposed", "推荐", "屏蔽广告", "推荐流、启动时和其他视频列表中的广告", "隐藏直播", "推荐流中的直播和 LIVE 按钮", "隐藏“你可能认识的人”", "根据你的通讯录推荐的视频",
@@ -1193,7 +1257,12 @@ final class I18n {
                 "%d 小时", "小时数", "常用", "全部", "选择", "颜色",
                 "带声音的视频", "%d 张照片与声音 (MP4)", "照片与声音 (MP4)",
                 "选择照片", "保存或合并所选 (%d)", "全选", "清空",
-                "已选 %1$d / %2$d", "保存照片 (%d)", "带声音的视频 (%d)", "正在生成视频…"
+                "已选 %1$d / %2$d", "保存照片 (%d)", "带声音的视频 (%d)", "正在生成视频…",
+                "保存封面", "视频缩略图", "保存为视频 (%d)", "%d 秒/张", "自动时长",
+                "复制媒体链接", "CDN 直链", "媒体链接已复制", "以前已下载",
+                "下载", "取消", "下载已取消", "分享",
+                "将音频转为 M4A", "统一保存为 AAC .m4a 并支持从视频提取音频",
+                "最高 1080p", "最高 720p", "最高 576p", "优先 60 fps", "可用时优先以 60 fps 播放"
         });
     }
 

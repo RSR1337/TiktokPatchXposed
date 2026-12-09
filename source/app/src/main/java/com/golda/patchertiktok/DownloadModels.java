@@ -21,14 +21,20 @@ final class DownloadModels {
         final long bitrate;
         final boolean estimated;
         final int fps;
+        final String codec;
 
         Item(DownloadFormat.Kind kind, List<String> urls, int width, int height,
                 long bytes, long bitrate, boolean estimated) {
-            this(kind, urls, width, height, bytes, bitrate, estimated, 0);
+            this(kind, urls, width, height, bytes, bitrate, estimated, 0, "");
         }
 
         Item(DownloadFormat.Kind kind, List<String> urls, int width, int height,
                 long bytes, long bitrate, boolean estimated, int fps) {
+            this(kind, urls, width, height, bytes, bitrate, estimated, fps, "");
+        }
+
+        Item(DownloadFormat.Kind kind, List<String> urls, int width, int height,
+                long bytes, long bitrate, boolean estimated, int fps, String codec) {
             this.kind = kind;
             this.urls = Collections.unmodifiableList(new ArrayList<>(urls));
             this.width = width;
@@ -37,6 +43,7 @@ final class DownloadModels {
             this.bitrate = bitrate;
             this.estimated = estimated;
             this.fps = fps;
+            this.codec = codec == null ? "" : codec;
         }
 
         String label() { return DownloadFormat.qualityLabel(width, height, bytes, estimated); }
@@ -110,8 +117,29 @@ final class DownloadModels {
                 .thenComparing(Comparator.comparingLong((Candidate c) -> c.item.bitrate).reversed())
                 .thenComparing(Comparator.comparingLong((Candidate c) -> c.item.bytes).reversed()));
         List<Item> result = new ArrayList<>(sorted.size());
-        for (Candidate candidate : sorted) result.add(candidate.item);
+        for (Candidate candidate : sorted) {
+            Item it = candidate.item;
+            result.add(new Item(it.kind, it.urls, it.width, it.height, it.bytes,
+                    it.bitrate, it.estimated, it.fps, codecName(candidate.codec)));
+        }
         return result;
+    }
+
+    static String codecName(int codec) {
+        if (codec == CODEC_H264) return "H.264";
+        if (codec == CODEC_HEVC) return "HEVC";
+        return "";
+    }
+
+    /** Highest-resolution cover / thumbnail image of a video post, or null if absent. */
+    static Item cover(Object aweme) {
+        Object video = Reflect.call(aweme, "getVideo");
+        if (video == null) return null;
+        for (String getter : new String[]{"getOriginCover", "getCover", "getDynamicCover", "getAiCover"}) {
+            Item cover = item(DownloadFormat.Kind.PHOTO, Reflect.call(video, getter), 0, 0, 0, 0, false);
+            if (cover != null) return cover;
+        }
+        return null;
     }
 
     private static void addFallback(Map<String, Candidate> choices, Object video, String getter,

@@ -24,6 +24,9 @@ public class SlideshowMuxerTest {
         assertEquals(300_000L, SlideshowMuxer.totalDurationMs(3, 900_000L));
         assertEquals(5_000L, SlideshowMuxer.totalDurationMs(1, 0L));
         assertEquals(12_000L, SlideshowMuxer.totalDurationMs(4, 0L));
+        assertEquals(8_000L, SlideshowMuxer.totalDurationMs(4, 30_000L, 2));
+        assertEquals(15_000L, SlideshowMuxer.totalDurationMs(3, 5_000L, 5));
+        assertEquals(300_000L, SlideshowMuxer.totalDurationMs(100, 0L, 5));
     }
 
     @Test public void slideEndTimesIncreaseMonotonicallyToExactTotal() {

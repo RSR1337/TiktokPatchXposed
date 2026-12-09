@@ -103,7 +103,9 @@ public class DownloadModelsTest {
         List<DownloadModels.Item> choices = DownloadModels.videos(post);
         assertEquals(2, choices.size());
         assertEquals("https://cdn.example/h264-1080", choices.get(0).urls.get(0));
+        assertEquals("H.264", choices.get(0).codec);
         assertEquals("https://cdn.example/hevc-1080", choices.get(1).urls.get(0));
+        assertEquals("HEVC", choices.get(1).codec);
     }
 
     @Test public void fallsBackToStandardCodecDashWhenNoProgressiveStreamExists() {
@@ -148,6 +150,15 @@ public class DownloadModelsTest {
         assertEquals(1, DownloadModels.bestVideoIndex(Arrays.asList(low, h264Best, hevcTie)));
     }
 
+    @Test public void coverPrefersOriginCoverThenCover() {
+        Post post = new Post();
+        assertNull(DownloadModels.cover(post));
+        post.video.cover = new Address("cover");
+        assertEquals("https://cdn.example/cover", DownloadModels.cover(post).urls.get(0));
+        post.video.originCover = new Address("origin");
+        assertEquals("https://cdn.example/origin", DownloadModels.cover(post).urls.get(0));
+    }
+
     public static final class Post {
         final Video video = new Video();
         Music music;
@@ -160,12 +171,16 @@ public class DownloadModelsTest {
         List<Rate> bitRates = Collections.emptyList();
         Address address;
         Address h264Address;
+        Address originCover;
+        Address cover;
         int width = 1920;
         int height = 1080;
         public List<Rate> getRawBitRate() { return rates; }
         public List<Rate> getBitRate() { return bitRates; }
         public Address getPlayAddr() { return address; }
         public Address getPlayAddrH264() { return h264Address != null ? h264Address : address; }
+        public Address getOriginCover() { return originCover; }
+        public Address getCover() { return cover; }
         public int getWidth() { return width; }
         public int getHeight() { return height; }
         public int getDuration() { return 30_000; }

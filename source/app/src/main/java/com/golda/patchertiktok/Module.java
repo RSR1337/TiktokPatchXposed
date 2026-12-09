@@ -136,6 +136,7 @@ final class Module {
         run("auto-scroll share panel", () -> AutoScroll.installSharePanel(loader));
         run("streak sticker", () -> StreakSticker.prepare(loader));
         run("downloads plus", () -> {
+            DownloadHistory.init(app);
             Runnable configure = () -> {
                 DownloadsPlus.videoDownloads = Prefs.on(Prefs.QUALITY_PICKER);
                 DownloadsPlus.saveAllPhotos = Prefs.on(Prefs.SAVE_ALL_PHOTOS);

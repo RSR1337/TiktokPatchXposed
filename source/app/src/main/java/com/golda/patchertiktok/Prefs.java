@@ -124,6 +124,7 @@ final class Prefs {
     static final String NO_MOTION_SENSORS = "no_motion_sensors";
     static final String NO_HDR = "no_hdr";
     static final String PREFER_H264 = "prefer_h264";
+    static final String PREFER_60FPS = "prefer_60fps";
     static final String PHOTO_BEST = "photo_best";
     static final String PIP_FEED = "pip_feed";
     static final String NO_TRACKERS = "no_trackers";
@@ -177,6 +178,9 @@ final class Prefs {
     static final String DOWNLOAD_NAME = "download_name_template";
     static final String DOWNLOAD_FOLDER = "download_folder";
     static final String DOWNLOAD_PLACE = "download_place";
+    static final String AUDIO_M4A = "download_audio_m4a";
+    /** Seconds per photo when merging slideshows; 0 fits the audio length automatically. */
+    static final String SLIDESHOW_SECONDS = "slideshow_seconds";
     /** Comma-separated speeds for TikTok's speed menu; empty keeps TikTok's own list. */
     static final String SPEEDS = "custom_speeds";
     /** TikTok's prompts: notifications, email/SMS, rating, contacts, the WhatsApp share icon. */
@@ -283,6 +287,8 @@ final class Prefs {
         DEFAULTS.put(NO_MOTION_SENSORS, false);
         DEFAULTS.put(NO_HDR, false);
         DEFAULTS.put(PREFER_H264, false);
+        DEFAULTS.put(PREFER_60FPS, false);
+        DEFAULTS.put(AUDIO_M4A, false);
         DEFAULTS.put(PHOTO_BEST, false);
         DEFAULTS.put(PIP_FEED, false);
         DEFAULTS.put(NO_TRACKERS, false);
@@ -356,6 +362,7 @@ final class Prefs {
         NUMBERS.put(QUALITY_WIFI, loaded.getLong(QUALITY_WIFI, 0));
         NUMBERS.put(QUALITY_MOBILE, loaded.getLong(QUALITY_MOBILE, 0));
         NUMBERS.put(DOWNLOAD_PLACE, loaded.getLong(DOWNLOAD_PLACE, 0));
+        NUMBERS.put(SLIDESHOW_SECONDS, loaded.getLong(SLIDESHOW_SECONDS, 0));
         NUMBERS.put(DOUBLE_TAP_SEEK_SECONDS, loaded.getLong(DOUBLE_TAP_SEEK_SECONDS, DoubleTapSeekPolicy.DEFAULT_STEP_SECONDS));
         NUMBERS.put(STREAK_REMIND_HOURS, loaded.getLong(STREAK_REMIND_HOURS, StreakReminderPlan.DEFAULT_HOURS));
         rebuildRules();
@@ -364,7 +371,7 @@ final class Prefs {
     /** Text strings, numbers and the region, besides the switches in {@link #DEFAULTS}. */
     private static final String[] TEXT_KEYS = {REGION, FILTER_WORDS, FILTER_AUTHORS, FILTER_COUNTRIES, SPEEDS, TRANSLATE_EXCLUDE,
             STREAK_STICKER, STREAK_STICKER_TITLE, STREAK_STICKER_URL, STREAK_EXCLUDED, FONT_SOURCE, FONT_FILE, FEED_REGION, DOWNLOAD_NAME, DOWNLOAD_FOLDER};
-    private static final String[] LONG_KEYS = {FILTER_MIN_LIKES, FILTER_MIN_VIEWS, DURATION_MIN, DURATION_MAX, ACCENT_COLOR, OVERLAY_OPACITY, REFRESH_RATE, HD_BITRATE, STREAK_TIME, QUALITY_WIFI, QUALITY_MOBILE, DOWNLOAD_PLACE, DOUBLE_TAP_SEEK_SECONDS,
+    private static final String[] LONG_KEYS = {FILTER_MIN_LIKES, FILTER_MIN_VIEWS, DURATION_MIN, DURATION_MAX, ACCENT_COLOR, OVERLAY_OPACITY, REFRESH_RATE, HD_BITRATE, STREAK_TIME, QUALITY_WIFI, QUALITY_MOBILE, DOWNLOAD_PLACE, SLIDESHOW_SECONDS, DOUBLE_TAP_SEEK_SECONDS,
             STREAK_REMIND_HOURS};
 
     /** All settings as JSON, for a backup the user keeps wherever they like. */

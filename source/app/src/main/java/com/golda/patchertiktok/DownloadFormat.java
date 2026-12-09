@@ -46,13 +46,34 @@ final class DownloadFormat {
         return fps > 0 ? fps + " fps" : "";
     }
 
+    /** Bitrate label such as "4.2 Mbps" or "850 kbps", or empty when unknown. */
+    static String bitrate(long bitsPerSecond) {
+        if (bitsPerSecond <= 0) return "";
+        if (bitsPerSecond >= 1_000_000L) {
+            return String.format(Locale.ROOT, "%.1f Mbps", bitsPerSecond / 1_000_000.0);
+        }
+        return Math.max(1L, Math.round(bitsPerSecond / 1_000.0)) + " kbps";
+    }
+
     /** Secondary detail line for a video quality row: file size, frame rate, or both. */
     static String videoDetail(long bytes, boolean estimated, int fps) {
-        String sizeText = size(bytes, estimated);
-        String rateText = fps(fps);
-        if (sizeText.isEmpty()) return rateText;
-        if (rateText.isEmpty()) return sizeText;
-        return sizeText + " · " + rateText;
+        return videoDetail(bytes, estimated, fps, "", 0L);
+    }
+
+    /** Secondary detail line for a video quality row with optional codec and bitrate metadata. */
+    static String videoDetail(long bytes, boolean estimated, int fps, String codec, long bitsPerSecond) {
+        StringBuilder sb = new StringBuilder();
+        appendPart(sb, size(bytes, estimated));
+        appendPart(sb, fps(fps));
+        appendPart(sb, codec);
+        appendPart(sb, bitrate(bitsPerSecond));
+        return sb.toString();
+    }
+
+    private static void appendPart(StringBuilder sb, String part) {
+        if (part == null || part.isEmpty()) return;
+        if (sb.length() > 0) sb.append(" · ");
+        sb.append(part);
     }
 
     static long estimatedBytes(long bitsPerSecond, long durationMillis) {
