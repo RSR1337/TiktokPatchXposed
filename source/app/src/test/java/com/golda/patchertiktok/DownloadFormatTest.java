@@ -16,6 +16,11 @@ public class DownloadFormatTest {
         assertEquals("1080p / ~4.2 MB", DownloadFormat.qualityLabel(1920, 1080, 4_200_000, true));
         assertEquals("720p", DownloadFormat.qualityLabel(720, 0, 0, false));
         assertEquals("Video", DownloadFormat.qualityLabel(0, 0, -1, false));
+        assertEquals("4.2 MB · 60 fps", DownloadFormat.videoDetail(4_200_000, false, 60));
+        assertEquals("~4.2 MB · 30 fps", DownloadFormat.videoDetail(4_200_000, true, 30));
+        assertEquals("4.2 MB", DownloadFormat.videoDetail(4_200_000, false, 0));
+        assertEquals("60 fps", DownloadFormat.videoDetail(0, false, 60));
+        assertEquals("", DownloadFormat.videoDetail(0, false, 0));
     }
 
     @Test public void labelDecimalDoesNotDependOnDeviceLocale() {

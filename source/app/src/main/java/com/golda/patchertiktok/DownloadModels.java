@@ -1,11 +1,14 @@
 package com.golda.patchertiktok;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /** Snapshots readable TikTok models without changing playback or download addresses. */
 final class DownloadModels {
@@ -17,9 +20,15 @@ final class DownloadModels {
         final long bytes;
         final long bitrate;
         final boolean estimated;
+        final int fps;
 
         Item(DownloadFormat.Kind kind, List<String> urls, int width, int height,
                 long bytes, long bitrate, boolean estimated) {
+            this(kind, urls, width, height, bytes, bitrate, estimated, 0);
+        }
+
+        Item(DownloadFormat.Kind kind, List<String> urls, int width, int height,
+                long bytes, long bitrate, boolean estimated, int fps) {
             this.kind = kind;
             this.urls = Collections.unmodifiableList(new ArrayList<>(urls));
             this.width = width;
@@ -27,16 +36,34 @@ final class DownloadModels {
             this.bytes = bytes;
             this.bitrate = bitrate;
             this.estimated = estimated;
+            this.fps = fps;
         }
 
         String label() { return DownloadFormat.qualityLabel(width, height, bytes, estimated); }
+    }
+
+    private static final int CODEC_H264 = 0;
+    private static final int CODEC_HEVC = 1;
+    private static final int CODEC_UNSUPPORTED = 2;
+    private static final Pattern DASH_EXTRA_FORMAT = Pattern.compile("\"format\"\\s*:\\s*\"dash\"", Pattern.CASE_INSENSITIVE);
+
+    private static final class Candidate {
+        final Item item;
+        final boolean dash;
+        final int codec;
+
+        Candidate(Item item, boolean dash, int codec) {
+            this.item = item;
+            this.dash = dash;
+            this.codec = codec;
+        }
     }
 
     private DownloadModels() { }
 
     static List<Item> videos(Object aweme) {
         Object video = Reflect.call(aweme, "getVideo");
-        Map<String, Item> choices = new LinkedHashMap<>();
+        Map<String, Candidate> choices = new LinkedHashMap<>();
         long duration = number(Reflect.call(video, "getDuration"));
         Object rates = Reflect.call(video, "getRawBitRate");
         if (!(rates instanceof List) || ((List<?>) rates).isEmpty()) rates = Reflect.call(video, "getBitRate");
@@ -49,19 +76,149 @@ final class DownloadModels {
             if (estimated) size = DownloadFormat.estimatedBytes(bitrate, duration);
             add(choices, item(DownloadFormat.Kind.VIDEO, address,
                     number(Reflect.call(rate, "getVideoWidth")), number(Reflect.call(rate, "getVideoHeight")),
-                    size, bitrate, estimated));
+                    size, bitrate, estimated, rateFps(rate)), isDashRate(rate), rateCodec(rate, address));
         }
-        // The base and codec alternatives can contain a variant absent from bitRateList.
-        for (String getter : new String[]{"getPlayAddr", "getPlayAddrH264", "getPlayAddrBytevc1"}) {
-            Object address = Reflect.call(video, getter);
-            add(choices, item(DownloadFormat.Kind.VIDEO, address,
-                    number(Reflect.call(video, "getWidth")), number(Reflect.call(video, "getHeight")),
-                    number(Reflect.call(address, "getSize")), 0, false));
+        long baseWidth = number(Reflect.call(video, "getWidth"));
+        long baseHeight = number(Reflect.call(video, "getHeight"));
+        // The base and codec alternatives can contain a variant absent from bitRateList; try H.264 first.
+        addFallback(choices, video, "getPlayAddrH264", baseWidth, baseHeight, CODEC_H264);
+        addFallback(choices, video, "getH264PlayAddr", baseWidth, baseHeight, CODEC_H264);
+        addFallback(choices, video, "getPlayAddr", baseWidth, baseHeight, -1);
+        addFallback(choices, video, "getPlayAddrBytevc1", baseWidth, baseHeight, CODEC_HEVC);
+
+        List<Candidate> sorted = filterPlayable(choices.values());
+        sorted.sort(Comparator.comparingInt((Candidate c) -> c.dash ? 1 : 0)
+                .thenComparingInt(c -> c.codec >= CODEC_UNSUPPORTED ? 1 : 0)
+                .thenComparing(Comparator.comparingLong((Candidate c) -> (long) c.item.width * c.item.height).reversed())
+                .thenComparingInt(c -> c.codec)
+                .thenComparing(Comparator.comparingInt((Candidate c) -> c.item.fps).reversed())
+                .thenComparing(Comparator.comparingLong((Candidate c) -> c.item.bitrate).reversed())
+                .thenComparing(Comparator.comparingLong((Candidate c) -> c.item.bytes).reversed()));
+        List<Item> result = new ArrayList<>(sorted.size());
+        for (Candidate candidate : sorted) result.add(candidate.item);
+        return result;
+    }
+
+    private static void addFallback(Map<String, Candidate> choices, Object video, String getter,
+            long width, long height, int minCodec) {
+        Object address = Reflect.call(video, getter);
+        if (address == null) return;
+        int codec = addressCodec(address, Math.max(CODEC_H264, minCodec));
+        if (minCodec >= 0) codec = Math.max(minCodec, codec);
+        add(choices, item(DownloadFormat.Kind.VIDEO, address, width, height,
+                number(Reflect.call(address, "getSize")), 0, false), false, codec);
+    }
+
+    private static List<Candidate> filterPlayable(Collection<Candidate> candidates) {
+        List<Candidate> playable = new ArrayList<>();
+        List<Candidate> progressive = new ArrayList<>();
+        List<Candidate> supportedCodec = new ArrayList<>();
+        for (Candidate candidate : candidates) {
+            if (!candidate.dash && candidate.codec < CODEC_UNSUPPORTED) playable.add(candidate);
+            if (!candidate.dash) progressive.add(candidate);
+            if (candidate.codec < CODEC_UNSUPPORTED) supportedCodec.add(candidate);
         }
-        List<Item> sorted = new ArrayList<>(choices.values());
-        sorted.sort(Comparator.comparingLong((Item i) -> (long) i.width * i.height)
-                .thenComparingLong(i -> i.bitrate).thenComparingLong(i -> i.bytes).reversed());
-        return sorted;
+        if (!playable.isEmpty()) return playable;
+        if (!progressive.isEmpty()) return progressive;
+        if (!supportedCodec.isEmpty()) return supportedCodec;
+        return new ArrayList<>(candidates);
+    }
+
+    private static int rateFps(Object rate) {
+        int fps = parseFps(Reflect.call(rate, "getFps"));
+        if (fps > 0) return fps;
+        return parseFps(Reflect.get(rate, "fps"));
+    }
+
+    private static int parseFps(Object value) {
+        if (value instanceof Number) {
+            long rounded = Math.round(((Number) value).doubleValue());
+            return rounded > 0 && rounded <= 1000 ? (int) rounded : 0;
+        }
+        if (value instanceof String) {
+            String text = ((String) value).trim();
+            if (text.isEmpty()) return 0;
+            try {
+                long rounded = Math.round(Double.parseDouble(text));
+                return rounded > 0 && rounded <= 1000 ? (int) rounded : 0;
+            } catch (NumberFormatException ignored) {
+                return 0;
+            }
+        }
+        return 0;
+    }
+
+    private static boolean isDashRate(Object rate) {
+        if (Boolean.TRUE.equals(Reflect.call(rate, "isDash"))) return true;
+        if (isDashText(Reflect.call(rate, "getFormat"))) return true;
+        Object simExtra = Reflect.call(rate, "getSimVideoExtra");
+        if (isDashText(Reflect.call(simExtra, "getFormat"))) return true;
+        Object videoExtra = Reflect.call(rate, "getVideoExtra");
+        return videoExtra instanceof String && DASH_EXTRA_FORMAT.matcher((String) videoExtra).find();
+    }
+
+    private static boolean isDashText(Object value) {
+        return value instanceof String && "dash".equalsIgnoreCase(((String) value).trim());
+    }
+
+    private static int rateCodec(Object rate, Object address) {
+        int labelCodec = codecFromLabels(
+                Reflect.call(rate, "getGearName"),
+                Reflect.call(rate, "getUrlKey"),
+                Reflect.call(address, "getUrlKey"),
+                Reflect.call(address, "getUri"));
+        if (labelCodec >= CODEC_UNSUPPORTED) return CODEC_UNSUPPORTED;
+
+        Object value = Reflect.call(rate, "isBytevc1");
+        if (!(value instanceof Number) && !(value instanceof Boolean)) value = Reflect.call(rate, "getCodecType");
+        if (value instanceof Number) {
+            int numeric = ((Number) value).intValue();
+            if (numeric >= CODEC_UNSUPPORTED) return CODEC_UNSUPPORTED;
+            if (numeric == CODEC_HEVC) return CODEC_HEVC;
+            if (numeric == CODEC_H264) return labelCodec > CODEC_H264 ? labelCodec : CODEC_H264;
+        } else if (value instanceof Boolean) {
+            return (Boolean) value ? Math.max(CODEC_HEVC, labelCodec) : Math.max(CODEC_H264, labelCodec);
+        }
+        int addressLevel = addressCodec(address, -1);
+        if (addressLevel >= 0) return Math.max(addressLevel, Math.max(0, labelCodec));
+        return labelCodec >= 0 ? labelCodec : CODEC_H264;
+    }
+
+    private static int addressCodec(Object address, int fallback) {
+        int labelCodec = codecFromLabels(Reflect.call(address, "getUrlKey"), Reflect.call(address, "getUri"));
+        if (labelCodec >= CODEC_UNSUPPORTED) return CODEC_UNSUPPORTED;
+        Object codecType = Reflect.call(address, "getCodecType");
+        if (codecType instanceof Number) {
+            int value = ((Number) codecType).intValue();
+            if (value >= CODEC_UNSUPPORTED) return CODEC_UNSUPPORTED;
+            if (value == CODEC_HEVC) return CODEC_HEVC;
+            if (value == CODEC_H264) return labelCodec > CODEC_H264 ? labelCodec : CODEC_H264;
+        }
+        Object bytevc1 = Reflect.call(address, "isBytevc1");
+        if (bytevc1 instanceof Number) {
+            int value = ((Number) bytevc1).intValue();
+            if (value >= CODEC_UNSUPPORTED) return CODEC_UNSUPPORTED;
+            if (value == CODEC_HEVC) return CODEC_HEVC;
+        } else if (Boolean.TRUE.equals(bytevc1)) {
+            return Math.max(CODEC_HEVC, labelCodec);
+        }
+        if (labelCodec >= 0) return fallback >= 0 ? Math.max(fallback, labelCodec) : labelCodec;
+        return fallback;
+    }
+
+    private static int codecFromLabels(Object... labels) {
+        int found = -1;
+        for (Object label : labels) {
+            if (!(label instanceof String)) continue;
+            String lower = ((String) label).toLowerCase(Locale.ROOT);
+            if (lower.contains("bvc2") || lower.contains("bytevc2")) return CODEC_UNSUPPORTED;
+            if (lower.contains("bytevc1") || lower.contains("bvc1") || lower.contains("hevc") || lower.contains("h265")) {
+                found = Math.max(found, CODEC_HEVC);
+            } else if (lower.contains("h264") || lower.contains("avc")) {
+                found = Math.max(found, CODEC_H264);
+            }
+        }
+        return found;
     }
 
     static Item audio(Object aweme) {
@@ -147,19 +304,37 @@ final class DownloadModels {
 
     private static Item item(DownloadFormat.Kind kind, Object address, long width, long height,
             long bytes, long bitrate, boolean estimated) {
+        return item(kind, address, width, height, bytes, bitrate, estimated, 0);
+    }
+
+    private static Item item(DownloadFormat.Kind kind, Object address, long width, long height,
+            long bytes, long bitrate, boolean estimated, int fps) {
         List<String> urls = urls(address);
         if (urls.isEmpty()) return null;
         if (width <= 0) width = number(Reflect.get(address, "width"));
         if (height <= 0) height = number(Reflect.get(address, "height"));
         if (bytes <= 0) bytes = number(Reflect.get(address, "size"));
         return new Item(kind, urls, dimension(width), dimension(height), Math.max(0, bytes),
-                Math.max(0, bitrate), estimated);
+                Math.max(0, bitrate), estimated, Math.max(0, fps));
     }
 
-    private static void add(Map<String, Item> choices, Item item) {
+    private static void add(Map<String, Candidate> choices, Item item, boolean dash, int codec) {
         if (item == null) return;
-        Item previous = choices.get(item.urls.get(0));
-        if (previous == null || (previous.bytes == 0 && item.bytes > 0)) choices.put(item.urls.get(0), item);
+        String key = item.urls.get(0);
+        Candidate previous = choices.get(key);
+        if (previous == null) {
+            choices.put(key, new Candidate(item, dash, codec));
+            return;
+        }
+        Item mergedItem = (previous.item.bytes == 0 && item.bytes > 0) ? item : previous.item;
+        if (mergedItem.fps <= 0 && (previous.item.fps > 0 || item.fps > 0)) {
+            int mergedFps = Math.max(previous.item.fps, item.fps);
+            mergedItem = new Item(mergedItem.kind, mergedItem.urls, mergedItem.width, mergedItem.height,
+                    mergedItem.bytes, mergedItem.bitrate, mergedItem.estimated, mergedFps);
+        }
+        int mergedCodec = (previous.codec >= CODEC_UNSUPPORTED || codec >= CODEC_UNSUPPORTED)
+                ? CODEC_UNSUPPORTED : previous.codec;
+        choices.put(key, new Candidate(mergedItem, previous.dash || dash, mergedCodec));
     }
 
     private static List<String> urls(Object address) {

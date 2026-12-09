@@ -26,6 +26,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** The quality picker: a sheet that slides up from the bottom in the module's own colors. */
@@ -60,6 +61,8 @@ final class DownloadSheet {
     private final Palette palette;
     private final Dialog dialog;
     private final LinearLayout sheet;
+    private final List<TextView> titleViews = new ArrayList<>();
+    private final List<TextView> detailViews = new ArrayList<>();
     private boolean closing;
     private final java.util.concurrent.atomic.AtomicReference<Runnable> onDismiss = new java.util.concurrent.atomic.AtomicReference<>();
 
@@ -81,11 +84,43 @@ final class DownloadSheet {
 
     /** Shows the sheet; {@code dismissed} runs once when it closes, after {@code pick} if a row was chosen. */
     static void show(Activity activity, String heading, String subheading, List<Row> rows, Pick pick, Runnable dismissed) {
+        open(activity, heading, subheading, rows, pick, dismissed);
+    }
+
+    /** Shows the sheet and returns its handle so callers can refine row labels while it is visible. */
+    static DownloadSheet open(Activity activity, String heading, String subheading, List<Row> rows, Pick pick,
+            Runnable dismissed) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
             if (dismissed != null) dismissed.run();
-            return;
+            return null;
         }
-        new DownloadSheet(activity).open(heading, subheading, rows, pick, dismissed);
+        DownloadSheet sheet = new DownloadSheet(activity);
+        sheet.open(heading, subheading, rows, pick, dismissed);
+        return sheet;
+    }
+
+    void postIfOpen(Runnable action) {
+        if (action == null || closing || activity.isFinishing() || activity.isDestroyed()) return;
+        sheet.post(Safe.run("download sheet update", () -> {
+            if (closing || activity.isFinishing() || activity.isDestroyed() || !dialog.isShowing()) return;
+            action.run();
+        }));
+    }
+
+    void updateRow(int index, String title, String detail) {
+        if (index < 0 || index >= titleViews.size()) return;
+        TextView titleView = titleViews.get(index);
+        if (titleView != null && title != null) titleView.setText(title);
+        TextView detailView = detailViews.get(index);
+        if (detailView != null) {
+            if (TextUtils.isEmpty(detail)) {
+                detailView.setText("");
+                detailView.setVisibility(View.GONE);
+            } else {
+                detailView.setText(detail);
+                detailView.setVisibility(View.VISIBLE);
+            }
+        }
     }
 
     private void open(String heading, String subheading, List<Row> rows, Pick pick, Runnable dismissed) {
@@ -213,7 +248,8 @@ final class DownloadSheet {
         texts.setOrientation(LinearLayout.VERTICAL);
         LinearLayout line = new LinearLayout(activity);
         line.setGravity(Gravity.CENTER_VERTICAL);
-        line.addView(text(item.title, 15, palette.textPrimary, true));
+        TextView titleView = text(item.title, 15, palette.textPrimary, true);
+        line.addView(titleView);
         if (item.best) {
             TextView badge = text(I18n.get(I18n.S.DL_BEST), 11, 0xFFFFFFFF, true);
             GradientDrawable chip = new GradientDrawable();
@@ -226,11 +262,12 @@ final class DownloadSheet {
             line.addView(badge, badgeParams);
         }
         texts.addView(line);
-        if (!TextUtils.isEmpty(item.detail)) {
-            TextView detail = text(item.detail, 12, palette.textSecondary, false);
-            detail.setPadding(0, dp(1), 0, 0);
-            texts.addView(detail);
-        }
+        TextView detail = text(item.detail == null ? "" : item.detail, 12, palette.textSecondary, false);
+        detail.setPadding(0, dp(1), 0, 0);
+        detail.setVisibility(TextUtils.isEmpty(item.detail) ? View.GONE : View.VISIBLE);
+        texts.addView(detail);
+        titleViews.add(titleView);
+        detailViews.add(detail);
         row.addView(texts, new LinearLayout.LayoutParams(0, -2, 1f));
 
         if (item.arrow) {

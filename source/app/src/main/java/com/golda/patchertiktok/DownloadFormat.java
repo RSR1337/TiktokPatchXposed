@@ -41,6 +41,20 @@ final class DownloadFormat {
         return (estimated ? "~" : "") + String.format(Locale.ROOT, "%.1f MB", bytes / 1_000_000.0);
     }
 
+    /** Frame rate label such as "60 fps", or empty when unknown. */
+    static String fps(int fps) {
+        return fps > 0 ? fps + " fps" : "";
+    }
+
+    /** Secondary detail line for a video quality row: file size, frame rate, or both. */
+    static String videoDetail(long bytes, boolean estimated, int fps) {
+        String sizeText = size(bytes, estimated);
+        String rateText = fps(fps);
+        if (sizeText.isEmpty()) return rateText;
+        if (rateText.isEmpty()) return sizeText;
+        return sizeText + " · " + rateText;
+    }
+
     static long estimatedBytes(long bitsPerSecond, long durationMillis) {
         if (bitsPerSecond <= 0 || durationMillis <= 0) return 0;
         double bytes = bitsPerSecond / 8.0 * (durationMillis / 1000.0);

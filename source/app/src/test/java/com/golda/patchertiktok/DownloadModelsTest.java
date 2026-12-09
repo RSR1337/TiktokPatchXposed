@@ -67,6 +67,76 @@ public class DownloadModelsTest {
         assertEquals("https://cdn.example/720", choices.get(1).urls.get(0));
     }
 
+    @Test public void skipsDashAndBytevc2StreamsWhenProgressivePlayableStreamExists() {
+        Post post = new Post();
+        post.video.width = 720;
+        post.video.height = 1280;
+        post.video.h264Address = new Address("h264-fallback");
+        post.video.h264Address.size = 4_000_000;
+        Rate dashBvc2 = new Rate("dash-bvc2", 720, 1280, 1_136_930);
+        dashBvc2.dash = true;
+        dashBvc2.format = "dash";
+        dashBvc2.bytevc1 = 2;
+        dashBvc2.gearName = "bvc2_720";
+        Rate progressiveBvc2 = new Rate("mp4-bvc2", 1080, 1920, 2_000_000);
+        progressiveBvc2.format = "mp4";
+        progressiveBvc2.bytevc1 = 2;
+        Rate dashH264 = new Rate("dash-h264", 1080, 1920, 3_000_000);
+        dashH264.videoExtra = "{\"real_bitrate\":3000000,\"format\":\"dash\"}";
+        dashH264.bytevc1 = 0;
+        post.video.rates = Arrays.asList(dashBvc2, progressiveBvc2, dashH264);
+
+        List<DownloadModels.Item> choices = DownloadModels.videos(post);
+        assertEquals(1, choices.size());
+        assertEquals("https://cdn.example/h264-fallback", choices.get(0).urls.get(0));
+    }
+
+    @Test public void prefersH264OverBytevc1AtEqualResolutionRegardlessOfBitrate() {
+        Post post = new Post();
+        Rate hevc = new Rate("hevc-1080", 1080, 1920, 3_500_000);
+        hevc.bytevc1 = 1;
+        Rate h264 = new Rate("h264-1080", 1080, 1920, 2_500_000);
+        h264.bytevc1 = 0;
+        post.video.rates = Arrays.asList(hevc, h264);
+
+        List<DownloadModels.Item> choices = DownloadModels.videos(post);
+        assertEquals(2, choices.size());
+        assertEquals("https://cdn.example/h264-1080", choices.get(0).urls.get(0));
+        assertEquals("https://cdn.example/hevc-1080", choices.get(1).urls.get(0));
+    }
+
+    @Test public void fallsBackToStandardCodecDashWhenNoProgressiveStreamExists() {
+        Post post = new Post();
+        Rate dashBvc2 = new Rate("dash-bvc2", 1080, 1920, 2_500_000);
+        dashBvc2.dash = true;
+        dashBvc2.bytevc1 = 2;
+        Rate dashH264 = new Rate("dash-h264", 720, 1280, 1_500_000);
+        dashH264.dash = true;
+        dashH264.bytevc1 = 0;
+        post.video.rates = Arrays.asList(dashBvc2, dashH264);
+
+        List<DownloadModels.Item> choices = DownloadModels.videos(post);
+        assertEquals(1, choices.size());
+        assertEquals("https://cdn.example/dash-h264", choices.get(0).urls.get(0));
+    }
+
+    @Test public void capturesFrameRateAndOrdersHigherFpsFirstAtEqualResolution() {
+        Post post = new Post();
+        Rate fps30 = new Rate("h264-30", 1080, 1920, 3_000_000);
+        fps30.fps = "30";
+        fps30.address.size = 4_000_000;
+        Rate fps60 = new Rate("h264-60", 1080, 1920, 2_800_000);
+        fps60.fps = "59.94";
+        post.video.rates = Arrays.asList(fps30, fps60);
+        post.video.h264Address = fps30.address;
+
+        List<DownloadModels.Item> choices = DownloadModels.videos(post);
+        assertEquals(2, choices.size());
+        assertEquals(60, choices.get(0).fps);
+        assertEquals(30, choices.get(1).fps);
+        assertEquals("https://cdn.example/h264-60", choices.get(0).urls.get(0));
+    }
+
     public static final class Post {
         final Video video = new Video();
         Music music;
@@ -78,12 +148,15 @@ public class DownloadModelsTest {
         List<Rate> rates = Collections.emptyList();
         List<Rate> bitRates = Collections.emptyList();
         Address address;
+        Address h264Address;
+        int width = 1920;
+        int height = 1080;
         public List<Rate> getRawBitRate() { return rates; }
         public List<Rate> getBitRate() { return bitRates; }
         public Address getPlayAddr() { return address; }
-        public Address getPlayAddrH264() { return address; }
-        public int getWidth() { return 1920; }
-        public int getHeight() { return 1080; }
+        public Address getPlayAddrH264() { return h264Address != null ? h264Address : address; }
+        public int getWidth() { return width; }
+        public int getHeight() { return height; }
         public int getDuration() { return 30_000; }
     }
 
@@ -92,6 +165,12 @@ public class DownloadModelsTest {
         final int width;
         final int height;
         final int bitrate;
+        boolean dash;
+        String format;
+        String videoExtra;
+        String gearName;
+        String fps;
+        int bytevc1;
         Rate(String name, int width, int height, int bitrate) {
             this.address = new Address(name);
             this.width = width;
@@ -103,6 +182,14 @@ public class DownloadModelsTest {
         public int getVideoHeight() { return height; }
         public int getBitRate() { return bitrate; }
         public int getSize() { return 0; }
+        public boolean isDash() { return dash; }
+        public String getFormat() { return format; }
+        public String getVideoExtra() { return videoExtra; }
+        public String getGearName() { return gearName; }
+        public int isBytevc1() { return bytevc1; }
+        public long getFps() {
+            try { return fps == null ? 0 : Long.parseLong(fps); } catch (NumberFormatException ignored) { return 0; }
+        }
     }
 
     public static final class Address {

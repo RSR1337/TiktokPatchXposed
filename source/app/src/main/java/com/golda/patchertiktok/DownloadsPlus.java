@@ -40,6 +40,12 @@ public final class DownloadsPlus {
                 thread.setDaemon(true);
                 return thread;
             }, new ThreadPoolExecutor.AbortPolicy());
+    private static final ThreadPoolExecutor PROBE_POOL = new ThreadPoolExecutor(4, 4, 30, TimeUnit.SECONDS,
+            new ArrayBlockingQueue<>(16), task -> {
+                Thread thread = new Thread(Safe.run("mp4 probe", task), "tiktok-mp4-probe");
+                thread.setDaemon(true);
+                return thread;
+            }, new ThreadPoolExecutor.DiscardPolicy());
     private static final ThreadLocal<Boolean> ORIGINAL = new ThreadLocal<>();
     private static volatile boolean videoAvailable;
     private static volatile boolean photosAvailable;
@@ -173,7 +179,7 @@ public final class DownloadsPlus {
         AtomicBoolean submitted = new AtomicBoolean();
         ACTIVE.add(key);
         try {
-            DownloadSheet.show(activity, I18n.get(photo ? I18n.S.DL_TITLE_PHOTOS : I18n.S.DL_TITLE),
+            DownloadSheet sheet = DownloadSheet.open(activity, I18n.get(photo ? I18n.S.DL_TITLE_PHOTOS : I18n.S.DL_TITLE),
                     info.author.isEmpty() ? null : "@" + info.author, rows,
                     which -> {
                         if (which < 0 || which >= jobs.size()) return;
@@ -185,6 +191,7 @@ public final class DownloadsPlus {
                         }
                     },
                     () -> { if (!submitted.get()) ACTIVE.remove(key); });
+            if (!photo) probeVideoRows(sheet, jobs, submitted);
             call.setResult(null);
         } catch (RuntimeException ignored) {
             ACTIVE.remove(key);
@@ -208,8 +215,10 @@ public final class DownloadsPlus {
             if (videos.isEmpty()) return false;
             for (int i = 0; i < videos.size(); i++) {
                 DownloadModels.Item video = videos.get(i);
+                Mp4Probe.Result cached = Mp4Probe.cached(video.urls);
+                if (cached != null) video = mergeProbe(video, cached);
                 rows.add(new DownloadSheet.Row(DownloadFormat.resolution(video.width, video.height),
-                        DownloadFormat.size(video.bytes, video.estimated), Glyph.Kind.PLAY,
+                        DownloadFormat.videoDetail(video.bytes, video.estimated, video.fps), Glyph.Kind.PLAY,
                         DownloadSheet.VIDEO_TILE, i == 0 && videos.size() > 1));
                 jobs.add(Collections.singletonList(video));
             }
@@ -238,7 +247,7 @@ public final class DownloadsPlus {
         AtomicBoolean submitted = new AtomicBoolean();
         ACTIVE.add(id);
         try {
-            DownloadSheet.show(activity, I18n.get(photo ? I18n.S.DL_TITLE_PHOTOS : I18n.S.DL_TITLE),
+            DownloadSheet sheet = DownloadSheet.open(activity, I18n.get(photo ? I18n.S.DL_TITLE_PHOTOS : I18n.S.DL_TITLE),
                     info.author.isEmpty() ? null : "@" + info.author, rows,
                     which -> {
                         if (which >= 0 && which < jobs.size()) submitted.set(download(activity, info, id, jobs.get(which)));
@@ -247,11 +256,47 @@ public final class DownloadsPlus {
                         if (!submitted.get()) ACTIVE.remove(id);
                         if (dismissed != null) dismissed.run();
                     });
+            if (!photo) probeVideoRows(sheet, jobs, submitted);
             return true;
         } catch (RuntimeException ignored) {
             ACTIVE.remove(id);
             return false;
         }
+    }
+
+    private static void probeVideoRows(DownloadSheet sheet, List<List<DownloadModels.Item>> jobs,
+            AtomicBoolean submitted) {
+        if (sheet == null) return;
+        for (int i = 0; i < jobs.size(); i++) {
+            List<DownloadModels.Item> job = jobs.get(i);
+            if (job == null || job.size() != 1) continue;
+            DownloadModels.Item item = job.get(0);
+            if (item.kind != DownloadFormat.Kind.VIDEO || item.urls.isEmpty()) continue;
+            if (Mp4Probe.cached(item.urls) != null) continue;
+            final int rowIndex = i;
+            PROBE_POOL.execute(Safe.run("mp4 probe", () -> {
+                Mp4Probe.Result probe = Mp4Probe.probe(item.urls);
+                if (probe == null || (probe.fps <= 0 && (probe.width <= 0 || probe.height <= 0) && probe.totalBytes <= 0)) {
+                    return;
+                }
+                sheet.postIfOpen(() -> {
+                    if (submitted.get()) return;
+                    DownloadModels.Item updated = mergeProbe(item, probe);
+                    jobs.set(rowIndex, Collections.singletonList(updated));
+                    sheet.updateRow(rowIndex, DownloadFormat.resolution(updated.width, updated.height),
+                            DownloadFormat.videoDetail(updated.bytes, updated.estimated, updated.fps));
+                });
+            }));
+        }
+    }
+
+    private static DownloadModels.Item mergeProbe(DownloadModels.Item item, Mp4Probe.Result probe) {
+        int width = probe.width > 0 ? probe.width : item.width;
+        int height = probe.height > 0 ? probe.height : item.height;
+        long bytes = probe.totalBytes > 0 ? probe.totalBytes : item.bytes;
+        boolean estimated = probe.totalBytes > 0 ? false : item.estimated;
+        int fps = probe.fps > 0 ? probe.fps : item.fps;
+        return new DownloadModels.Item(item.kind, item.urls, width, height, bytes, item.bitrate, estimated, fps);
     }
 
     /** Runs TikTok's own download action, past this hook. */
