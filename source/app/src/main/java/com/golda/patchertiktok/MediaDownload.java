@@ -3,12 +3,16 @@ package com.golda.patchertiktok;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
+import android.media.MediaScannerConnection;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Environment;
 import android.os.SystemClock;
 import android.provider.MediaStore;
 
 import java.io.BufferedInputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -38,18 +42,20 @@ final class MediaDownload {
             int count, long now) {
         for (String url : item.urls) {
             try {
-                saveUrl(context.getContentResolver(), item, url, info, batch, index, count, now);
+                saveUrl(context, item, url, info, batch, index, count, now);
                 return true;
             } catch (Exception ignored) { }
         }
         return false;
     }
 
-    private static void saveUrl(ContentResolver resolver, DownloadModels.Item item, String url,
+    private static void saveUrl(Context context, DownloadModels.Item item, String url,
             DownloadName.Info info, String batch, int index, int total, long now) throws IOException {
+        ContentResolver resolver = context.getContentResolver();
         DownloadFormat.Kind kind = item.kind;
         HttpURLConnection connection = null;
         Uri row = null;
+        File legacyFile = null;
         boolean published = false;
         try {
             connection = open(url);
@@ -70,25 +76,54 @@ final class MediaDownload {
                 if (format == null) throw new IOException("Unknown media container");
                 String name = DownloadName.file(Prefs.text(Prefs.DOWNLOAD_NAME), info, kind, quality(item), index,
                         total, batch, format.extension, now, TimeZone.getDefault());
-                row = pending(resolver, target(kind, info, now), name, format.mime);
-                if (row == null) throw new IOException("MediaStore insert failed");
-                try (OutputStream output = resolver.openOutputStream(row, "w")) {
-                    if (output == null) throw new IOException("MediaStore stream unavailable");
-                    copy(input, output, length, limit);
+                Target target = target(kind, info, now);
+                if (Build.VERSION.SDK_INT >= 29) {
+                    row = pending(resolver, target, name, format.mime);
+                    if (row == null) throw new IOException("MediaStore insert failed");
+                    try (OutputStream output = resolver.openOutputStream(row, "w")) {
+                        if (output == null) throw new IOException("MediaStore stream unavailable");
+                        copy(input, output, length, limit);
+                    }
+                    ContentValues publish = new ContentValues();
+                    publish.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                    if (resolver.update(row, publish, null, null) != 1) throw new IOException("MediaStore publish failed");
+                    published = true;
+                } else {
+                    File dir = new File(Environment.getExternalStorageDirectory(), target.path);
+                    if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Storage directory unavailable");
+                    legacyFile = uniqueFile(dir, name);
+                    try (OutputStream output = new FileOutputStream(legacyFile)) {
+                        copy(input, output, length, limit);
+                    }
+                    published = true;
+                    MediaScannerConnection.scanFile(context, new String[]{legacyFile.getAbsolutePath()},
+                            new String[]{format.mime}, null);
                 }
             }
-            ContentValues publish = new ContentValues();
-            publish.put(MediaStore.MediaColumns.IS_PENDING, 0);
-            if (resolver.update(row, publish, null, null) != 1) throw new IOException("MediaStore publish failed");
-            published = true;
         } finally {
             if (row != null && !published) {
                 try { resolver.delete(row, null, null); } catch (RuntimeException ignored) { }
+            }
+            if (legacyFile != null && !published) {
+                legacyFile.delete();
             }
             if (connection != null) {
                 try { connection.disconnect(); } catch (RuntimeException ignored) { }
             }
         }
+    }
+
+    private static File uniqueFile(File dir, String name) {
+        File candidate = new File(dir, name);
+        if (!candidate.exists()) return candidate;
+        int dot = name.lastIndexOf('.');
+        String stem = dot > 0 ? name.substring(0, dot) : name;
+        String ext = dot > 0 ? name.substring(dot) : "";
+        for (int n = 1; n < 1000; n++) {
+            File next = new File(dir, stem + '_' + n + ext);
+            if (!next.exists()) return next;
+        }
+        return new File(dir, stem + '_' + System.currentTimeMillis() + ext);
     }
 
     private static HttpURLConnection open(String address) throws IOException {
@@ -144,8 +179,10 @@ final class MediaDownload {
         long place = Prefs.number(Prefs.DOWNLOAD_PLACE);
         String folder = DownloadName.folder(Prefs.text(Prefs.DOWNLOAD_FOLDER), info, now, TimeZone.getDefault());
         if (place == PLACE_DOWNLOAD) {
-            return new Target(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),
-                    Environment.DIRECTORY_DOWNLOADS + "/" + folder);
+            Uri uri = Build.VERSION.SDK_INT >= 29
+                    ? MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                    : null;
+            return new Target(uri, Environment.DIRECTORY_DOWNLOADS + "/" + folder);
         }
         String base = place == PLACE_DCIM && kind != DownloadFormat.Kind.AUDIO ? Environment.DIRECTORY_DCIM : directory(kind);
         return new Target(collection(kind), base + "/" + folder);
@@ -167,6 +204,11 @@ final class MediaDownload {
     }
 
     private static Uri collection(DownloadFormat.Kind kind) {
+        if (Build.VERSION.SDK_INT < 29) {
+            if (kind == DownloadFormat.Kind.PHOTO) return MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+            if (kind == DownloadFormat.Kind.AUDIO) return MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
+            return MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
+        }
         if (kind == DownloadFormat.Kind.PHOTO) return MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
         if (kind == DownloadFormat.Kind.AUDIO) return MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
         return MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);

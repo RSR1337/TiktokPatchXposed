@@ -28,7 +28,7 @@ final class InboxReadAll {
     private static final String CORE_SERVICE = "com.bytedance.ies.im.core.api.proxy.IIMCoreProxyService";
     /** Literal of the chat store's "all conversations" query. */
     private static final String ALL_QUERY = "IMConversationDao getAllConversation sql = ";
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static volatile Handler main;
     private static final AtomicBoolean RUNNING = new AtomicBoolean();
 
     private static ClassLoader loader;
@@ -42,13 +42,7 @@ final class InboxReadAll {
         Class<?> tab = Hooks.findClass(TAB, classLoader);
         store = Discovery.firstClass(classLoader, ALL_QUERY);
         if (store != null) {
-            for (Method method : Reflect.methods(store)) {
-                Class<?>[] p = method.getParameterTypes();
-                if (p.length == 5 && p[0] == int.class && p[1] == int.class && p[2].isEnum() && p[4] == boolean.class) {
-                    allChats = method;
-                    allChats.setAccessible(true);
-                }
-            }
+            allChats = findAllChatsMethod(store);
         }
         if (tab == null || allChats == null) {
             RuntimeLog.log("read all unavailable: " + (tab == null ? "tab" : "chat store") + " not found");
@@ -98,18 +92,21 @@ final class InboxReadAll {
             RUNNING.set(false);
         }
         Batch ready = batch;
-        MAIN.post(Safe.run("read all", () -> show(tab, ready)));
+        main().post(Safe.run("read all", () -> show(tab, ready)));
     }
 
     private static Batch load() throws ReflectiveOperationException {
         List<Object> social = StreakSentCheck.socialObjects(StreakApi.service(loader, CORE_SERVICE));
         Object dao = find(social, store::isInstance);
         if (dao == null) return null;
-        Object all = null;
-        for (Object constant : allChats.getParameterTypes()[2].getEnumConstants()) {
-            if ("ALL".equals(((Enum<?>) constant).name())) all = constant;
-        }
-        List<?> chats = list(allChats.invoke(dao, -1, -1, all, null, false));
+        Class<?>[] p = allChats.getParameterTypes();
+        int enumIndex = p.length == 5 ? 2 : 1;
+        Object all = findAllConstant(p[enumIndex]);
+        if (all == null) return null;
+        Object raw = p.length == 5
+                ? allChats.invoke(dao, -1, -1, all, null, false)
+                : allChats.invoke(dao, -1, all, null, false);
+        List<?> chats = list(raw);
         if (chats == null) return null;
         Batch batch = new Batch();
         batch.chats = chats;
@@ -232,7 +229,16 @@ final class InboxReadAll {
     }
 
     private static void toast(View tab, String text) {
-        MAIN.post(Safe.run("read all", () -> Toast.makeText(tab.getContext(), text, Toast.LENGTH_SHORT).show()));
+        main().post(Safe.run("read all", () -> Toast.makeText(tab.getContext(), text, Toast.LENGTH_SHORT).show()));
+    }
+
+    private static Handler main() {
+        Handler handler = main;
+        if (handler == null) {
+            handler = new Handler(Looper.getMainLooper());
+            main = handler;
+        }
+        return handler;
     }
 
     /** Classes already checked for the bulk method, with the answer. */
@@ -316,6 +322,34 @@ final class InboxReadAll {
         return null;
     }
 
+
+    static Method findAllChatsMethod(Class<?> storeType) {
+        if (storeType == null) return null;
+        Method fallback = null;
+        for (Method method : Reflect.methods(storeType)) {
+            Class<?>[] p = method.getParameterTypes();
+            if (p.length == 5 && p[0] == int.class && p[1] == int.class && p[2].isEnum() && p[4] == boolean.class
+                    && findAllConstant(p[2]) != null) {
+                method.setAccessible(true);
+                return method;
+            }
+            if (p.length == 4 && p[0] == int.class && p[1].isEnum() && p[3] == boolean.class
+                    && findAllConstant(p[1]) != null) {
+                method.setAccessible(true);
+                fallback = method;
+            }
+        }
+        return fallback;
+    }
+
+    private static Object findAllConstant(Class<?> enumType) {
+        Object[] constants = enumType.getEnumConstants();
+        if (constants == null) return null;
+        for (Object constant : constants) {
+            if ("ALL".equals(((Enum<?>) constant).name())) return constant;
+        }
+        return null;
+    }
 
     private static Object defaultValue(Class<?> type) {
         if (type == boolean.class) return false;

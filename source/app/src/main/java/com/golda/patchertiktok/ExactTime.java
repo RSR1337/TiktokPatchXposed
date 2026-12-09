@@ -2,8 +2,10 @@ package com.golda.patchertiktok;
 
 import android.content.Context;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -13,12 +15,14 @@ import java.util.Set;
  * Dates as a date and time instead of "2d ago": under feed videos and in story headers, on
  * comments and on reposts. TikTok formats each of these with small static helpers that take
  * milliseconds; while one of the named screens binds, those helpers answer with the absolute time
- * instead. The feed row formats inline and then prefixes "· " in one static (String) -> String
- * of its view model; there the post's own time replaces the text. Model times are not touched.
+ * instead. The feed row formats inline and then prefixes "· " either in a static (String) -> String
+ * helper of its view model or directly inside {@code paramSync2StateAccept}; there the post's own
+ * time replaces the text. Model times are not touched.
  */
 final class ExactTime {
     private static final String FEED_VM = "com.ss.android.ugc.aweme.feed.assem.videoauthorinfo.VideoAuthorInfoVM";
     private static final String ITEM = "com.ss.android.ugc.aweme.feed.model.VideoItemParams";
+    private static final String BD_DATE_FORMAT = "com.bytedance.bddatefmt.BDDateFormat";
     private static final String CELL = "com.ss.android.ugc.aweme.commentv2.commentlist.powercell.BaseCommentCell";
     private static final String COMMENT = "com.ss.android.ugc.aweme.comment.model.Comment";
     /** Repost panels and the profile repost tab: their dates go through the same helpers. */
@@ -33,6 +37,10 @@ final class ExactTime {
     private static final ThreadLocal<int[]> SCOPE = ThreadLocal.withInitial(() -> new int[1]);
     /** The feed post's time in seconds while its row state is built, else 0. */
     private static final ThreadLocal<long[]> POST = ThreadLocal.withInitial(() -> new long[1]);
+    /** Nesting depth and whether a date formatter ran while building the feed row state (48.1.4+ inline path). */
+    private static final ThreadLocal<int[]> FEED_DEPTH = ThreadLocal.withInitial(() -> new int[1]);
+    private static final ThreadLocal<boolean[]> FEED_DATE_USED = ThreadLocal.withInitial(() -> new boolean[1]);
+    private static volatile Field postTimeField;
 
     private ExactTime() { }
 
@@ -99,7 +107,7 @@ final class ExactTime {
         }) ? 1 : 0;
     }
 
-    /** Feed and story header: the state builder and its "· " + date helper. */
+    /** Feed and story header: the state builder and its "· " + date helper (or inlined state field on 48.1.4+). */
     private static int installFeed(ClassLoader loader) {
         Class<?> vm = Hooks.findClass(FEED_VM, loader);
         Class<?> item = Hooks.findClass(ITEM, loader);
@@ -113,7 +121,12 @@ final class ExactTime {
                 prefixes++;
             }
         }
-        if (prefixes != 1) return 0;
+        if (prefixes > 1) return 0;
+        if (prefixes == 1) return installFeedPrefix(vm, item, prefix);
+        return installFeedInlined(loader, vm, item);
+    }
+
+    private static int installFeedPrefix(Class<?> vm, Class<?> item, Method prefix) {
         int hooks = 0;
         for (Method method : Reflect.methods(vm)) {
             Class<?>[] p = method.getParameterTypes();
@@ -143,6 +156,162 @@ final class ExactTime {
             }
         });
         return hooks + 1;
+    }
+
+    private static int installFeedInlined(ClassLoader loader, Class<?> vm, Class<?> item) {
+        List<Method> stateBuilders = new ArrayList<>();
+        Set<Method> formatters = new LinkedHashSet<>();
+        for (Method method : Reflect.methods(vm)) {
+            Class<?>[] p = method.getParameterTypes();
+            if (!method.getName().equals("paramSync2StateAccept") || p.length != 2 || p[1] != item) continue;
+            stateBuilders.add(method);
+            formatters.addAll(feedDateFormatters(loader, Discovery.invokedBy(vm.getName(), method.getName())));
+        }
+        if (stateBuilders.isEmpty() || formatters.isEmpty()) return 0;
+        int watched = 0;
+        for (Method formatter : formatters) {
+            if (Hooks.tryHook(formatter, new Hooks.Hook() {
+                @Override protected void before(Hooks.Call param) {
+                    if (FEED_DEPTH.get()[0] > 0) FEED_DATE_USED.get()[0] = true;
+                }
+            })) watched++;
+        }
+        if (watched == 0) return 0;
+        int hooks = 0;
+        for (Method method : stateBuilders) {
+            if (!Hooks.tryHook(method, new Hooks.Hook() {
+                @Override protected void before(Hooks.Call param) {
+                    int[] depth = FEED_DEPTH.get();
+                    depth[0]++;
+                    if (depth[0] == 1) FEED_DATE_USED.get()[0] = false;
+                }
+
+                @Override protected void after(Hooks.Call param) {
+                    int[] depth = FEED_DEPTH.get();
+                    boolean formatted = FEED_DATE_USED.get()[0];
+                    if (depth[0] > 0) depth[0]--;
+                    if (depth[0] == 0) FEED_DATE_USED.get()[0] = false;
+                    if (!formatted || !Prefs.on(Prefs.EXACT_TIME) || param.hasThrowable()) return;
+                    Object state = param.getResult();
+                    if (state == null || param.args.length < 2) return;
+                    Object secondsValue = Reflect.call(Reflect.call(param.args[1], "getAweme"), "getCreateTime");
+                    long seconds = secondsValue instanceof Long ? (Long) secondsValue : 0;
+                    long millis = seconds * 1000L;
+                    if (seconds <= 0 || millis < EARLIEST || millis >= System.currentTimeMillis() + 86_400_000L) return;
+                    replaceFeedStateTime(state, millis);
+                }
+            })) continue;
+            hooks++;
+        }
+        return hooks == 0 ? 0 : hooks + watched;
+    }
+
+    /** Date formatters invoked by the feed view model, excluding play-count or non-date branches. */
+    private static Set<Method> feedDateFormatters(ClassLoader loader, List<String> calls) {
+        Set<Method> found = new LinkedHashSet<>(dateHelpers(loader, calls));
+        for (String call : calls) {
+            String[] parts = call.split("#", 2);
+            if (parts.length != 2 || parts[1].startsWith("<")) continue;
+            Class<?> type = Hooks.findClass(parts[0], loader);
+            if (type == null || type.getName().startsWith("java.") || type.getName().startsWith("android.")) continue;
+            boolean isBdDate = BD_DATE_FORMAT.equals(type.getName());
+            for (Method method : Reflect.methods(type)) {
+                if (!method.getName().equals(parts[1]) || Modifier.isAbstract(method.getModifiers())
+                        || method.getReturnType() != String.class) continue;
+                Class<?>[] p = method.getParameterTypes();
+                if (isBdDate && p.length >= 1 && p[0] == long.class) {
+                    found.add(method);
+                } else if (Modifier.isStatic(method.getModifiers()) && p.length == 2
+                        && p[0] == int.class && p[1].isEnum()) {
+                    found.add(method);
+                }
+            }
+        }
+        return found;
+    }
+
+    private static void replaceFeedStateTime(Object state, long millis) {
+        Field field = feedTimeField(state);
+        if (field == null) return;
+        try {
+            Object current = field.get(state);
+            if (!(current instanceof String) || ((String) current).isEmpty()) return;
+            field.set(state, feedPrefix((String) current) + format(millis));
+        } catch (IllegalAccessException ignored) { }
+    }
+
+    static Field feedTimeField(Object state) {
+        if (state == null) return null;
+        Field cached = postTimeField;
+        if (cached != null && cached.getDeclaringClass() == state.getClass()) return cached;
+        List<Field> stringFields = new ArrayList<>();
+        for (Field field : Reflect.fields(state.getClass())) {
+            if (!Modifier.isStatic(field.getModifiers()) && field.getType() == String.class) {
+                field.setAccessible(true);
+                stringFields.add(field);
+            }
+        }
+        if (stringFields.isEmpty()) return null;
+        if (stringFields.size() == 1) {
+            postTimeField = stringFields.get(0);
+            return postTimeField;
+        }
+        Field matched = matchPostTimeByToString(state, stringFields);
+        if (matched == null) matched = matchPostTimeByBullet(state, stringFields);
+        if (matched != null) postTimeField = matched;
+        return matched;
+    }
+
+    private static Field matchPostTimeByToString(Object state, List<Field> stringFields) {
+        String text;
+        try {
+            text = String.valueOf(state);
+        } catch (Throwable error) {
+            return null;
+        }
+        String marker = "postTimeText=";
+        int at = text.indexOf(marker);
+        if (at < 0) return null;
+        int start = at + marker.length();
+        int end = text.indexOf(", ", start);
+        int close = text.indexOf(')', start);
+        if (end < 0 || (close >= 0 && close < end)) end = close;
+        if (end <= start) return null;
+        String value = text.substring(start, end);
+        if (value.isEmpty() || "null".equals(value)) return null;
+        Field match = null;
+        for (Field field : stringFields) {
+            try {
+                if (!value.equals(field.get(state))) continue;
+                if (match != null) return null;
+                match = field;
+            } catch (IllegalAccessException ignored) { }
+        }
+        return match;
+    }
+
+    private static Field matchPostTimeByBullet(Object state, List<Field> stringFields) {
+        Field match = null;
+        for (Field field : stringFields) {
+            try {
+                Object value = field.get(state);
+                if (!(value instanceof String)) continue;
+                String s = (String) value;
+                if (!s.startsWith("·") && !s.startsWith(" ·")) continue;
+                if (match != null) return null;
+                match = field;
+            } catch (IllegalAccessException ignored) { }
+        }
+        return match;
+    }
+
+    static String feedPrefix(String current) {
+        if (current == null || current.isEmpty()) return "· ";
+        int dot = current.indexOf('·');
+        if (dot < 0 || dot > 2) return "· ";
+        int end = dot + 1;
+        while (end < current.length() && Character.isWhitespace(current.charAt(end))) end++;
+        return end > dot + 1 ? current.substring(0, end) : current.substring(0, dot + 1) + " ";
     }
 
     private static final ThreadLocal<java.text.SimpleDateFormat[]> FORMATS = ThreadLocal.withInitial(() -> new java.text.SimpleDateFormat[4]);

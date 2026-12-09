@@ -61,6 +61,7 @@ final class DownloadSheet {
     private final Dialog dialog;
     private final LinearLayout sheet;
     private boolean closing;
+    private final java.util.concurrent.atomic.AtomicReference<Runnable> onDismiss = new java.util.concurrent.atomic.AtomicReference<>();
 
     private DownloadSheet(Activity activity) {
         this.activity = activity;
@@ -80,6 +81,10 @@ final class DownloadSheet {
 
     /** Shows the sheet; {@code dismissed} runs once when it closes, after {@code pick} if a row was chosen. */
     static void show(Activity activity, String heading, String subheading, List<Row> rows, Pick pick, Runnable dismissed) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            if (dismissed != null) dismissed.run();
+            return;
+        }
         new DownloadSheet(activity).open(heading, subheading, rows, pick, dismissed);
     }
 
@@ -145,7 +150,8 @@ final class DownloadSheet {
             if (event.getAction() == KeyEvent.ACTION_UP) close();
             return true;
         });
-        dialog.setOnDismissListener(window -> { if (dismissed != null) dismissed.run(); });
+        onDismiss.set(dismissed);
+        dialog.setOnDismissListener(window -> notifyDismiss());
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(0));
@@ -156,9 +162,21 @@ final class DownloadSheet {
             window.setDimAmount(0.55f);
         }
         sheet.setAlpha(0f);
-        dialog.show();
+        try {
+            dialog.show();
+        } catch (RuntimeException e) {
+            notifyDismiss();
+            throw e;
+        }
         sheet.post(Safe.run("download sheet", () -> {
-            sheet.setTranslationY(sheet.getHeight());
+            if (closing || activity.isFinishing() || activity.isDestroyed()) return;
+            int height = sheet.getHeight();
+            if (height <= 0) {
+                sheet.setTranslationY(0f);
+                sheet.setAlpha(1f);
+                return;
+            }
+            sheet.setTranslationY(height);
             sheet.setAlpha(1f);
             sheet.animate().translationY(0).setDuration(320)
                     .setInterpolator(new PathInterpolator(0.2f, 0.9f, 0.25f, 1f)).start();
@@ -223,10 +241,24 @@ final class DownloadSheet {
         return row;
     }
 
+    private void notifyDismiss() {
+        Runnable cb = onDismiss.getAndSet(null);
+        if (cb != null) cb.run();
+    }
+
     private void close() {
         if (closing) return;
         closing = true;
         sheet.animate().cancel();
+        if (activity.isFinishing() || activity.isDestroyed()) {
+            try {
+                dialog.dismiss();
+            } catch (RuntimeException ignored) {
+                // The activity went away before the sheet closed.
+            }
+            notifyDismiss();
+            return;
+        }
         sheet.animate().translationY(sheet.getHeight()).setStartDelay(0).setDuration(200)
                 .setInterpolator(new PathInterpolator(0.4f, 0f, 1f, 1f))
                 .withEndAction(() -> {
@@ -234,6 +266,7 @@ final class DownloadSheet {
                         dialog.dismiss();
                     } catch (RuntimeException ignored) {
                         // The activity went away while the sheet was closing.
+                        notifyDismiss();
                     }
                 }).start();
     }
@@ -306,6 +339,16 @@ final class DownloadSheet {
             raw.setLocation(event.getRawX(), event.getRawY());
             velocity.addMovement(raw);
             raw.recycle();
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            super.onDetachedFromWindow();
+            if (velocity != null) {
+                velocity.recycle();
+                velocity = null;
+            }
+            notifyDismiss();
         }
     }
 

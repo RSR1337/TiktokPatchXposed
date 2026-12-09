@@ -30,6 +30,8 @@ final class Glyph extends Drawable {
 
     @Override public int getIntrinsicHeight() { return size; }
 
+    @Override public boolean isAutoMirrored() { return kind == Kind.BACK || kind == Kind.CHEVRON; }
+
     @Override
     public void draw(Canvas canvas) {
         Rect bounds = getBounds();

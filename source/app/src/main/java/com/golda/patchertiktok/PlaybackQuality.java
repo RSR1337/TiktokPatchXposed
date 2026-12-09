@@ -105,7 +105,8 @@ final class PlaybackQuality {
         return value instanceof Number ? ((Number) value).longValue() : -1;
     }
 
-    /** Mobile data (a metered network), checked at most every few seconds. */
+    /** Mobile data (a metered network), checked at most every few seconds inside TikTok's process. */
+    @android.annotation.SuppressLint("MissingPermission")
     private static boolean metered() {
         long now = SystemClock.elapsedRealtime();
         if (now - checkedAt < 5_000L) return metered;

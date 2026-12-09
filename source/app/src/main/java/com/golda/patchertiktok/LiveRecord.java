@@ -77,6 +77,8 @@ final class LiveRecord {
 
     private static volatile String stream;
     private static volatile long streamAt;
+    /** Every LIVE room TikTok has made, weakly: the one on screen and the ones loaded around it. */
+    private static final java.util.Map<Object, Boolean> ROOMS = new java.util.WeakHashMap<>();
     private static volatile Recorder recorder;
     private static volatile WeakReference<TextView> button = new WeakReference<>(null);
     private static final Runnable TICK = new Runnable() {
@@ -110,6 +112,15 @@ final class LiveRecord {
             });
         }
         if (hooks == 0) RuntimeLog.log("LIVE record: stream model not found, reading rooms only");
+        Class<?> room = Hooks.findClass(ROOM_MODEL, loader);
+        int rooms = room == null ? 0 : Hooks.hookConstructors(room, new Hooks.Hook() {
+            @Override protected void after(Hooks.Call param) {
+                if (!Prefs.on(Prefs.LIVE_RECORD)) return;
+                synchronized (ROOMS) {
+                    ROOMS.put(param.thisObject, Boolean.TRUE);
+                }
+            }
+        });
         Hooks.findAndHook(Activity.class, "onResume", new Hooks.Hook() {
             @Override protected void after(Hooks.Call param) {
                 Activity activity = (Activity) param.thisObject;
@@ -133,7 +144,7 @@ final class LiveRecord {
                 if (active != null && active.owner.get() == param.thisObject) active.stop();
             }
         });
-        RuntimeLog.log("LIVE record: hooks=" + hooks);
+        RuntimeLog.log("LIVE record: hooks=" + hooks + " rooms=" + rooms);
     }
 
     /** Keeps the newest stream; the player reads it often, so an unchanged one costs a compare. */
@@ -325,6 +336,7 @@ final class LiveRecord {
         }
         List<LiveStreams.Option> fromRoom = choices(roomStream(activity));
         List<LiveStreams.Option> choices = fromRoom.isEmpty() ? choices(freshStream()) : fromRoom;
+        RuntimeLog.log("LIVE record: " + (fromRoom.isEmpty() ? "room on screen not found, newest stream" : "stream of the room on screen"));
         if (choices.isEmpty()) {
             toast(activity, I18n.get(I18n.S.LIVE_REC_NONE));
             return;
@@ -354,16 +366,15 @@ final class LiveRecord {
         return data == null ? new ArrayList<>() : LiveStreams.choices(options(data));
     }
 
+    /**
+     * The stream of the LIVE on screen. TikTok keeps the next and previous LIVEs loaded for
+     * swiping (#34), so the newest stream the player read may belong to a neighbour. Of the rooms
+     * TikTok has made, the one whose host's name is shown on screen right now is the one to record.
+     */
     static String roomStream(Activity activity) {
         try {
             Object room = currentRoom(activity);
-            if (room == null) return null;
-            Object data = Reflect.call(room, "getMultiStreamData");
-            if (!(data instanceof String)) {
-                Object pull = Reflect.get(Reflect.get(Reflect.get(room, "streamUrl"), "liveCoreSDKData"), "pullData");
-                data = Reflect.get(pull, "streamData");
-            }
-            return data instanceof String && ((String) data).contains("flv") ? (String) data : null;
+            return room == null ? null : streamOf(room);
         } catch (Throwable error) {
             RuntimeLog.log("LIVE record: room stream unreadable: " + error);
             return null;
@@ -371,6 +382,17 @@ final class LiveRecord {
     }
 
     private static Object currentRoom(Activity activity) {
+        List<String> shown = new ArrayList<>();
+        View decor = activity.getWindow() == null ? null : activity.getWindow().getDecorView();
+        if (decor != null) shownTexts(decor, shown);
+        Object[] rooms;
+        synchronized (ROOMS) {
+            rooms = ROOMS.keySet().toArray();
+        }
+        for (Object room : rooms) {
+            String name = hostName(room);
+            if (name != null && shown.contains(name) && streamOf(room) != null) return room;
+        }
         Object fragment = activity;
         for (int depth = 0; depth < 4; depth++) {
             Object next = Reflect.call(fragment, "getCurrentFragment");
@@ -379,6 +401,39 @@ final class LiveRecord {
         }
         Object room = fragment == activity ? null : room(fragment);
         return room != null ? room : resumedRoom(Reflect.call(activity, "getSupportFragmentManager"), 0);
+    }
+
+    /** The texts of every TextView that is at least partly on screen. */
+    private static void shownTexts(View view, List<String> out) {
+        if (!view.isShown()) return;
+        if (view instanceof TextView) {
+            CharSequence text = ((TextView) view).getText();
+            if (text != null && text.length() > 0 && view.getGlobalVisibleRect(new android.graphics.Rect())) {
+                out.add(text.toString().trim());
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) shownTexts(group.getChildAt(i), out);
+        }
+    }
+
+    private static String hostName(Object room) {
+        Object owner = Reflect.call(room, "getOwner");
+        for (String getter : new String[]{"getNickName", "getNickname"}) {
+            Object name = Reflect.call(owner, getter);
+            if (name instanceof String && !((String) name).trim().isEmpty()) return ((String) name).trim();
+        }
+        return null;
+    }
+
+    private static String streamOf(Object room) {
+        Object data = Reflect.call(room, "getMultiStreamData");
+        if (!(data instanceof String)) {
+            Object pull = Reflect.get(Reflect.get(Reflect.get(room, "streamUrl"), "liveCoreSDKData"), "pullData");
+            data = Reflect.get(pull, "streamData");
+        }
+        return data instanceof String && ((String) data).contains("flv") ? (String) data : null;
     }
 
     private static Object resumedRoom(Object manager, int depth) {

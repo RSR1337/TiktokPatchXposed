@@ -61,6 +61,7 @@ final class InterfaceTweaks {
             {"com.ss.android.ugc.aweme.tab.FriendsTabProtocol", Prefs.HIDE_TAB_FRIENDS},
             {"com.ss.android.ugc.aweme.ecommerce.mall.ShopBottomTabProtocol", Prefs.HIDE_TAB_SHOP},
             {"com.ss.android.ugc.aweme.homepage.ui.view.tab.bottom.publishtab.PublishTabProtocol", Prefs.HIDE_TAB_CREATE},
+            {"com.ss.android.ugc.aweme.notification.view.NotificationTabProtocol", Prefs.HIDE_TAB_INBOX},
     };
 
     static void installTabs(ClassLoader loader) {

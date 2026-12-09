@@ -76,6 +76,7 @@ final class Prefs {
     /** A REC button in LIVE rooms. Idea and first version by RSR1337 (PR #16). */
     static final String LIVE_RECORD = "live_record";
     static final String OLD_VIDEO_DAYS = "old_video_days";
+    static final String OLD_VIDEO_HOURS = "old_video_hours";
     static final String DURATION_FILTER = "duration_filter";
     static final String DURATION_MIN = "duration_min_seconds";
     static final String DURATION_MAX = "duration_max_seconds";
@@ -101,6 +102,8 @@ final class Prefs {
     static final String COMMENT_NO_LIMIT = "comment_no_limit";
     static final String CLASSIC_EMOJI = "classic_emoji";
     static final String OFFLINE_MORE = "offline_more";
+    /** The settings screen opens on its short list of main features. */
+    static final String SETTINGS_SIMPLE = "settings_simple";
     static final String ACCENT = "accent_enabled";
     static final String ACCENT_COLOR = "accent_color";
     static final long DEFAULT_ACCENT = 0x8B5CF6;
@@ -109,6 +112,8 @@ final class Prefs {
     static final String BURN_IN = "burn_in_protection";
     static final String AUTHOR_REGION = "author_region";
     static final String REGION_DETAILS = "region_details";
+    /** Flags after the names in LIVE chat and in the LIVE profile card, looked up in the background. */
+    static final String LIVE_REGION = "live_region";
     static final String COMMENT_HANDLE = "comment_handle";
     static final String KEEP_BRIGHTNESS = "keep_brightness";
     static final String EXACT_TIME = "exact_time";
@@ -180,19 +185,24 @@ final class Prefs {
     static final String HIDE_TAB_FRIENDS = "hide_tab_friends";
     static final String HIDE_TAB_SHOP = "hide_tab_shop";
     static final String HIDE_TAB_CREATE = "hide_tab_create";
+    static final String HIDE_TAB_INBOX = "hide_tab_inbox";
     /** A notification before a streak ends, also while TikTok is closed. */
     static final String STREAK_REMINDER = "streak_reminder";
     /** Hours before the end of a streak the reminder comes, see {@link StreakReminderPlan#HOUR_CHOICES}. */
     static final String STREAK_REMIND_HOURS = "streak_remind_hours";
     /** Once a day while TikTok is open: the follower check runs by itself and tells who left. */
     static final String UNFOLLOW_ALERTS = "unfollow_alerts";
+    /** Unblurs LIVE match high scores and rival smoke debuff on the client. */
+    static final String LIVE_UNBLUR = "live_unblur";
+    /** Requests Enigma role recognition on LIVE user/profile-card API calls (server-gated). */
+    static final String LIVE_ENIGMA = "live_enigma";
     /** Germany keeps the behaviour of earlier releases; users can pick another country or turn it off. */
     static final String DEFAULT_REGION = "de";
 
     /** Keys whose hooks only take effect when TikTok starts. */
     static final String[] RESTART_KEYS = {COMMENT_REPOSTS, NEW_PROFILE, EXTRA_FEATURES, REGION, REGION_LANGUAGE, FEED_REGION_OWN, ADS, HIDE_INBOX_STORIES, HIDE_INBOX_SUGGESTED, COMMENT_NO_LIMIT, CLASSIC_EMOJI, OFFLINE_MORE, ACCENT, AMOLED, SPOOF_ANDROID_ID, SELF_REPOST, FONT,
             COMMENT_PHOTOS, NO_HASHTAG_LIMIT, SPEED_3X, CAMERA_EXTRAS, PIP_FEED, HIDE_PASSKEY, NO_MOTION_SENSORS, NO_TRACKERS, UPLOAD_ORIGINAL,
-            NO_NAGS, HIDE_TAB_FRIENDS, HIDE_TAB_SHOP, HIDE_TAB_CREATE};
+            NO_NAGS, HIDE_TAB_FRIENDS, HIDE_TAB_SHOP, HIDE_TAB_CREATE, HIDE_TAB_INBOX};
 
     private static final Map<String, Boolean> DEFAULTS = new ConcurrentHashMap<>();
     private static final Map<String, Boolean> FLAGS = new ConcurrentHashMap<>();
@@ -200,6 +210,7 @@ final class Prefs {
     private static volatile SharedPreferences preferences;
     private static volatile String region = DEFAULT_REGION;
     private static volatile int oldVideoDays = DEFAULT_OLD_VIDEO_DAYS;
+    private static volatile int oldVideoHours;
     private static final Map<String, String> TEXTS = new ConcurrentHashMap<>();
     private static final Map<String, Long> NUMBERS = new ConcurrentHashMap<>();
     private static volatile FilterRules rules = FilterRules.NONE;
@@ -242,6 +253,8 @@ final class Prefs {
         DEFAULTS.put(DOUBLE_TAP_SEEK, false);
         DEFAULTS.put(ACCOUNT_DATE, false);
         DEFAULTS.put(LIVE_RECORD, false);
+        DEFAULTS.put(LIVE_UNBLUR, false);
+        DEFAULTS.put(LIVE_ENIGMA, false);
         DEFAULTS.put(PROMO, true);
         DEFAULTS.put(AI_CONTENT, false);
         DEFAULTS.put(CUSTOM_FILTER, false);
@@ -259,6 +272,7 @@ final class Prefs {
         DEFAULTS.put(BURN_IN, false);
         DEFAULTS.put(AUTHOR_REGION, false);
         DEFAULTS.put(REGION_DETAILS, false);
+        DEFAULTS.put(LIVE_REGION, false);
         DEFAULTS.put(COMMENT_HANDLE, false);
         DEFAULTS.put(KEEP_BRIGHTNESS, false);
         DEFAULTS.put(EXACT_TIME, false);
@@ -288,6 +302,7 @@ final class Prefs {
         DEFAULTS.put(UNMUTE, false);
         DEFAULTS.put(SELF_REPOST, false);
         DEFAULTS.put(FONT, false);
+        DEFAULTS.put(SETTINGS_SIMPLE, true);
         DEFAULTS.put(STORY_DOWNLOAD, false);
         DEFAULTS.put(AVATAR_DOWNLOAD, false);
         DEFAULTS.put(CHAT_STICKER, false);
@@ -301,6 +316,7 @@ final class Prefs {
         DEFAULTS.put(HIDE_TAB_FRIENDS, false);
         DEFAULTS.put(HIDE_TAB_SHOP, false);
         DEFAULTS.put(HIDE_TAB_CREATE, false);
+        DEFAULTS.put(HIDE_TAB_INBOX, false);
         DEFAULTS.put(STREAK_REMINDER, false);
         DEFAULTS.put(UNFOLLOW_ALERTS, false);
         // Automated messages are opt-in only.
@@ -327,6 +343,7 @@ final class Prefs {
         }
         region = Regions.normalize(loaded.getString(REGION, DEFAULT_REGION));
         oldVideoDays = Math.max(1, loaded.getInt(OLD_VIDEO_DAYS, DEFAULT_OLD_VIDEO_DAYS));
+        oldVideoHours = Math.max(0, loaded.getInt(OLD_VIDEO_HOURS, 0));
         for (String key : new String[]{FILTER_WORDS, FILTER_AUTHORS, FILTER_COUNTRIES, SPEEDS, TRANSLATE_EXCLUDE, STREAK_STICKER,
                 STREAK_STICKER_TITLE, STREAK_STICKER_URL, STREAK_EXCLUDED, ANDROID_ID, FONT_SOURCE, FONT_FILE, FEED_REGION,
                 DOWNLOAD_NAME, DOWNLOAD_FOLDER}) TEXTS.put(key, loaded.getString(key, ""));
@@ -346,7 +363,7 @@ final class Prefs {
 
     /** Text strings, numbers and the region, besides the switches in {@link #DEFAULTS}. */
     private static final String[] TEXT_KEYS = {REGION, FILTER_WORDS, FILTER_AUTHORS, FILTER_COUNTRIES, SPEEDS, TRANSLATE_EXCLUDE,
-            STREAK_STICKER, STREAK_STICKER_TITLE, STREAK_STICKER_URL, STREAK_EXCLUDED, FEED_REGION, DOWNLOAD_NAME, DOWNLOAD_FOLDER};
+            STREAK_STICKER, STREAK_STICKER_TITLE, STREAK_STICKER_URL, STREAK_EXCLUDED, FONT_SOURCE, FONT_FILE, FEED_REGION, DOWNLOAD_NAME, DOWNLOAD_FOLDER};
     private static final String[] LONG_KEYS = {FILTER_MIN_LIKES, FILTER_MIN_VIEWS, DURATION_MIN, DURATION_MAX, ACCENT_COLOR, OVERLAY_OPACITY, REFRESH_RATE, HD_BITRATE, STREAK_TIME, QUALITY_WIFI, QUALITY_MOBILE, DOWNLOAD_PLACE, DOUBLE_TAP_SEEK_SECONDS,
             STREAK_REMIND_HOURS};
 
@@ -361,6 +378,7 @@ final class Prefs {
             for (String key : TEXT_KEYS) if (!REGION.equals(key)) json.put(key, text(key));
             for (String key : LONG_KEYS) json.put(key, number(key));
             json.put(OLD_VIDEO_DAYS, oldVideoDays);
+            json.put(OLD_VIDEO_HOURS, oldVideoHours);
         } catch (org.json.JSONException ignored) {
             // Keys and values are plain; this does not happen.
         }
@@ -389,6 +407,7 @@ final class Prefs {
         for (String key : TEXT_KEYS) if (json.has(key)) editor.putString(key, json.optString(key));
         for (String key : LONG_KEYS) if (json.has(key)) editor.putLong(key, json.optLong(key));
         if (json.has(OLD_VIDEO_DAYS)) editor.putInt(OLD_VIDEO_DAYS, Math.max(1, json.optInt(OLD_VIDEO_DAYS)));
+        if (json.has(OLD_VIDEO_HOURS)) editor.putInt(OLD_VIDEO_HOURS, Math.max(0, json.optInt(OLD_VIDEO_HOURS)));
         editor.commit();
         read(current);
         notifyChanged();
@@ -433,12 +452,22 @@ final class Prefs {
 
     static int oldVideoDays() { return oldVideoDays; }
 
-    static long oldVideoSeconds() { return oldVideoDays * 86400L; }
+    static int oldVideoHours() { return oldVideoHours; }
+
+    static long oldVideoSeconds() { return oldVideoHours > 0 ? oldVideoHours * 3600L : oldVideoDays * 86400L; }
 
     static void setOldVideoDays(int days) {
         oldVideoDays = Math.max(1, days);
+        oldVideoHours = 0;
         SharedPreferences current = preferences;
-        if (current != null) current.edit().putInt(OLD_VIDEO_DAYS, oldVideoDays).apply();
+        if (current != null) current.edit().putInt(OLD_VIDEO_DAYS, oldVideoDays).putInt(OLD_VIDEO_HOURS, 0).apply();
+        notifyChanged();
+    }
+
+    static void setOldVideoHours(int hours) {
+        oldVideoHours = Math.max(1, hours);
+        SharedPreferences current = preferences;
+        if (current != null) current.edit().putInt(OLD_VIDEO_HOURS, oldVideoHours).apply();
         notifyChanged();
     }
 
@@ -453,7 +482,7 @@ final class Prefs {
         for (String key : DEFAULTS.keySet()) editor.remove(key);
         for (String key : TEXT_KEYS) editor.remove(key);
         for (String key : LONG_KEYS) editor.remove(key);
-        editor.remove(OLD_VIDEO_DAYS).remove(FONT_SOURCE).remove(FONT_FILE);
+        editor.remove(OLD_VIDEO_DAYS).remove(OLD_VIDEO_HOURS).remove(FONT_SOURCE).remove(FONT_FILE);
         editor.commit();
         read(current);
         rebuildRules();

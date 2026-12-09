@@ -1,6 +1,7 @@
 package com.golda.patchertiktok;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 
 import org.junit.Test;
 
@@ -8,6 +9,22 @@ import java.util.Arrays;
 import java.util.List;
 
 public class PlaybackSpeedTest {
+    interface FakeLazy {
+        Object getValue();
+        boolean isInitialized();
+    }
+
+    static final class FakeRow {
+        final FakeLazy speeds = new FakeLazy() {
+            @Override public Object getValue() { return DEFAULT; }
+            @Override public boolean isInitialized() { return true; }
+        };
+        final FakeLazy spacing = new FakeLazy() {
+            @Override public Object getValue() { return "spacing"; }
+            @Override public boolean isInitialized() { return true; }
+        };
+        final String label = "not-lazy";
+    }
     private static final List<Float> DEFAULT = Arrays.asList(0.5f, 1f, 1.5f, 2f);
 
     @Test public void emptyInputUsesStandardSpeeds() {
@@ -54,5 +71,31 @@ public class PlaybackSpeedTest {
         List<Float> custom = PlaybackSpeed.parseSpeeds("1,2");
         custom.add(3f);
         assertEquals(Arrays.asList(1f, 2f), PlaybackSpeed.parseSpeeds("1,2"));
+    }
+
+    @Test public void discoversInterfaceLazySlotsAndReplacesInlineSpeeds() {
+        List<PlaybackSpeed.LazySlot> slots = PlaybackSpeed.lazySlots(FakeRow.class);
+        assertEquals(2, slots.size());
+
+        String previous = PlaybackSpeed.speeds;
+        try {
+            FakeRow row = new FakeRow();
+            PlaybackSpeed.speeds = "0.75, 1, 1.5, 2.5";
+            Object replaced = PlaybackSpeed.resolveSpeedList(row, DEFAULT, "inline", true);
+            assertEquals(Arrays.asList(0.75f, 1f, 1.5f, 2.5f), replaced);
+
+            // Snapshot stays frozen for the same row bind even if speeds change before click/rebind.
+            PlaybackSpeed.speeds = "1, 2";
+            assertEquals(Arrays.asList(0.75f, 1f, 1.5f, 2.5f),
+                    PlaybackSpeed.resolveSpeedList(row, DEFAULT, "inline", true));
+
+            // Clearing snapshot picks up updated speeds; non-speed Lazy values are skipped.
+            Hooks.setExtra(row, "com.golda.patchertiktok.inlineSpeeds", null);
+            assertEquals(Arrays.asList(1f, 2f),
+                    PlaybackSpeed.resolveSpeedList(row, DEFAULT, "inline", true));
+            assertNull(PlaybackSpeed.resolveSpeedList(row, "spacing", "inline", true));
+        } finally {
+            PlaybackSpeed.speeds = previous;
+        }
     }
 }

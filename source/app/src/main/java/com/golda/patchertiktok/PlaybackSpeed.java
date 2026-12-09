@@ -6,8 +6,10 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -244,49 +246,64 @@ final class PlaybackSpeed {
         }
         Set<Method> providers = new LinkedHashSet<>();
         List<Method> builders = new ArrayList<>();
+        Set<Class<?>> rows = new LinkedHashSet<>();
         for (Method marker : matching(loader, Discovery.methodsUsing("is_highlight_fast_speed"),
                 false, void.class, sharePackage)) {
             if (!calls(marker).contains("android.os.BaseBundle#getBoolean")) continue;
             Class<?> row = marker.getDeclaringClass();
+            rows.add(row);
             for (Method provider : Reflect.methods(row)) {
                 if (!signature(provider, false, List.class)) continue;
-                String listCall = row.getName() + "#" + provider.getName();
-                List<Method> rowBuilders = new ArrayList<>();
-                boolean rebuilds = false;
-                boolean creates = false;
-                for (Method builder : Reflect.methods(row)) {
-                    Class<?>[] p = builder.getParameterTypes();
-                    boolean rebuild = signature(builder, false, void.class, Context.class, ViewGroup.class);
-                    boolean create = !Modifier.isStatic(builder.getModifiers())
-                            && !Modifier.isAbstract(builder.getModifiers())
-                            && builder.getReturnType() == View.class && p.length == 3
-                            && p[0] == ViewGroup.class && p[1] == Context.class;
-                    if ((!rebuild && !create) || !calls(builder).contains(listCall)
-                            || !calls(builder).contains("android.view.ViewGroup#addView")) continue;
-                    // Both bind paths iterate this list, format each float, and add one view per value.
-                    boolean formatsFloat = false;
-                    for (Method formatter : Reflect.methods(row)) {
-                        if (signature(formatter, false, String.class, float.class)
-                                && calls(builder).contains(row.getName() + "#" + formatter.getName())
-                                && calls(formatter).contains("java.lang.StringBuilder#append")) {
-                            formatsFloat = true;
-                        }
-                    }
-                    if (!formatsFloat) continue;
-                    rowBuilders.add(builder);
-                    rebuilds |= rebuild;
-                    creates |= create;
-                }
-                if (rebuilds && creates) {
+                List<Method> rowBuilders = inlineBuilders(row, row.getName() + "#" + provider.getName());
+                if (!rowBuilders.isEmpty()) {
                     providers.add(provider);
                     builders.addAll(rowBuilders);
                 }
             }
         }
-        if (providers.size() != 1) {
-            logOnce("inline-install", "custom inline menu unavailable: row list provider missing or ambiguous");
+        if (providers.size() == 1) {
+            clearInlineSnapshotOnBind(builders);
+            hookSpeedList(providers.iterator().next(), "inline", true);
+            INLINE_PROVIDER = providers.iterator().next();
+            logOnce("inline-installed", "custom inline menu hook installed");
             return;
         }
+        // 48.1.4+ inlines the () -> List provider into a kotlin.Lazy field on the row.
+        if (providers.isEmpty() && installInlineLazy(rows)) return;
+        logOnce("inline-install", "custom inline menu unavailable: row list provider missing or ambiguous");
+    }
+
+    private static List<Method> inlineBuilders(Class<?> row, String listCall) {
+        List<Method> rowBuilders = new ArrayList<>();
+        boolean rebuilds = false;
+        boolean creates = false;
+        for (Method builder : Reflect.methods(row)) {
+            Class<?>[] p = builder.getParameterTypes();
+            boolean rebuild = signature(builder, false, void.class, Context.class, ViewGroup.class);
+            boolean create = !Modifier.isStatic(builder.getModifiers())
+                    && !Modifier.isAbstract(builder.getModifiers())
+                    && builder.getReturnType() == View.class && p.length == 3
+                    && p[0] == ViewGroup.class && p[1] == Context.class;
+            if ((!rebuild && !create) || (listCall != null && !calls(builder).contains(listCall))
+                    || !calls(builder).contains("android.view.ViewGroup#addView")) continue;
+            // Both bind paths iterate the speeds, format each float, and add one view per value.
+            boolean formatsFloat = false;
+            for (Method formatter : Reflect.methods(row)) {
+                if (signature(formatter, false, String.class, float.class)
+                        && calls(builder).contains(row.getName() + "#" + formatter.getName())
+                        && calls(formatter).contains("java.lang.StringBuilder#append")) {
+                    formatsFloat = true;
+                }
+            }
+            if (!formatsFloat) continue;
+            rowBuilders.add(builder);
+            rebuilds |= rebuild;
+            creates |= create;
+        }
+        return rebuilds && creates ? rowBuilders : Collections.emptyList();
+    }
+
+    private static void clearInlineSnapshotOnBind(List<Method> builders) {
         // A row can be reused. Freeze its values between binds so label/index lookups stay aligned
         // if configure() changes the option count while the old row is still on screen.
         for (Method builder : new LinkedHashSet<>(builders)) {
@@ -300,9 +317,107 @@ final class PlaybackSpeed {
                 }
             });
         }
-        hookSpeedList(providers.iterator().next(), "inline", true);
-        INLINE_PROVIDER = providers.iterator().next();
-        logOnce("inline-installed", "custom inline menu hook installed");
+    }
+
+    private static boolean installInlineLazy(Set<Class<?>> rows) {
+        Class<?> matchedRow = null;
+        List<Method> matchedBuilders = null;
+        List<LazySlot> matchedSlots = null;
+        for (Class<?> row : rows) {
+            List<Method> rowBuilders = inlineBuilders(row, null);
+            List<LazySlot> slots = lazySlots(row);
+            if (rowBuilders.isEmpty() || slots.isEmpty()) continue;
+            if (matchedRow != null) return false;
+            matchedRow = row;
+            matchedBuilders = rowBuilders;
+            matchedSlots = slots;
+        }
+        if (matchedRow == null) return false;
+        clearInlineSnapshotOnBind(matchedBuilders);
+        List<LazySlot> slots = matchedSlots;
+        LazySlot[] confirmed = new LazySlot[1];
+        Hooks.hookConstructors(matchedRow, new Hooks.Hook() {
+            @Override protected void after(Hooks.Call call) {
+                if (call.hasThrowable() || call.thisObject == null) return;
+                LazySlot known = confirmed[0];
+                if (known != null) {
+                    wrapLazySlot(call.thisObject, known, confirmed);
+                } else {
+                    for (LazySlot slot : slots) wrapLazySlot(call.thisObject, slot, confirmed);
+                }
+            }
+        });
+        logOnce("inline-installed", "custom inline menu lazy hook installed");
+        return true;
+    }
+
+    private static void wrapLazySlot(Object rowInstance, LazySlot slot, LazySlot[] confirmed) {
+        try {
+            Object original = slot.field.get(rowInstance);
+            if (original == null || Proxy.isProxyClass(original.getClass())) return;
+            Object proxy = Proxy.newProxyInstance(slot.type.getClassLoader(), new Class<?>[]{slot.type},
+                    (proxyObj, method, args) -> {
+                        if (method.getDeclaringClass() == Object.class) {
+                            if ("equals".equals(method.getName())) return args != null && args.length == 1 && proxyObj == args[0];
+                            if ("hashCode".equals(method.getName())) return System.identityHashCode(proxyObj);
+                            return String.valueOf(original);
+                        }
+                        if ("getValue".equals(method.getName()) && method.getParameterCount() == 0) {
+                            Object originalValue = invokeTarget(slot.getValue, original, args);
+                            if (!nativeSpeedList(originalValue)) return originalValue;
+                            confirmed[0] = slot;
+                            Object replaced = resolveSpeedList(rowInstance, originalValue, "inline", true);
+                            return replaced != null ? replaced : originalValue;
+                        }
+                        return invokeTarget(method, original, args);
+                    });
+            slot.field.set(rowInstance, proxy);
+        } catch (Throwable error) {
+            logOnce("inline-lazy", "custom inline menu skipped: lazy wrap failed");
+        }
+    }
+
+    private static Object invokeTarget(Method method, Object target, Object[] args) throws Throwable {
+        try {
+            return method.invoke(target, args);
+        } catch (InvocationTargetException error) {
+            throw error.getCause() != null ? error.getCause() : error;
+        }
+    }
+
+    static List<LazySlot> lazySlots(Class<?> row) {
+        List<LazySlot> slots = new ArrayList<>();
+        for (Field field : Reflect.fields(row)) {
+            Class<?> type = field.getType();
+            if (Modifier.isStatic(field.getModifiers()) || !type.isInterface()) continue;
+            Method getValue = lazyValueGetter(type);
+            if (getValue == null) continue;
+            field.setAccessible(true);
+            slots.add(new LazySlot(field, type, getValue));
+        }
+        return slots;
+    }
+
+    private static Method lazyValueGetter(Class<?> type) {
+        for (Method method : type.getMethods()) {
+            if ("getValue".equals(method.getName()) && method.getParameterCount() == 0
+                    && method.getReturnType() == Object.class) {
+                return method;
+            }
+        }
+        return null;
+    }
+
+    static final class LazySlot {
+        final Field field;
+        final Class<?> type;
+        final Method getValue;
+
+        LazySlot(Field field, Class<?> type, Method getValue) {
+            this.field = field;
+            this.type = type;
+            this.getValue = getValue;
+        }
     }
 
     private static void installSheetMenu(ClassLoader loader) {
@@ -353,40 +468,44 @@ final class PlaybackSpeed {
             @Override protected void after(Hooks.Call call) {
                 try {
                     if (call.hasThrowable()) return;
-                    String configured = speeds;
-                    boolean custom = configured != null && !configured.trim().isEmpty();
-                    if (!inline && !custom) return;
-                    if (!nativeSpeedList(call.getResult())) {
-                        logOnce(surface + "-shape", "custom " + surface + " menu skipped: unexpected native speed list");
-                        return;
-                    }
-                    if (inline) {
-                        Object snapshot = Hooks.getExtra(call.thisObject, INLINE_SPEEDS);
-                        if (snapshot instanceof List<?>) {
-                            call.setResult(new ArrayList<>((List<?>) snapshot));
-                            return;
-                        }
-                        logOnce("inline-reached", "inline menu speed provider reached");
-                        if (!custom) {
-                            Hooks.setExtra(call.thisObject, INLINE_SPEEDS, new ArrayList<>((List<?>) call.getResult()));
-                            return;
-                        }
-                    }
-                    ParsedSpeeds current = parsed;
-                    if (!configured.equals(current.input)) {
-                        current = new ParsedSpeeds(configured,
-                                Collections.unmodifiableList(parseSpeeds(configured)));
-                        parsed = current;
-                    }
-                    if (inline) Hooks.setExtra(call.thisObject, INLINE_SPEEDS, current.values);
-                    // Return a fresh mutable list: native callers may sort or remove an option.
-                    call.setResult(new ArrayList<>(current.values));
-                    logOnce(surface + "-replaced", "custom " + surface + " menu applied; options=" + current.values.size());
+                    Object replaced = resolveSpeedList(call.thisObject, call.getResult(), surface, inline);
+                    if (replaced != null) call.setResult(replaced);
                 } catch (Throwable error) {
                     logOnce(surface + "-callback", "custom " + surface + " menu skipped: list replacement failed");
                 }
             }
         });
+    }
+
+    static Object resolveSpeedList(Object owner, Object nativeResult, String surface, boolean inline) {
+        String configured = speeds;
+        boolean custom = configured != null && !configured.trim().isEmpty();
+        if (!inline && !custom) return null;
+        if (!nativeSpeedList(nativeResult)) {
+            logOnce(surface + "-shape", "custom " + surface + " menu skipped: unexpected native speed list");
+            return null;
+        }
+        if (inline) {
+            Object snapshot = Hooks.getExtra(owner, INLINE_SPEEDS);
+            if (snapshot instanceof List<?>) {
+                return new ArrayList<>((List<?>) snapshot);
+            }
+            logOnce("inline-reached", "inline menu speed provider reached");
+            if (!custom) {
+                Hooks.setExtra(owner, INLINE_SPEEDS, new ArrayList<>((List<?>) nativeResult));
+                return null;
+            }
+        }
+        ParsedSpeeds current = parsed;
+        if (!configured.equals(current.input)) {
+            current = new ParsedSpeeds(configured,
+                    Collections.unmodifiableList(parseSpeeds(configured)));
+            parsed = current;
+        }
+        if (inline) Hooks.setExtra(owner, INLINE_SPEEDS, current.values);
+        logOnce(surface + "-replaced", "custom " + surface + " menu applied; options=" + current.values.size());
+        // Return a fresh mutable list: native callers may sort or remove an option.
+        return new ArrayList<>(current.values);
     }
 
     private static boolean nativeSpeedList(Object result) {

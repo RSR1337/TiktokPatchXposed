@@ -86,7 +86,10 @@ final class I18n {
         REGION_DETAILS, REGION_DETAILS_DESC, AGE_DAY, AGE_3_DAYS,
         DURATION_FILTER, DURATION_FILTER_DESC, DURATION_LIMITS, DURATION_MIN, DURATION_MAX, DURATION_FOOTER, DURATION_SECONDS,
         DOUBLE_TAP_SEEK, DOUBLE_TAP_SEEK_DESC, DOUBLE_TAP_SEEK_STEP, DOUBLE_TAP_SEEK_SECONDS,
-        GROUP_TABS, HIDE_TAB_FRIENDS, HIDE_TAB_SHOP, HIDE_TAB_CREATE, HIDE_TAB_CREATE_DESC, NO_NAGS, NO_NAGS_DESC, GROUP_REMINDER, STREAK_REMINDER, STREAK_REMINDER_DESC, STREAK_REMIND_WHEN, STREAK_REMIND_HOURS, STREAK_REMIND_FOOTER, STREAK_REMIND_TITLE, STREAK_REMIND_TEXT, UNFOLLOW_ALERTS, UNFOLLOW_ALERTS_DESC, UNFOLLOW_ONE, UNFOLLOW_MANY, FOLLOWERS_CHANNEL, LIVE_FEED, LIVE_FEED_DESC
+        GROUP_TABS, HIDE_TAB_FRIENDS, HIDE_TAB_SHOP, HIDE_TAB_CREATE, HIDE_TAB_CREATE_DESC, NO_NAGS, NO_NAGS_DESC, GROUP_REMINDER, STREAK_REMINDER, STREAK_REMINDER_DESC, STREAK_REMIND_WHEN, STREAK_REMIND_HOURS, STREAK_REMIND_FOOTER, STREAK_REMIND_TITLE, STREAK_REMIND_TEXT, UNFOLLOW_ALERTS, UNFOLLOW_ALERTS_DESC, UNFOLLOW_ONE, UNFOLLOW_MANY, FOLLOWERS_CHANNEL, LIVE_FEED, LIVE_FEED_DESC,
+        HIDE_TAB_INBOX, HIDE_TAB_INBOX_DESC, LIVE_REGION, LIVE_REGION_DESC,
+        LIVE_UNBLUR, LIVE_UNBLUR_DESC, LIVE_ENIGMA, LIVE_ENIGMA_DESC,
+        AGE_HOURS, AGE_HOURS_HINT, TAB_MAIN, MODE_ALL, PICKS, ACCENT_SHORT
     }
 
     private static final Map<String, String[]> TABLES = new HashMap<>();
@@ -164,7 +167,12 @@ final class I18n {
                 "%1$d days. It ends at %2$s; send a message to keep it", "Unfollow notifications",
                 "Once a day, a few minutes after you open TikTok, your followers are checked as with “Check now”, and a notification says who left. The first check only remembers the list", "%s unfollowed you",
                 "%d people unfollowed you", "Followers",
-                "Hide LIVE in Home", "Live streams in For You and the other feeds; the LIVE button stays"
+                "Hide LIVE in Home", "Live streams in For You and the other feeds; the LIVE button stays",
+                "Hide Inbox", "Messages and activity are in this tab; to read them, turn this off again",
+                "Flags in LIVE", "Country flags after names in LIVE comments and in the profile card. LIVE sends no country, so each commenter is looked up once in the background from one of their public videos; people without public videos get no flag",
+                "Unblur LIVE match scores", "Disables client-side blurring on high match scores and the rival smoke debuff; only shows exact points when TikTok's server still sends them",
+                "Recognize Enigma in LIVE", "Sets the Enigma recognition flag on LIVE user and profile card requests; TikTok's server may still withhold masked accounts",
+                "%d hours", "Number of hours", "Main", "All", "Choose", "Color"
         });
         TABLES.put("ru", new String[]{
                 "TiktokPatchXposed", "Лента",
@@ -238,7 +246,12 @@ final class I18n {
                 "%1$d дн. Сгорит в %2$s — напишите, чтобы сохранить", "Уведомления об отписках",
                 "Раз в день, через несколько минут после открытия TikTok, подписчики проверяются как по «Проверить», и уведомление показывает, кто отписался. Первая проверка только запоминает список", "Отписка: %s",
                 "Отписок: %d", "Подписчики",
-                "Скрыть LIVE в ленте", "Трансляции в «Рекомендациях» и других лентах; кнопка LIVE остаётся"
+                "Скрыть LIVE в ленте", "Трансляции в «Рекомендациях» и других лентах; кнопка LIVE остаётся",
+                "Скрыть «Входящие»", "Сообщения и активность находятся в этой вкладке; чтобы прочитать их, снова выключите этот переключатель",
+                "Флаги в LIVE", "Флаги стран после имён в комментариях LIVE и в карточке профиля. LIVE не передаёт страну, поэтому каждый комментатор один раз проверяется в фоне по одному из его публичных видео; у кого нет публичных видео, флага не будет",
+                "Снять размытие очков в LIVE", "Отключает локальное размытие высоких очков в баттлах и эффект дыма соперника; точные очки видны, только если сервер TikTok продолжает их отправлять",
+                "Распознавать Enigma в LIVE", "Устанавливает флаг распознавания Enigma в запросах профиля LIVE; сервер TikTok всё равно может скрывать замаскированные аккаунты",
+                "%d ч.", "Количество часов", "Главное", "Все", "Выбор", "Цвет"
         });
         TABLES.put("uk", new String[]{
                 "TiktokPatchXposed", "Стрічка",
@@ -312,7 +325,12 @@ final class I18n {
                 "%1$d дн. Згасне о %2$s — напишіть, щоб зберегти", "Сповіщення про відписки",
                 "Раз на день, за кілька хвилин після відкриття TikTok, підписники перевіряються, як за «Перевірити», і сповіщення показує, хто відписався. Перша перевірка лише запам’ятовує список", "Відписка: %s",
                 "Відписок: %d", "Підписники",
-                "Сховати LIVE у стрічці", "Трансляції в «Для тебе» та інших стрічках; кнопка LIVE лишається"
+                "Сховати LIVE у стрічці", "Трансляції в «Для тебе» та інших стрічках; кнопка LIVE лишається",
+                "Сховати «Вхідні»", "Повідомлення й активність у цій вкладці; щоб прочитати їх, знову вимкніть цей перемикач",
+                "Прапори в LIVE", "Прапори країн після імен у коментарях LIVE і в картці профілю. LIVE не передає країну, тому кожного коментатора один раз перевіряють у фоні за одним із його публічних відео; хто не має публічних відео, лишиться без прапора",
+                "Зняти розмиття очок у LIVE", "Вимикає локальне розмиття високих очок у батлах та ефект диму суперника; точні очки видно, лише якщо сервер TikTok надсилає їх",
+                "Розпізнавати Enigma в LIVE", "Встановлює прапор розпізнавання Enigma у запитах профілю LIVE; сервер TikTok усе одно може приховувати замасковані акаунти",
+                "%d год.", "Кількість годин", "Головне", "Усі", "Вибір", "Колір"
         });
         TABLES.put("de", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -386,7 +404,12 @@ final class I18n {
                 "%1$d Tage. Endet um %2$s – schreib eine Nachricht, um sie zu halten", "Benachrichtigung bei Entfolgen",
                 "Einmal am Tag, ein paar Minuten nach dem Öffnen von TikTok, werden deine Follower wie mit „Jetzt prüfen“ geprüft, und eine Benachrichtigung zeigt, wer gegangen ist. Die erste Prüfung merkt sich nur die Liste", "%s folgt dir nicht mehr",
                 "%d Personen folgen dir nicht mehr", "Follower",
-                "LIVE im Feed ausblenden", "Livestreams in „Für dich“ und den anderen Feeds; der LIVE-Button bleibt"
+                "LIVE im Feed ausblenden", "Livestreams in „Für dich“ und den anderen Feeds; der LIVE-Button bleibt",
+                "Posteingang ausblenden", "Nachrichten und Aktivitäten sind in diesem Tab; um sie zu lesen, schalte dies wieder aus",
+                "Flaggen im LIVE", "Länderflaggen nach den Namen in LIVE-Kommentaren und in der Profilkarte. LIVE sendet kein Land, daher wird jede Person einmal im Hintergrund anhand eines ihrer öffentlichen Videos nachgeschlagen; wer keine öffentlichen Videos hat, bekommt keine Flagge",
+                "LIVE-Match-Punkte entschärfen", "Deaktiviert die lokale Unschärfe hoher Match-Punkte und den Rauch-Debuff des Gegners; exakte Punkte erscheinen nur, wenn TikToks Server sie sendet",
+                "Enigma im LIVE erkennen", "Setzt das Enigma-Erkennungsflag bei LIVE-Nutzer- und Profilkarten-Anfragen; TikToks Server kann maskierte Konten dennoch verbergen",
+                "%d Stunden", "Anzahl der Stunden", "Wichtig", "Alle", "Auswahl", "Farbe"
         });
         TABLES.put("es", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -460,7 +483,12 @@ final class I18n {
                 "%1$d días. Termina a las %2$s; envía un mensaje para mantenerla", "Avisos de quién deja de seguirte",
                 "Una vez al día, unos minutos después de abrir TikTok, se revisan tus seguidores como con «Revisar ahora» y una notificación dice quién se fue. La primera revisión solo guarda la lista", "%s dejó de seguirte",
                 "%d personas dejaron de seguirte", "Seguidores",
-                "Ocultar LIVE en el feed", "Directos en «Para ti» y los demás feeds; el botón LIVE se queda"
+                "Ocultar LIVE en el feed", "Directos en «Para ti» y los demás feeds; el botón LIVE se queda",
+                "Ocultar Bandeja de entrada", "Los mensajes y la actividad están en esta pestaña; para leerlos, vuelve a desactivar esto",
+                "Banderas en LIVE", "Banderas de país tras los nombres en los comentarios del LIVE y en la tarjeta de perfil. El LIVE no envía el país, así que cada persona se consulta una vez en segundo plano a partir de uno de sus videos públicos; quien no tenga videos públicos no tendrá bandera",
+                "Quitar desenfoque de puntos en LIVE", "Desactiva el desenfoque local de puntuaciones altas en batallas y el efecto de humo rival; solo muestra puntos exactos si el servidor de TikTok los envía",
+                "Reconocer Enigma en LIVE", "Activa la marca de reconocimiento Enigma en solicitudes de usuario y tarjeta de perfil en LIVE; el servidor de TikTok puede seguir ocultando cuentas enmascaradas",
+                "%d horas", "Número de horas", "Principal", "Todo", "Elegir", "Color"
         });
         TABLES.put("pt", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -534,7 +562,12 @@ final class I18n {
                 "%1$d dias. Acaba às %2$s; mande uma mensagem para mantê-la", "Avisos de quem deixou de seguir",
                 "Uma vez por dia, alguns minutos depois de abrir o TikTok, seus seguidores são verificados como em “Verificar agora”, e uma notificação mostra quem saiu. A primeira verificação só guarda a lista", "%s deixou de seguir você",
                 "%d pessoas deixaram de seguir você", "Seguidores",
-                "Ocultar LIVE no feed", "Lives em “Para você” e nos outros feeds; o botão LIVE continua"
+                "Ocultar LIVE no feed", "Lives em “Para você” e nos outros feeds; o botão LIVE continua",
+                "Ocultar Caixa de entrada", "Mensagens e atividades ficam nesta aba; para lê-las, desative isto de novo",
+                "Bandeiras na LIVE", "Bandeiras de país após os nomes nos comentários da LIVE e no cartão de perfil. A LIVE não envia o país, então cada pessoa é consultada uma vez em segundo plano por um de seus vídeos públicos; quem não tem vídeos públicos fica sem bandeira",
+                "Remover desfoque de pontos na LIVE", "Desativa o desfoque local de pontuações altas em batalhas e o efeito de fumaça rival; os pontos exatos só aparecem se o servidor do TikTok os enviar",
+                "Reconhecer Enigma na LIVE", "Define a flag de reconhecimento Enigma nas solicitações de usuário e cartão de perfil na LIVE; o servidor do TikTok ainda pode ocultar contas mascaradas",
+                "%d horas", "Número de horas", "Principal", "Tudo", "Escolher", "Cor"
         });
         TABLES.put("fr", new String[]{
                 "TiktokPatchXposed", "Fil",
@@ -608,7 +641,12 @@ final class I18n {
                 "%1$d jours. Se termine à %2$s ; envoyez un message pour la garder", "Notifications de désabonnement",
                 "Une fois par jour, quelques minutes après l’ouverture de TikTok, vos abonnés sont vérifiés comme avec « Vérifier », et une notification indique qui est parti. La première vérification mémorise seulement la liste", "%s s’est désabonné(e)",
                 "%d personnes se sont désabonnées", "Abonnés",
-                "Masquer les LIVE du fil", "Les lives dans « Pour toi » et les autres fils ; le bouton LIVE reste"
+                "Masquer les LIVE du fil", "Les lives dans « Pour toi » et les autres fils ; le bouton LIVE reste",
+                "Masquer Boîte de réception", "Les messages et l’activité sont dans cet onglet ; pour les lire, désactivez de nouveau cette option",
+                "Drapeaux en LIVE", "Drapeaux de pays après les noms dans les commentaires du LIVE et dans la carte de profil. Le LIVE n’envoie pas de pays : chaque personne est recherchée une fois en arrière-plan à partir d’une de ses vidéos publiques ; sans vidéo publique, pas de drapeau",
+                "Déflouter les points en LIVE", "Désactive le floutage local des scores élevés en match et l’effet de fumée adverse ; les points exacts ne s’affichent que si le serveur TikTok les envoie",
+                "Reconnaître Enigma en LIVE", "Active l’indicateur de reconnaissance Enigma sur les requêtes utilisateur et carte de profil LIVE ; le serveur TikTok peut tout de même masquer les comptes",
+                "%d heures", "Nombre d’heures", "Essentiel", "Tout", "Choisir", "Couleur"
         });
         TABLES.put("it", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -682,7 +720,12 @@ final class I18n {
                 "%1$d giorni. Finisce alle %2$s; invia un messaggio per mantenerla", "Notifiche di chi smette di seguirti",
                 "Una volta al giorno, qualche minuto dopo l’apertura di TikTok, i follower vengono controllati come con «Controlla ora» e una notifica dice chi se n’è andato. Il primo controllo memorizza solo l’elenco", "%s ha smesso di seguirti",
                 "%d persone hanno smesso di seguirti", "Follower",
-                "Nascondi le LIVE nel feed", "Le dirette in «Per te» e negli altri feed; il pulsante LIVE resta"
+                "Nascondi le LIVE nel feed", "Le dirette in «Per te» e negli altri feed; il pulsante LIVE resta",
+                "Nascondi Posta", "Messaggi e attività sono in questa scheda; per leggerli, disattiva di nuovo questa opzione",
+                "Bandiere nelle LIVE", "Bandiere del paese dopo i nomi nei commenti delle LIVE e nella scheda profilo. La LIVE non invia il paese, quindi ogni persona viene cercata una volta in background da uno dei suoi video pubblici; chi non ha video pubblici resta senza bandiera",
+                "Rimuovi sfocatura punteggi LIVE", "Disattiva la sfocatura locale dei punteggi alti nei match e l’effetto fumo rivale; i punti esatti appaiono solo se il server di TikTok li invia",
+                "Riconosci Enigma in LIVE", "Imposta il flag di riconoscimento Enigma nelle richieste utente e scheda profilo LIVE; il server di TikTok può comunque nascondere gli account mascherati",
+                "%d ore", "Numero di ore", "Principale", "Tutto", "Scegli", "Colore"
         });
         TABLES.put("pl", new String[]{
                 "TiktokPatchXposed", "Kanał",
@@ -756,7 +799,12 @@ final class I18n {
                 "Dni: %1$d. Kończy się o %2$s; napisz wiadomość, aby ją utrzymać", "Powiadomienia o utracie obserwujących",
                 "Raz dziennie, kilka minut po otwarciu TikToka, obserwujący są sprawdzani jak przez „Sprawdź teraz”, a powiadomienie pokazuje, kto odszedł. Pierwsze sprawdzenie tylko zapamiętuje listę", "%s przestał(a) Cię obserwować",
                 "Przestało Cię obserwować: %d", "Obserwujący",
-                "Ukryj LIVE w feedzie", "Transmisje na żywo w „Dla Ciebie” i innych feedach; przycisk LIVE zostaje"
+                "Ukryj LIVE w feedzie", "Transmisje na żywo w „Dla Ciebie” i innych feedach; przycisk LIVE zostaje",
+                "Ukryj Odebrane", "Wiadomości i aktywność są w tej karcie; aby je przeczytać, wyłącz to ponownie",
+                "Flagi w LIVE", "Flagi krajów po nazwach w komentarzach LIVE i na karcie profilu. LIVE nie podaje kraju, więc każda osoba jest raz sprawdzana w tle na podstawie jednego z jej publicznych filmów; kto nie ma publicznych filmów, nie dostanie flagi",
+                "Usuń rozmycie punktów LIVE", "Wyłącza lokalne rozmycie wysokich wyników w bitwach oraz efekt dymu rywala; dokładne punkty widać tylko wtedy, gdy wysyła je serwer TikToka",
+                "Rozpoznawaj Enigma w LIVE", "Ustawia flagę rozpoznawania Enigma w żądaniach użytkownika i karty profilu LIVE; serwer TikToka może nadal ukrywać zamaskowane konta",
+                "%d godz.", "Liczba godzin", "Główne", "Wszystko", "Wybór", "Kolor"
         });
         TABLES.put("tr", new String[]{
                 "TiktokPatchXposed", "Akış",
@@ -830,7 +878,12 @@ final class I18n {
                 "%1$d gün. %2$s saatinde bitiyor; korumak için mesaj gönder", "Takipten çıkma bildirimleri",
                 "Günde bir kez, TikTok'u açtıktan birkaç dakika sonra takipçilerin “Şimdi kontrol et”teki gibi kontrol edilir ve kimin ayrıldığını bir bildirim söyler. İlk kontrol yalnızca listeyi hatırlar", "%s seni takipten çıktı",
                 "%d kişi seni takipten çıktı", "Takipçiler",
-                "Akışta LIVE'ı gizle", "Sana Özel ve diğer akışlardaki canlı yayınlar; LIVE düğmesi kalır"
+                "Akışta LIVE'ı gizle", "Sana Özel ve diğer akışlardaki canlı yayınlar; LIVE düğmesi kalır",
+                "Gelen Kutusu'nu gizle", "Mesajlar ve etkinlikler bu sekmede; okumak için bunu yeniden kapat",
+                "LIVE'da bayraklar", "LIVE yorumlarında ve profil kartında isimlerin ardından ülke bayrakları. LIVE ülke göndermez; bu yüzden her kişi, herkese açık videolarından biriyle arka planda bir kez sorgulanır. Herkese açık videosu olmayanlarda bayrak görünmez",
+                "LIVE maç puanı bulanıklığını kaldır", "Maçlardaki yüksek puan bulanıklığını ve rakip duman efektini yerel olarak kapatır; kesin puanlar yalnızca TikTok sunucusu gönderiyorsa görünür",
+                "LIVE'da Enigma'yı tanı", "LIVE kullanıcı ve profil kartı isteklerinde Enigma tanıma bayrağını açar; TikTok sunucusu maskeli hesapları yine de gizleyebilir",
+                "%d saat", "Saat sayısı", "Ana", "Tümü", "Seç", "Renk"
         });
         TABLES.put("id", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -904,7 +957,12 @@ final class I18n {
                 "%1$d hari. Berakhir pukul %2$s; kirim pesan untuk mempertahankannya", "Notifikasi berhenti mengikuti",
                 "Sekali sehari, beberapa menit setelah TikTok dibuka, pengikutmu diperiksa seperti dengan “Periksa sekarang”, dan notifikasi memberi tahu siapa yang pergi. Pemeriksaan pertama hanya mengingat daftarnya", "%s berhenti mengikutimu",
                 "%d orang berhenti mengikutimu", "Pengikut",
-                "Sembunyikan LIVE di beranda", "Siaran LIVE di Untuk Anda dan feed lain; tombol LIVE tetap ada"
+                "Sembunyikan LIVE di beranda", "Siaran LIVE di Untuk Anda dan feed lain; tombol LIVE tetap ada",
+                "Sembunyikan Kotak Masuk", "Pesan dan aktivitas ada di tab ini; untuk membacanya, matikan lagi opsi ini",
+                "Bendera di LIVE", "Bendera negara setelah nama di komentar LIVE dan di kartu profil. LIVE tidak mengirim negara, jadi setiap orang dicek sekali di latar belakang dari salah satu video publiknya; yang tidak punya video publik tidak mendapat bendera",
+                "Hilangkan blur poin LIVE", "Menonaktifkan blur lokal pada skor pertandingan tinggi dan efek asap lawan; poin persis hanya tampil jika server TikTok tetap mengirimkannya",
+                "Kenali Enigma di LIVE", "Mengaktifkan flag pengenalan Enigma pada permintaan pengguna dan kartu profil LIVE; server TikTok mungkin tetap menyembunyikan akun bertopeng",
+                "%d jam", "Jumlah jam", "Utama", "Semua", "Pilih", "Warna"
         });
         TABLES.put("ar", new String[]{
                 "TiktokPatchXposed", "الموجز", "حظر الإعلانات", "الإعلانات في الموجز وعند بدء التشغيل وقوائم الفيديو الأخرى", "إخفاء البث المباشر",
@@ -1007,7 +1065,12 @@ final class I18n {
                 "%1$d يوم. تنتهي عند %2$s؛ أرسل رسالة للحفاظ عليها", "إشعارات إلغاء المتابعة",
                 "مرة يوميًا، بعد دقائق من فتح TikTok، يُفحص متابعوك كما في «افحص الآن»، ويخبرك إشعار بمن غادر. الفحص الأول يحفظ القائمة فقط", "ألغى %s متابعتك",
                 "عدد من ألغوا متابعتك: %d", "المتابعون",
-                "إخفاء البث المباشر من الرئيسية", "البث المباشر في «لك» وباقي صفحات الرئيسية، ويبقى زر LIVE"
+                "إخفاء البث المباشر من الرئيسية", "البث المباشر في «لك» وباقي صفحات الرئيسية، ويبقى زر LIVE",
+                "إخفاء صندوق الوارد", "الرسائل والنشاط في علامة التبويب هذه؛ لقراءتها، أوقف هذا الخيار مجددًا",
+                "الأعلام في البث المباشر", "أعلام الدول بعد الأسماء في تعليقات البث المباشر وفي بطاقة الملف الشخصي. لا يرسل البث المباشر الدولة، لذا يُبحث عن كل شخص مرة واحدة في الخلفية من أحد فيديوهاته العامة؛ ومن لا يملك فيديوهات عامة لا يظهر له علم",
+                "إلغاء تضبيب نقاط البث المباشر", "يعطّل التضبيب المحلي للنقاط العالية في الجولات وتأثير الدخان على نقاط المنافس؛ تظهر الأرقام الدقيقة فقط إذا أرسلها خادم TikTok",
+                "التعرّف على حسابات Enigma في البث", "يفعّل علامة التعرّف على دور Enigma في طلبات المستخدم وبطاقة الملف الشخصي في البث؛ قد يستمر خادم TikTok في إخفاء الحسابات المقنّعة",
+                "%d ساعة", "عدد الساعات", "الرئيسي", "الكل", "اختيار", "اللون"
         });
         TABLES.put("zh", new String[]{
                 "TiktokPatchXposed", "推荐", "屏蔽广告", "推荐流、启动时和其他视频列表中的广告", "隐藏直播", "推荐流中的直播和 LIVE 按钮", "隐藏“你可能认识的人”", "根据你的通讯录推荐的视频",
@@ -1084,7 +1147,12 @@ final class I18n {
                 "已持续 %1$d 天。将于 %2$s 熄灭，发条消息就能保住", "取消关注通知",
                 "每天一次，在打开 TikTok 几分钟后，像“立即检查”一样检查你的粉丝，并通过通知告诉你谁取消了关注。第一次检查只会记录列表", "%s 取消了关注你",
                 "%d 人取消了关注你", "粉丝",
-                "在首页隐藏直播", "“推荐”和其他信息流中的直播；保留 LIVE 按钮"
+                "在首页隐藏直播", "“推荐”和其他信息流中的直播；保留 LIVE 按钮",
+                "隐藏收件箱", "消息和动态都在这个标签页里；要查看它们，请重新关闭此开关",
+                "直播中的国旗", "在直播评论和个人资料卡中的名字后显示国旗。直播不提供国家信息，因此会在后台根据每位评论者的一个公开视频查询一次；没有公开视频的人不会显示国旗",
+                "取消直播比赛积分模糊", "关闭本地对高分比赛积分的模糊处理和对手烟雾遮挡效果；仅在 TikTok 服务器仍下发精确积分时可见",
+                "尝试识别直播 Enigma", "在直播用户和资料卡请求中启用 Enigma 识别标志；TikTok 服务器仍可能隐藏已戴面具的账号",
+                "%d 小时", "小时数", "常用", "全部", "选择", "颜色"
         });
     }
 

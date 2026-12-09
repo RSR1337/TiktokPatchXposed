@@ -39,7 +39,7 @@ final class DownloadModels {
         Map<String, Item> choices = new LinkedHashMap<>();
         long duration = number(Reflect.call(video, "getDuration"));
         Object rates = Reflect.call(video, "getRawBitRate");
-        if (!(rates instanceof List)) rates = Reflect.call(video, "getBitRate");
+        if (!(rates instanceof List) || ((List<?>) rates).isEmpty()) rates = Reflect.call(video, "getBitRate");
         for (Object rate : list(rates)) {
             Object address = Reflect.call(rate, "getPlayAddr");
             long bitrate = number(Reflect.call(rate, "getBitRate"));

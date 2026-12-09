@@ -101,6 +101,7 @@ final class Module {
         run("language", () -> I18n.use(app.getResources().getConfiguration().getLocales().get(0)));
         run("code index", () -> Discovery.init(app));
         run("bottom bar", () -> InterfaceTweaks.installTabBar(loader));
+        run("LIVE flags", () -> LiveRegion.install(loader));
         run("friend card", () -> FeedFilter.installCardInsertion(loader));
         run("seen videos", () -> SeenVideos.install(app, loader));
         run("stories seen", () -> StoriesSeen.install(app, loader));
@@ -109,6 +110,7 @@ final class Module {
         run("read receipts", () -> ReadReceipts.install(loader));
         run("unsent messages", () -> UnsentMessages.install(loader));
         run("LIVE record", () -> LiveRecord.install(loader));
+        run("LIVE reveal", () -> LiveReveal.install(loader));
         run("read all", () -> InboxReadAll.install(loader));
         run("comment author", () -> CommentAuthor.install(loader));
         run("native auto-scroll", () -> AutoScroll.installNative(loader));

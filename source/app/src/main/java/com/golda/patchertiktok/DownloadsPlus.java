@@ -154,6 +154,7 @@ public final class DownloadsPlus {
         if (id.isEmpty() || "null".equals(id)) return;
         String key = id;
         if (ACTIVE.contains(key)) {
+            toast(activity, I18n.get(I18n.S.DL_BUSY));
             call.setResult(null);
             return;
         }

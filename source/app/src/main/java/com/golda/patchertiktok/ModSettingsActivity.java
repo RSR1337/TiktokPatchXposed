@@ -409,6 +409,7 @@ public final class ModSettingsActivity extends Activity {
     /** Even quicker start, for press feedback. */
     private static final android.view.animation.Interpolator PRESS =
             new android.view.animation.PathInterpolator(0.23f, 1f, 0.32f, 1f);
+    private static final int[] AGE_HOUR_PRESETS = {3, 6, 12};
     private static final int[] AGE_DAYS = {1, 3, 7, 30, 90, 180, 365, 730};
     private static final S[] AGE_NAMES = {S.AGE_DAY, S.AGE_3_DAYS, S.AGE_WEEK, S.AGE_MONTH, S.AGE_3_MONTHS, S.AGE_6_MONTHS, S.AGE_YEAR, S.AGE_2_YEARS};
 
@@ -499,6 +500,7 @@ public final class ModSettingsActivity extends Activity {
             new Setting(Category.INTERFACE, S.GROUP_TABS, S.HIDE_TAB_FRIENDS, null, Prefs.HIDE_TAB_FRIENDS),
             new Setting(Category.INTERFACE, S.GROUP_TABS, S.HIDE_TAB_SHOP, null, Prefs.HIDE_TAB_SHOP),
             new Setting(Category.INTERFACE, S.GROUP_TABS, S.HIDE_TAB_CREATE, S.HIDE_TAB_CREATE_DESC, Prefs.HIDE_TAB_CREATE),
+            new Setting(Category.INTERFACE, S.GROUP_TABS, S.HIDE_TAB_INBOX, S.HIDE_TAB_INBOX_DESC, Prefs.HIDE_TAB_INBOX),
             new Setting(Category.SOCIAL, null, S.COPY_COMMENT, S.COPY_COMMENT_DESC, Prefs.COPY_COMMENT_TEXT),
             new Setting(Category.SOCIAL, null, S.AUTO_TRANSLATE, S.AUTO_TRANSLATE_DESC, Prefs.AUTO_TRANSLATE),
             new Setting(Category.SOCIAL, null, S.COMMENT_REPOSTS, S.COMMENT_REPOSTS_DESC, Prefs.COMMENT_REPOSTS),
@@ -506,6 +508,7 @@ public final class ModSettingsActivity extends Activity {
             new Setting(Category.SOCIAL, null, S.COMMENT_PHOTOS, S.COMMENT_PHOTOS_DESC, Prefs.COMMENT_PHOTOS),
             new Setting(Category.SOCIAL, null, S.AUTHOR_REGION, S.AUTHOR_REGION_DESC, Prefs.AUTHOR_REGION),
             new Setting(Category.SOCIAL, null, S.REGION_DETAILS, S.REGION_DETAILS_DESC, Prefs.REGION_DETAILS),
+            new Setting(Category.SOCIAL, null, S.LIVE_REGION, S.LIVE_REGION_DESC, Prefs.LIVE_REGION),
             new Setting(Category.SOCIAL, null, S.COMMENT_HANDLE, S.COMMENT_HANDLE_DESC, Prefs.COMMENT_HANDLE),
             new Setting(Category.SOCIAL, null, S.COMMENT_NO_LIMIT, S.COMMENT_NO_LIMIT_DESC, Prefs.COMMENT_NO_LIMIT),
             new Setting(Category.SHARING, S.GROUP_MEDIA, S.NO_WATERMARK, null, Prefs.NO_WATERMARK),
@@ -548,28 +551,62 @@ public final class ModSettingsActivity extends Activity {
             new Setting(Category.LAB, null, S.NO_LOGIN_WALL, S.NO_LOGIN_WALL_DESC, Prefs.NO_LOGIN_WALL),
             new Setting(Category.LAB, null, S.NO_HASHTAG_LIMIT, S.NO_HASHTAG_LIMIT_DESC, Prefs.NO_HASHTAG_LIMIT),
             new Setting(Category.LAB, null, S.CAMERA_EXTRAS, S.CAMERA_EXTRAS_DESC, Prefs.CAMERA_EXTRAS),
+            new Setting(Category.LAB, null, S.LIVE_UNBLUR, S.LIVE_UNBLUR_DESC, Prefs.LIVE_UNBLUR),
+            new Setting(Category.LAB, null, S.LIVE_ENIGMA, S.LIVE_ENIGMA_DESC, Prefs.LIVE_ENIGMA),
     };
+
+    /**
+     * The short list on the main page: the features people come to choose. The basics (ads, LIVE,
+     * watermark) are on from the start, so they stay in "All". A {@link Category} is a row that
+     * opens its whole group.
+     */
+    private static final Object[] MAIN = {Prefs.AUTO_SCROLL, Prefs.QUALITY_PICKER, Prefs.STORY_DOWNLOAD, Category.GHOST,
+            Prefs.EXACT_TIME, Prefs.AUTHOR_REGION, Prefs.MESSAGE_TIME, Category.STREAKS, Prefs.AMOLED};
 
     private View mainPage() {
         Page page = new Page(I18n.get(S.APP_NAME), true);
         // One quiet line instead of a status card, a big counter and tiles: the sections come first.
         TextView statusDetail = statusLine(page.content);
 
-        EditText search = searchBox(page.content);
+        LinearLayout main = new LinearLayout(this);
+        main.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout all = new LinearLayout(this);
+        all.setOrientation(LinearLayout.VERTICAL);
+        View modes = segmented(new String[]{I18n.get(S.TAB_MAIN), I18n.get(S.MODE_ALL)},
+                () -> Prefs.on(Prefs.SETTINGS_SIMPLE) ? 0 : 1, chosen -> {
+                    hideKeyboard(page.content);
+                    Prefs.set(Prefs.SETTINGS_SIMPLE, chosen == 0);
+                    View shown = chosen == 0 ? main : all;
+                    (chosen == 0 ? all : main).setVisibility(View.GONE);
+                    shown.setVisibility(View.VISIBLE);
+                    if (motion()) {
+                        shown.setAlpha(0f);
+                        shown.setTranslationY(dp(8));
+                        shown.animate().alpha(1f).translationY(0).setDuration(200).setInterpolator(EASE).start();
+                    }
+                });
+        LinearLayout.LayoutParams modeParams = new LinearLayout.LayoutParams(-1, -2);
+        modeParams.setMargins(dp(16), dp(2), dp(16), dp(14));
+        page.content.addView(modes, modeParams);
+        page.content.addView(main, new LinearLayout.LayoutParams(-1, -2));
+        page.content.addView(all, new LinearLayout.LayoutParams(-1, -2));
+        (Prefs.on(Prefs.SETTINGS_SIMPLE) ? all : main).setVisibility(View.GONE);
+        List<Runnable> counters = new ArrayList<>();
+        mainList(main, counters);
+
+        EditText search = searchBox(all);
         LinearLayout groups = new LinearLayout(this);
         groups.setOrientation(LinearLayout.VERTICAL);
-        page.content.addView(groups, new LinearLayout.LayoutParams(-1, -2));
+        all.addView(groups, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout results = new LinearLayout(this);
         results.setOrientation(LinearLayout.VERTICAL);
         results.setVisibility(View.GONE);
-        page.content.addView(results, new LinearLayout.LayoutParams(-1, -2));
+        all.addView(results, new LinearLayout.LayoutParams(-1, -2));
 
-        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(-1, dp(12));
         LinearLayout list = card(groups);
-        List<Runnable> counters = new ArrayList<>();
         for (Category category : Category.values()) counters.add(categoryRow(list, category));
-        groups.addView(new View(this), gap);
-        LinearLayout about = card(groups);
+        page.content.addView(new View(this), new LinearLayout.LayoutParams(-1, dp(12)));
+        LinearLayout about = card(page.content);
         LinearLayout more = row(about);
         texts(more, I18n.get(S.MORE), String.format(locale, I18n.get(S.MORE_DESC), BuildConfig.VERSION_NAME));
         ImageView moreChevron = new ImageView(this);
@@ -602,6 +639,72 @@ public final class ModSettingsActivity extends Activity {
             for (Runnable refresh : counters) refresh.run();
         });
         return page.root;
+    }
+
+    /** The "Main" list: its switches and groups, then the region and the color. */
+    private void mainList(LinearLayout parent, List<Runnable> syncs) {
+        LinearLayout card = card(parent);
+        for (Object entry : MAIN) {
+            if (entry instanceof Category) {
+                Category category = (Category) entry;
+                boolean ghost = category == Category.GHOST;
+                TextView count = navigation(card, I18n.get(ghost ? S.SECTION_GHOST : category.title), null,
+                        view -> push(categoryPage(category), true));
+                syncs.add(() -> {
+                    // Invisible mode counts only its own switches, not the whole privacy page.
+                    int total = 0;
+                    int enabled = 0;
+                    for (Setting setting : SETTINGS) {
+                        if (ghost ? setting.group != S.GROUP_INVISIBLE : setting.category != category) continue;
+                        total++;
+                        if (Prefs.on(setting.key)) enabled++;
+                    }
+                    count.setText(total == 1 ? (enabled == 1 ? "" : I18n.get(S.OFF))
+                            : String.format(locale, I18n.get(S.ENABLED_COUNT), enabled, total));
+                });
+                continue;
+            }
+            String key = (String) entry;
+            Setting setting = null;
+            for (Setting candidate : SETTINGS) if (candidate.key.equals(key)) setting = candidate;
+            if (setting == null) continue;
+            View row = toggle(card, setting.title, setting.description, key);
+            // The same switch can change on its group's page; keep this one in step.
+            syncs.add(() -> {
+                for (int index = 0; index < ((LinearLayout) row).getChildCount(); index++) {
+                    View child = ((LinearLayout) row).getChildAt(index);
+                    if (child instanceof Toggle && ((Toggle) child).checked() != Prefs.on(key)) {
+                        ((Toggle) child).setChecked(Prefs.on(key), false);
+                    }
+                }
+            });
+        }
+
+        section(parent, I18n.get(S.PICKS));
+        LinearLayout picks = card(parent);
+        TextView region = navigation(picks, I18n.get(S.REGION), null, view -> push(categoryPage(Category.REGION), true));
+        TextView accent = navigation(picks, I18n.get(S.ACCENT_SHORT), null, view -> push(colorPage(), true));
+        syncs.add(() -> {
+            String code = Prefs.region();
+            String flag = RegionFlag.of(code);
+            boolean set = Regions.find(code) != null;
+            region.setText(set ? code.toUpperCase(Locale.ROOT) : I18n.get(S.OFF));
+            region.setCompoundDrawablePadding(dp(6));
+            region.setCompoundDrawablesRelative(set && flag != null ? new FlagDot(flag, dp(16)) : null, null, null, null);
+            boolean own = Prefs.on(Prefs.ACCENT);
+            int rgb = (int) Prefs.number(Prefs.ACCENT_COLOR) & 0xFFFFFF;
+            accent.setText(own ? String.format(Locale.ROOT, "#%06X", rgb) : I18n.get(S.OFF));
+            GradientDrawable dot = null;
+            if (own) {
+                dot = new GradientDrawable();
+                dot.setShape(GradientDrawable.OVAL);
+                dot.setColor(0xFF000000 | rgb);
+                dot.setBounds(0, 0, dp(14), dp(14));
+            }
+            accent.setCompoundDrawablePadding(dp(6));
+            accent.setCompoundDrawablesRelative(dot, null, null, null);
+        });
+        for (Runnable sync : syncs) sync.run();
     }
 
     /** Version, backup and the source code: things looked for once in a while, one row on the main page. */
@@ -1027,14 +1130,15 @@ public final class ModSettingsActivity extends Activity {
             {"resume position", "RESUME_POSITION"}, {"playback speed", "REMEMBER_SPEED"}, {"downloads plus", "QUALITY_PICKER"}, {"auto-scroll", "AUTO_SCROLL"}, {"comment media", "COMMENT_MEDIA"},
             {"comment copy", "COPY_COMMENT"}, {"external browser", "EXTERNAL_BROWSER"},
             {"interface", "HIDE_INBOX_STORIES"}, {"overlay", "OVERLAY_OPACITY"}, {"accent color", "ACCENT"},
-            {"seen videos", "HIDE_SEEN"}, {"author region", "AUTHOR_REGION"}, {"comment author", "COMMENT_HANDLE"}, {"comment limit", "COMMENT_NO_LIMIT"}, {"offline videos", "OFFLINE_MORE"}, {"exact time", "EXACT_TIME"}, {"exact counts", "EXACT_COUNTS"}, {"keep brightness", "KEEP_BRIGHTNESS"}, {"device checks", "HIDE_ROOT"}, {"playback quality", "PREFER_H264"}, {"photo quality", "PHOTO_BEST"}, {"trackers", "NO_TRACKERS"}, {"analytics", "NO_TIKTOK_ANALYTICS"}, {"comment translation", "AUTO_TRANSLATE"}, {"downloads", "NO_WATERMARK"}, {"clean links", "CLEAN_LINKS"},
+            {"seen videos", "HIDE_SEEN"}, {"author region", "AUTHOR_REGION"}, {"LIVE flags", "LIVE_REGION"}, {"comment author", "COMMENT_HANDLE"}, {"comment limit", "COMMENT_NO_LIMIT"}, {"offline videos", "OFFLINE_MORE"}, {"exact time", "EXACT_TIME"}, {"exact counts", "EXACT_COUNTS"}, {"keep brightness", "KEEP_BRIGHTNESS"}, {"device checks", "HIDE_ROOT"}, {"playback quality", "PREFER_H264"}, {"photo quality", "PHOTO_BEST"}, {"trackers", "NO_TRACKERS"}, {"analytics", "NO_TIKTOK_ANALYTICS"}, {"comment translation", "AUTO_TRANSLATE"}, {"downloads", "NO_WATERMARK"}, {"clean links", "CLEAN_LINKS"},
             {"invisible mode", "SECTION_GHOST"}, {"region", "REGION"}, {"recommendation", "REGION_LANGUAGE"},
             {"A/B overrides", "EXTRA_FEATURES"}, {"auto streaks", "AUTO_STREAK"}, {"streak sticker", "STREAK_STICKER"},
             {"friend card", "ACQUAINTANCES"}, {"unmute", "UNMUTE"}, {"font", "FONT"}, {"privacy", "SECTION_PRIVACY"},
             {"refresh rate", "REFRESH_RATE"}, {"story download", "STORY_DOWNLOAD"}, {"avatar download", "AVATAR_DOWNLOAD"},
             {"message time", "MESSAGE_TIME"}, {"chat menu", "CHAT_STICKER"}, {"hd upload", "HD_UPLOAD"},
             {"read receipts", "GHOST_READ"}, {"read all", "READ_ALL"},
-            {"unsent messages", "KEEP_UNSENT"}, {"double tap like", "NO_DOUBLE_TAP_LIKE"}, {"double tap seek", "DOUBLE_TAP_SEEK"}, {"LIVE record", "LIVE_RECORD"},
+            {"stories seen", "GHOST_STORIES"}, {"native auto-scroll", "AUTO_SCROLL"}, {"auto-scroll share panel", "AUTO_SCROLL"},
+            {"unsent messages", "KEEP_UNSENT"}, {"double tap like", "NO_DOUBLE_TAP_LIKE"}, {"double tap seek", "DOUBLE_TAP_SEEK"}, {"LIVE record", "LIVE_RECORD"}, {"LIVE reveal", "LIVE_UNBLUR"},
             {"bottom tabs", "GROUP_TABS"}, {"bottom bar", "GROUP_TABS"}, {"no nags", "NO_NAGS"}, {"streak reminder", "STREAK_REMINDER"}, {"unfollow alerts", "UNFOLLOW_ALERTS"}};
 
     private View statusPage() {
@@ -2886,22 +2990,29 @@ public final class ModSettingsActivity extends Activity {
         return page.root;
     }
 
-    /** Preset periods plus a custom number of days. */
+    /** Preset periods plus a custom number of days or hours. */
     private View agePage() {
         Page page = new Page(I18n.get(S.OLD_AGE), false);
         LinearLayout presets = page.card();
         int days = Prefs.oldVideoDays();
+        int hours = Prefs.oldVideoHours();
         boolean custom = true;
+        for (int preset : AGE_HOUR_PRESETS) {
+            if (preset == hours) custom = false;
+            choice(presets, String.format(locale, I18n.get(S.AGE_HOURS), preset), preset == hours,
+                    () -> Prefs.setOldVideoHours(preset));
+        }
         for (int index = 0; index < AGE_DAYS.length; index++) {
             int preset = AGE_DAYS[index];
-            boolean chosen = preset == days;
+            boolean chosen = hours == 0 && preset == days;
             if (chosen) custom = false;
             choice(presets, I18n.get(AGE_NAMES[index]), chosen, () -> Prefs.setOldVideoDays(preset));
         }
 
         page.section(I18n.get(S.AGE_CUSTOM));
         LinearLayout card = page.card();
-        ageField(card, S.AGE_DAYS_HINT, custom ? days : 0, Prefs::setOldVideoDays);
+        ageField(card, S.AGE_DAYS_HINT, custom && hours == 0 ? days : 0, Prefs::setOldVideoDays);
+        ageField(card, S.AGE_HOURS_HINT, custom && hours > 0 ? hours : 0, Prefs::setOldVideoHours);
         return page.root;
     }
 
@@ -2943,6 +3054,8 @@ public final class ModSettingsActivity extends Activity {
     }
 
     private String ageLabel() {
+        int hours = Prefs.oldVideoHours();
+        if (hours > 0) return String.format(locale, I18n.get(S.AGE_HOURS), hours);
         int days = Prefs.oldVideoDays();
         for (int index = 0; index < AGE_DAYS.length; index++) {
             if (AGE_DAYS[index] == days) return I18n.get(AGE_NAMES[index]);
@@ -3126,7 +3239,7 @@ public final class ModSettingsActivity extends Activity {
             Prefs.COMMENT_PHOTOS, Prefs.NO_HASHTAG_LIMIT, Prefs.CAMERA_EXTRAS, Prefs.HIDE_ROOT, Prefs.PIP_FEED,
             Prefs.PREFER_H264, Prefs.PHOTO_BEST, Prefs.NO_MOTION_SENSORS, Prefs.NO_TIKTOK_ANALYTICS, Prefs.UPLOAD_ORIGINAL,
             Prefs.FEED_REGION_OWN, Prefs.KEEP_UNSENT, Prefs.NO_DOUBLE_TAP_LIKE, Prefs.ACCOUNT_DATE, Prefs.LIVE_RECORD, Prefs.COMMENT_NO_LIMIT, Prefs.CLASSIC_EMOJI, Prefs.OFFLINE_MORE,
-            Prefs.NO_NAGS, Prefs.HIDE_TAB_FRIENDS, Prefs.HIDE_TAB_SHOP, Prefs.HIDE_TAB_CREATE, Prefs.STREAK_REMINDER, Prefs.UNFOLLOW_ALERTS, Prefs.LIVE_FEED};
+            Prefs.NO_NAGS, Prefs.HIDE_TAB_FRIENDS, Prefs.HIDE_TAB_SHOP, Prefs.HIDE_TAB_CREATE, Prefs.STREAK_REMINDER, Prefs.UNFOLLOW_ALERTS, Prefs.LIVE_FEED, Prefs.HIDE_TAB_INBOX, Prefs.LIVE_REGION, Prefs.LIVE_UNBLUR, Prefs.LIVE_ENIGMA};
 
     /**
      * A small mark after a row's title: an outlined "Beta" for settings under test, a plain

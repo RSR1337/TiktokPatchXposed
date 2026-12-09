@@ -7,7 +7,7 @@ turns on features TikTok rolls out only to some people, and adds many small thin
 everywhere, your own color, font and AMOLED theme, hiding parts of the screen, country flags,
 invisible mode and auto streaks. All settings live right inside TikTok.
 
-Current version: **4.4.4**. Tested on **TikTok 47.7.3**, **47.7.2**, **47.5.3**, **47.4.3** and **47.1.4** (Google Play and universal APK),
+Current version: **4.5.0**. Tested on **TikTok 48.1.4**, **47.7.3**, **47.7.2**, **47.5.3**, **47.4.3** and **47.1.4** (Google Play and universal APK),
 **Android 16**. Most features find what they need in TikTok by themselves, so
 they survive TikTok updates.
 
@@ -47,7 +47,7 @@ Features marked 🧪 work but are not fully tested. All new features are off by 
 
 ### Feed
 - **No ads**: in the feed, at startup, inside videos and in other video lists.
-- **Hide LIVE**: streams in the feed and the LIVE button.
+- **Hide LIVE**: streams in the feed and the LIVE button (or 🧪 only in Home feeds).
 - **Hide "People you may know"**: videos and whole cards with people from your contacts.
 - **Hide paid content and products**, **hide AI videos**.
 - **Only fresh videos**: hides recommendations older than the chosen period.
@@ -76,7 +76,7 @@ Features marked 🧪 work but are not fully tested. All new features are off by 
 - **Own accent color**: a palette or HEX; recolors TikTok's red in buttons, icons, likes and your name.
 - **Own font**: the system font or any `.ttf` / `.otf` from your phone instead of TikTok Sans.
 - **AMOLED theme**: pure black, turns TikTok's dark theme on by itself.
-- **Hide elements**: side buttons, the music disc, author and caption, the Tako button.
+- **Hide elements**: side buttons, the music disc, author and caption, the Tako button, and 🧪 bottom bar tabs (Friends, Shop, +, Inbox).
 - **Interface opacity**, **OLED burn-in protection** and **keep brightness** (TikTok no longer turns it up in the camera and editor).
 - **New profile layout**, 🧪 **account creation date** under the name, **hide stories in the Inbox**.
 - **Time on messages**: under every chat message.
@@ -87,7 +87,7 @@ Features marked 🧪 work but are not fully tested. All new features are off by 
 - **TikTok's translate buttons**: an icon on every foreign comment and "Translate all" in the
   comments header, even if TikTok never showed them to you.
 - **Auto-translate comments**: turns TikTok's translation on for all comments right away.
-- **Copy text only**, **author's country** (a flag next to the video date, in profiles and in comments), **@username of commenters**.
+- **Copy text only**, **author's country** (a flag next to the video date, in profiles and in comments), 🧪 **flags in LIVE** (in LIVE chat and profile cards), **@username of commenters**.
 - **Comment reposts**; 🧪 **repost your own videos**.
 - 🧪 **Up to 9 photos in a comment**.
 
@@ -124,10 +124,10 @@ The module doesn't change the account's region or your IP address, so the result
 
 ### Experiments
 - **Hidden TikTok features**: hold-to-speed-up, audio and photo comments, comments to favorites and more.
-- 🧪 **No forced login**, 🧪 **no hashtag limit**, 🧪 **camera extras** (teleprompter, green screen).
+- 🧪 **No forced login**, 🧪 **no hashtag limit**, 🧪 **camera extras** (teleprompter, green screen), 🧪 **unblur LIVE match scores**, 🧪 **recognize Enigma in LIVE**.
 
 ### Settings screen
-Search across settings, how many features are on in each section, "Feature status" (what was found in your
+A "Main" tab with the features people use most, and "All" with the full list. Search across settings, how many features are on in each section, "Feature status" (what was found in your
 TikTok version, and why something was not). Under "More": export and import of settings as a `.json` file,
 reset all settings and a **bug report** (log, crashes, device; attach it to an issue). If TikTok closes right
 after starting three times in a row, the module runs one launch in **safe mode** so the report can be saved.

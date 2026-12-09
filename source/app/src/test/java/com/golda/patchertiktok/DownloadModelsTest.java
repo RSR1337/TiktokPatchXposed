@@ -56,6 +56,17 @@ public class DownloadModelsTest {
         assertEquals("https://cdn.example/sound", audio.urls.get(0));
     }
 
+    @Test public void emptyRawBitRateFallsBackToBitRate() {
+        Post post = new Post();
+        post.video.rates = Collections.emptyList();
+        post.video.bitRates = Arrays.asList(new Rate("720", 1280, 720, 3_000_000),
+                new Rate("1080", 1920, 1080, 4_000_000));
+        List<DownloadModels.Item> choices = DownloadModels.videos(post);
+        assertEquals(2, choices.size());
+        assertEquals("https://cdn.example/1080", choices.get(0).urls.get(0));
+        assertEquals("https://cdn.example/720", choices.get(1).urls.get(0));
+    }
+
     public static final class Post {
         final Video video = new Video();
         Music music;
@@ -65,8 +76,10 @@ public class DownloadModelsTest {
 
     public static final class Video {
         List<Rate> rates = Collections.emptyList();
+        List<Rate> bitRates = Collections.emptyList();
         Address address;
         public List<Rate> getRawBitRate() { return rates; }
+        public List<Rate> getBitRate() { return bitRates; }
         public Address getPlayAddr() { return address; }
         public Address getPlayAddrH264() { return address; }
         public int getWidth() { return 1920; }
