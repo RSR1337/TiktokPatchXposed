@@ -36,6 +36,8 @@ final class ColorPanel extends View {
     private final int corner;
     private Bitmap plane;
     private float planeHue = -1f;
+    private boolean fullRange;
+    private boolean planeFullRange;
     private LinearGradient hues;
     private Listener listener;
     /** 0 = nothing, 1 = square, 2 = hue strip. */
@@ -55,10 +57,21 @@ final class ColorPanel extends View {
 
     void setListener(Listener listener) { this.listener = listener; }
 
+    void setFullRange(boolean fullRange) {
+        if (this.fullRange == fullRange) return;
+        this.fullRange = fullRange;
+        planeHue = -1f;
+        invalidate();
+    }
+
+    private float minSat() { return fullRange ? 0f : MIN_SATURATION; }
+
+    private float minVal() { return fullRange ? 0f : MIN_VALUE; }
+
     void setColor(int rgb) {
         Color.colorToHSV(0xFF000000 | rgb, hsv);
-        hsv[1] = Math.max(MIN_SATURATION, hsv[1]);
-        hsv[2] = Math.max(MIN_VALUE, hsv[2]);
+        hsv[1] = Math.max(minSat(), hsv[1]);
+        hsv[2] = Math.max(minVal(), hsv[2]);
         invalidate();
     }
 
@@ -82,7 +95,7 @@ final class ColorPanel extends View {
     }
 
     @Override protected void onDraw(Canvas canvas) {
-        if (plane == null || planeHue != hsv[0]) buildPlane();
+        if (plane == null || planeHue != hsv[0] || planeFullRange != fullRange) buildPlane();
         canvas.save();
         android.graphics.Path clip = new android.graphics.Path();
         clip.addRoundRect(square, corner, corner, android.graphics.Path.Direction.CW);
@@ -95,8 +108,10 @@ final class ColorPanel extends View {
         canvas.drawRoundRect(strip, radius, radius, paint);
         paint.setShader(null);
 
-        float x = square.left + (hsv[1] - MIN_SATURATION) / (1f - MIN_SATURATION) * square.width();
-        float y = square.top + (1f - (hsv[2] - MIN_VALUE) / (1f - MIN_VALUE)) * square.height();
+        float ms = minSat();
+        float mv = minVal();
+        float x = square.left + (hsv[1] - ms) / Math.max(0.001f, 1f - ms) * square.width();
+        float y = square.top + (1f - (hsv[2] - mv) / Math.max(0.001f, 1f - mv)) * square.height();
         knob(canvas, x, y, Color.HSVToColor(hsv));
         float hx = strip.left + hsv[0] / 360f * strip.width();
         knob(canvas, hx, strip.centerY(), Color.HSVToColor(new float[]{hsv[0], 1f, 1f}));
@@ -114,15 +129,18 @@ final class ColorPanel extends View {
         if (plane == null) plane = Bitmap.createBitmap(GRID_W, GRID_H, Bitmap.Config.ARGB_8888);
         int[] pixels = new int[GRID_W * GRID_H];
         float[] cell = {hsv[0], 0f, 0f};
+        float ms = minSat();
+        float mv = minVal();
         for (int row = 0; row < GRID_H; row++) {
-            cell[2] = 1f - row / (float) (GRID_H - 1) * (1f - MIN_VALUE);
+            cell[2] = 1f - row / (float) (GRID_H - 1) * (1f - mv);
             for (int column = 0; column < GRID_W; column++) {
-                cell[1] = MIN_SATURATION + column / (float) (GRID_W - 1) * (1f - MIN_SATURATION);
+                cell[1] = ms + column / (float) (GRID_W - 1) * (1f - ms);
                 pixels[row * GRID_W + column] = Color.HSVToColor(cell);
             }
         }
         plane.setPixels(pixels, 0, GRID_W, 0, 0, GRID_W, GRID_H);
         planeHue = hsv[0];
+        planeFullRange = fullRange;
     }
 
     @Override public boolean onTouchEvent(MotionEvent event) {
@@ -138,8 +156,10 @@ final class ColorPanel extends View {
                 // Fall through: a tap moves the knob too.
             case MotionEvent.ACTION_MOVE:
                 if (dragging == 1) {
-                    hsv[1] = MIN_SATURATION + clamp((x - square.left) / square.width()) * (1f - MIN_SATURATION);
-                    hsv[2] = MIN_VALUE + (1f - clamp((y - square.top) / square.height())) * (1f - MIN_VALUE);
+                    float ms = minSat();
+                    float mv = minVal();
+                    hsv[1] = ms + clamp((x - square.left) / square.width()) * (1f - ms);
+                    hsv[2] = mv + (1f - clamp((y - square.top) / square.height())) * (1f - mv);
                 } else if (dragging == 2) {
                     hsv[0] = clamp((x - strip.left) / strip.width()) * 359.9f;
                 }

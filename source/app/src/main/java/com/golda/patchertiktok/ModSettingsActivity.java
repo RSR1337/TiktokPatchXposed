@@ -487,6 +487,7 @@ public final class ModSettingsActivity extends Activity {
             new Setting(Category.PLAYBACK, S.GROUP_QUALITY, S.PREFER_60FPS, S.PREFER_60FPS_DESC, Prefs.PREFER_60FPS),
             new Setting(Category.PLAYBACK, S.GROUP_QUALITY, S.NO_HDR, S.NO_HDR_DESC, Prefs.NO_HDR),
             new Setting(Category.PLAYBACK, S.GROUP_QUALITY, S.PHOTO_BEST, S.PHOTO_BEST_DESC, Prefs.PHOTO_BEST),
+            new Setting(Category.INTERFACE, S.GROUP_COLORS, S.THEME_CUSTOM, S.THEME_CUSTOM_DESC, Prefs.THEME_ENABLED),
             new Setting(Category.INTERFACE, S.GROUP_COLORS, S.ACCENT, S.ACCENT_DESC, Prefs.ACCENT),
             new Setting(Category.INTERFACE, S.GROUP_COLORS, S.AMOLED, S.AMOLED_DESC, Prefs.AMOLED),
             new Setting(Category.INTERFACE, S.GROUP_COLORS, S.CLASSIC_EMOJI, S.CLASSIC_EMOJI_DESC, Prefs.CLASSIC_EMOJI),
@@ -693,7 +694,8 @@ public final class ModSettingsActivity extends Activity {
         section(parent, I18n.get(S.PICKS));
         LinearLayout picks = card(parent);
         TextView region = navigation(picks, I18n.get(S.REGION), null, view -> push(categoryPage(Category.REGION), true));
-        TextView accent = navigation(picks, I18n.get(S.ACCENT_SHORT), null, view -> push(colorPage(), true));
+        TextView accent = navigation(picks, I18n.get(S.ACCENT_SHORT), null, view ->
+                push(Prefs.on(Prefs.THEME_ENABLED) ? themeStudioPage() : colorPage(), true));
         syncs.add(() -> {
             String code = Prefs.region();
             String flag = RegionFlag.of(code);
@@ -701,9 +703,10 @@ public final class ModSettingsActivity extends Activity {
             region.setText(set ? code.toUpperCase(Locale.ROOT) : I18n.get(S.OFF));
             region.setCompoundDrawablePadding(dp(6));
             region.setCompoundDrawablesRelative(set && flag != null ? new FlagDot(flag, dp(16)) : null, null, null, null);
-            boolean own = Prefs.on(Prefs.ACCENT);
+            boolean custom = Prefs.on(Prefs.THEME_ENABLED);
+            boolean own = custom || Prefs.on(Prefs.ACCENT);
             int rgb = (int) Prefs.number(Prefs.ACCENT_COLOR) & 0xFFFFFF;
-            accent.setText(own ? String.format(Locale.ROOT, "#%06X", rgb) : I18n.get(S.OFF));
+            accent.setText(custom ? themePresetLabel() : (own ? String.format(Locale.ROOT, "#%06X", rgb) : I18n.get(S.OFF)));
             GradientDrawable dot = null;
             if (own) {
                 dot = new GradientDrawable();
@@ -1372,12 +1375,20 @@ public final class ModSettingsActivity extends Activity {
             navigation(card, I18n.get(S.HIDE_PARTS), null, view -> push(hidePage(), true));
             TextView rate = navigation(card, I18n.get(S.REFRESH_RATE), refreshLabel(), view -> openSheet(refreshSheet()));
             syncs.add(() -> rate.setText(refreshLabel()));
+        } else if (Prefs.THEME_ENABLED.equals(key)) {
+            TextView studio = navigation(card, I18n.get(S.THEME_STUDIO), themePresetLabel(), view -> push(themeStudioPage(), true));
+            View row = (View) studio.getParent();
+            syncs.add(() -> {
+                studio.setText(themePresetLabel());
+                studio.setCompoundDrawablesRelative(swatch((int) Prefs.number(Prefs.ACCENT_COLOR), dp(22)), null, null, null);
+                row.setVisibility(Prefs.on(Prefs.THEME_ENABLED) ? View.VISIBLE : View.GONE);
+            });
         } else if (Prefs.ACCENT.equals(key)) {
             TextView value = navigation(card, I18n.get(S.ACCENT_PICK), null, view -> push(colorPage(), true));
             View row = (View) value.getParent();
             syncs.add(() -> {
                 value.setCompoundDrawablesRelative(swatch((int) Prefs.number(Prefs.ACCENT_COLOR), dp(22)), null, null, null);
-                row.setVisibility(Prefs.on(Prefs.ACCENT) ? View.VISIBLE : View.GONE);
+                row.setVisibility(Prefs.on(Prefs.ACCENT) && !Prefs.on(Prefs.THEME_ENABLED) ? View.VISIBLE : View.GONE);
             });
         } else if (Prefs.DOUBLE_TAP_SEEK.equals(key)) {
             TextView value = navigation(card, I18n.get(S.DOUBLE_TAP_SEEK_STEP), seekStepLabel(), view -> openSheet(seekStepSheet()));
@@ -1517,40 +1528,49 @@ public final class ModSettingsActivity extends Activity {
         return toggle;
     }
 
-    /** A saturation/brightness square, a hue strip and a hex field; every change is saved at once. */
     private View colorPage() {
-        Page page = new Page(I18n.get(S.ACCENT_PICK), true);
-        int current = (int) Prefs.number(Prefs.ACCENT_COLOR) & 0xFFFFFF;
+        return colorPage(Prefs.ACCENT_COLOR, S.ACCENT_PICK, false, Prefs.THEME_BG_COLOR);
+    }
+
+    /** Pro color editor: 2D SV/hue square, RGB precision sliders, live color harmonies, WCAG contrast, and hex input. */
+    private View colorPage(String prefKey, S title, boolean fullRange, String contrastPrefKey) {
+        Page page = new Page(I18n.get(title), true);
+        int initial = (int) Prefs.number(prefKey) & 0xFFFFFF;
+        int contrastAgainst = Prefs.on(Prefs.THEME_ENABLED)
+                ? ((int) Prefs.number(contrastPrefKey) & 0xFFFFFF)
+                : (palette.background & 0xFFFFFF);
+        int[] activeRgb = {initial};
 
         LinearLayout sampleCard = page.card();
         LinearLayout sampleRow = row(sampleCard);
         sampleRow.setBackground(null);
-        texts(sampleRow, I18n.get(S.ACCENT_SAMPLE), null);
+        LinearLayout sampleTexts = texts(sampleRow, I18n.get(S.ACCENT_SAMPLE), " ");
+        TextView contrastView = (TextView) sampleTexts.getChildAt(1);
         FrameLayout sampleSlot = new FrameLayout(this);
         sampleRow.addView(sampleSlot, new LinearLayout.LayoutParams(-2, -2));
-        sampleSlot.addView(sampleToggle(current));
 
         page.content.addView(new View(this), new LinearLayout.LayoutParams(-1, dp(12)));
         LinearLayout panelCard = page.card();
         ColorPanel panel = new ColorPanel(this);
-        panel.setColor(current);
+        panel.setFullRange(fullRange);
+        panel.setColor(initial);
         LinearLayout.LayoutParams panelParams = new LinearLayout.LayoutParams(-1, -2);
         panelParams.setMargins(dp(8), dp(10), dp(8), dp(4));
         panelCard.addView(panel, panelParams);
 
         page.section(I18n.get(S.ACCENT_HEX));
         LinearLayout hexCard = page.card();
-        LinearLayout row = row(hexCard);
-        row.setBackground(null);
+        LinearLayout hexRow = row(hexCard);
+        hexRow.setBackground(null);
         ImageView preview = new ImageView(this);
-        preview.setImageDrawable(swatch(current, dp(26)));
+        preview.setImageDrawable(swatch(initial, dp(26)));
         LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(dp(26), dp(26));
         previewParams.setMarginEnd(dp(12));
-        row.addView(preview, previewParams);
+        hexRow.addView(preview, previewParams);
         EditText hex = new EditText(this);
         hex.setBackground(null);
         hex.setPadding(0, 0, 0, 0);
-        hex.setText(String.format(Locale.ROOT, "#%06X", current));
+        hex.setText(String.format(Locale.ROOT, "#%06X", initial));
         hex.setTextColor(palette.textPrimary);
         hex.setTextSize(17);
         hex.setTypeface(Fonts.semibold(this));
@@ -1558,20 +1578,121 @@ public final class ModSettingsActivity extends Activity {
         hex.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         hex.setFilters(new InputFilter[]{new InputFilter.LengthFilter(7)});
         hex.setImeOptions(EditorInfo.IME_ACTION_DONE);
-        row.addView(hex, new LinearLayout.LayoutParams(0, -2, 1));
-        boolean[] typing = {false};
-        java.util.function.IntConsumer show = rgb -> {
-            preview.setImageDrawable(swatch(rgb, dp(26)));
-            sampleSlot.removeAllViews();
-            sampleSlot.addView(sampleToggle(rgb));
+        hexRow.addView(hex, new LinearLayout.LayoutParams(0, -2, 1));
+
+        page.section(I18n.get(S.THEME_RGB_SLIDERS));
+        LinearLayout rgbCard = page.card();
+        android.widget.SeekBar[] bars = new android.widget.SeekBar[3];
+        TextView[] barNums = new TextView[3];
+        String[] labels = {"R", "G", "B"};
+        int[] channelColors = {0xFFFF4D6D, 0xFF2BD980, 0xFF4DA6FF};
+        for (int c = 0; c < 3; c++) {
+            LinearLayout rRow = row(rgbCard);
+            rRow.setBackground(null);
+            rRow.setPadding(dp(16), dp(8), dp(16), dp(8));
+            TextView lbl = new TextView(this);
+            lbl.setText(labels[c]);
+            lbl.setTextColor(channelColors[c]);
+            lbl.setTextSize(14);
+            lbl.setTypeface(Fonts.semibold(this));
+            rRow.addView(lbl, new LinearLayout.LayoutParams(dp(22), -2));
+
+            android.widget.SeekBar bar = new android.widget.SeekBar(this);
+            bar.setMax(255);
+            bar.setProgressTintList(ColorStateList.valueOf(channelColors[c]));
+            bar.setThumbTintList(ColorStateList.valueOf(channelColors[c]));
+            rRow.addView(bar, new LinearLayout.LayoutParams(0, -2, 1));
+
+            TextView val = new TextView(this);
+            val.setTextColor(palette.textSecondary);
+            val.setTextSize(13);
+            val.setGravity(Gravity.END);
+            val.setTypeface(Fonts.semibold(this));
+            rRow.addView(val, new LinearLayout.LayoutParams(dp(36), -2));
+
+            bars[c] = bar;
+            barNums[c] = val;
+        }
+
+        page.section(I18n.get(S.THEME_HARMONIES));
+        LinearLayout harmonyCard = page.card();
+        LinearLayout harmonyRow = new LinearLayout(this);
+        harmonyRow.setOrientation(LinearLayout.HORIZONTAL);
+        harmonyRow.setGravity(Gravity.CENTER_VERTICAL);
+        harmonyRow.setPadding(dp(14), dp(12), dp(14), dp(12));
+        harmonyCard.addView(harmonyRow, new LinearLayout.LayoutParams(-1, -2));
+
+        boolean[] internal = {false};
+        Runnable[] saveColor = new Runnable[1];
+        saveColor[0] = () -> {
+            Prefs.setNumber(prefKey, activeRgb[0]);
+            if (Prefs.THEME_ENABLED.equals(prefKey) || prefKey.startsWith("theme_") || Prefs.ACCENT_COLOR.equals(prefKey)) {
+                if (Prefs.on(Prefs.THEME_ENABLED)) Prefs.setNumber(Prefs.THEME_PRESET, ThemeEngine.PRESET_CUSTOM);
+            }
         };
+
+        Runnable[] rebuildHarmonies = new Runnable[1];
+        java.util.function.IntConsumer updateUi = rgb -> {
+            activeRgb[0] = rgb & 0xFFFFFF;
+            preview.setImageDrawable(swatch(activeRgb[0], dp(26)));
+            sampleSlot.removeAllViews();
+            sampleSlot.addView(sampleToggle(activeRgb[0]));
+            contrastView.setText(String.format(locale, I18n.get(S.THEME_CONTRAST),
+                    ThemeEngine.contrastBadge(ThemeEngine.contrastRatio(activeRgb[0], contrastAgainst))));
+            internal[0] = true;
+            String hexText = String.format(Locale.ROOT, "#%06X", activeRgb[0]);
+            if (!hexText.equals(hex.getText().toString())) hex.setText(hexText);
+            int[] comps = {(activeRgb[0] >> 16) & 0xFF, (activeRgb[0] >> 8) & 0xFF, activeRgb[0] & 0xFF};
+            for (int c = 0; c < 3; c++) {
+                if (bars[c].getProgress() != comps[c]) bars[c].setProgress(comps[c]);
+                barNums[c].setText(String.valueOf(comps[c]));
+            }
+            internal[0] = false;
+            rebuildHarmonies[0].run();
+        };
+
+        rebuildHarmonies[0] = () -> {
+            harmonyRow.removeAllViews();
+            int[] harms = ThemeEngine.harmonies(activeRgb[0]);
+            for (int hRgb : harms) {
+                View circle = new View(this);
+                circle.setBackground(swatch(hRgb, dp(32)));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(32), 1f);
+                lp.setMargins(dp(4), 0, dp(4), 0);
+                circle.setOnClickListener(Safe.click("settings", v -> {
+                    v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                    panel.setColor(hRgb);
+                    updateUi.accept(hRgb);
+                    saveColor[0].run();
+                }));
+                harmonyRow.addView(circle, lp);
+            }
+        };
+
+        for (int c = 0; c < 3; c++) {
+            int channel = c;
+            bars[c].setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+                @Override public void onProgressChanged(android.widget.SeekBar seekBar, int value, boolean fromUser) {
+                    if (!fromUser || internal[0]) return;
+                    int r = bars[0].getProgress();
+                    int g = bars[1].getProgress();
+                    int b = bars[2].getProgress();
+                    int rgb = (r << 16) | (g << 8) | b;
+                    panel.setColor(rgb);
+                    updateUi.accept(rgb);
+                }
+                @Override public void onStartTrackingTouch(android.widget.SeekBar seekBar) { }
+                @Override public void onStopTrackingTouch(android.widget.SeekBar seekBar) {
+                    seekBar.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                    saveColor[0].run();
+                }
+            });
+        }
+
         panel.setListener((rgb, done) -> {
-            show.accept(rgb);
-            typing[0] = true;
-            hex.setText(String.format(Locale.ROOT, "#%06X", rgb));
-            typing[0] = false;
+            updateUi.accept(rgb);
             if (done) {
-                Prefs.setNumber(Prefs.ACCENT_COLOR, rgb);
+                saveColor[0].run();
                 panel.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
             }
         });
@@ -1579,23 +1700,299 @@ public final class ModSettingsActivity extends Activity {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
             @Override public void afterTextChanged(Editable s) {
-                if (typing[0]) return;
+                if (internal[0]) return;
                 Integer rgb = parseHex(s.toString());
                 if (rgb == null) return;
-                show.accept(rgb);
                 panel.setColor(rgb);
+                updateUi.accept(rgb);
+                saveColor[0].run();
             }
         });
         hex.setOnEditorActionListener((view, action, event) -> {
             Integer rgb = parseHex(hex.getText().toString());
             if (rgb != null) {
-                Prefs.setNumber(Prefs.ACCENT_COLOR, rgb);
+                activeRgb[0] = rgb;
+                saveColor[0].run();
                 hideKeyboard(view);
                 pop();
             }
             return true;
         });
+        updateUi.accept(initial);
         page.footer(I18n.get(S.ACCENT_FOOTER));
+        return page.root;
+    }
+
+    private String themePresetLabel() {
+        int id = (int) Prefs.number(Prefs.THEME_PRESET);
+        ThemeEngine.Preset preset = ThemeEngine.presetById(id);
+        return I18n.get(preset != null ? preset.label : S.THEME_PRESET_CUSTOM);
+    }
+
+    private String themeBaseLabel() {
+        int mode = (int) Prefs.number(Prefs.THEME_BASE);
+        if (mode == ThemeEngine.BASE_DARK) return I18n.get(S.THEME_BASE_DARK);
+        if (mode == ThemeEngine.BASE_LIGHT) return I18n.get(S.THEME_BASE_LIGHT);
+        return I18n.get(S.THEME_BASE_AUTO);
+    }
+
+    private View themeBaseSheet(Runnable refreshed) {
+        List<Integer> choices = java.util.Arrays.asList(ThemeEngine.BASE_AUTO, ThemeEngine.BASE_DARK, ThemeEngine.BASE_LIGHT);
+        return choiceSheet(Prefs.THEME_BASE, choices, mode -> {
+            if (mode == ThemeEngine.BASE_DARK) return I18n.get(S.THEME_BASE_DARK);
+            if (mode == ThemeEngine.BASE_LIGHT) return I18n.get(S.THEME_BASE_LIGHT);
+            return I18n.get(S.THEME_BASE_AUTO);
+        }, S.THEME_CUSTOM_DESC, () -> {
+            Prefs.setNumber(Prefs.THEME_PRESET, ThemeEngine.PRESET_CUSTOM);
+            if (refreshed != null) refreshed.run();
+        });
+    }
+
+    /** Full Theme Studio: live multi-component TikTok preview, curated presets, 7 color slots, harmonies & code sharing. */
+    private View themeStudioPage() {
+        Page page = new Page(I18n.get(S.THEME_STUDIO), true);
+        List<Runnable> syncs = new ArrayList<>();
+        Runnable refresh = () -> { for (Runnable r : syncs) r.run(); };
+
+        // Live TikTok mini-screen preview card.
+        LinearLayout previewShell = new LinearLayout(this);
+        previewShell.setOrientation(LinearLayout.VERTICAL);
+        previewShell.setPadding(dp(12), dp(10), dp(12), dp(12));
+        LinearLayout.LayoutParams shellParams = new LinearLayout.LayoutParams(-1, -2);
+        shellParams.setMargins(dp(16), dp(4), dp(16), dp(12));
+        page.content.addView(previewShell, shellParams);
+
+        LinearLayout miniBar = new LinearLayout(this);
+        miniBar.setOrientation(LinearLayout.HORIZONTAL);
+        miniBar.setGravity(Gravity.CENTER_VERTICAL);
+        miniBar.setPadding(dp(12), dp(8), dp(12), dp(8));
+        TextView miniBarTitle = new TextView(this);
+        miniBarTitle.setText("For You");
+        miniBarTitle.setTextSize(13);
+        miniBarTitle.setTypeface(Fonts.semibold(this));
+        miniBar.addView(miniBarTitle, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView miniPresetTag = new TextView(this);
+        miniPresetTag.setTextSize(11);
+        miniPresetTag.setTypeface(Fonts.semibold(this));
+        miniPresetTag.setPadding(dp(8), dp(3), dp(8), dp(3));
+        miniBar.addView(miniPresetTag);
+        previewShell.addView(miniBar);
+
+        LinearLayout miniCard = new LinearLayout(this);
+        miniCard.setOrientation(LinearLayout.VERTICAL);
+        miniCard.setPadding(dp(14), dp(12), dp(14), dp(12));
+        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(-1, -2);
+        cardParams.topMargin = dp(8);
+        previewShell.addView(miniCard, cardParams);
+
+        LinearLayout miniTop = new LinearLayout(this);
+        miniTop.setGravity(Gravity.CENTER_VERTICAL);
+        View miniAvatar = new View(this);
+        LinearLayout.LayoutParams avParams = new LinearLayout.LayoutParams(dp(28), dp(28));
+        avParams.setMarginEnd(dp(10));
+        miniTop.addView(miniAvatar, avParams);
+
+        LinearLayout miniNames = new LinearLayout(this);
+        miniNames.setOrientation(LinearLayout.VERTICAL);
+        TextView miniName = new TextView(this);
+        miniName.setText("@tiktok");
+        miniName.setTextSize(14);
+        miniName.setTypeface(Fonts.semibold(this));
+        TextView miniSub = new TextView(this);
+        miniSub.setText("2h ago · 1080p");
+        miniSub.setTextSize(11);
+        miniNames.addView(miniName);
+        miniNames.addView(miniSub);
+        miniTop.addView(miniNames, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        TextView miniFollow = new TextView(this);
+        miniFollow.setText(I18n.get(S.THEME_PREVIEW_FOLLOW));
+        miniFollow.setTextColor(0xFFFFFFFF);
+        miniFollow.setTextSize(12);
+        miniFollow.setTypeface(Fonts.semibold(this));
+        miniFollow.setPadding(dp(12), dp(5), dp(12), dp(5));
+        miniTop.addView(miniFollow);
+        miniCard.addView(miniTop);
+
+        LinearLayout miniProgress = new LinearLayout(this);
+        miniProgress.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams progParams = new LinearLayout.LayoutParams(-1, dp(4));
+        progParams.topMargin = dp(12);
+        View progFill = new View(this);
+        View progRest = new View(this);
+        miniProgress.addView(progFill, new LinearLayout.LayoutParams(0, -1, 0.65f));
+        miniProgress.addView(progRest, new LinearLayout.LayoutParams(0, -1, 0.35f));
+        miniCard.addView(miniProgress, progParams);
+
+        syncs.add(() -> {
+            ThemeEngine.Profile p = ThemeEngine.fromPrefs();
+            GradientDrawable bgDrawable = rounded(0xFF000000 | p.bg, dp(16));
+            bgDrawable.setStroke(dp(1), 0x33000000 | p.textSecondary);
+            previewShell.setBackground(bgDrawable);
+            miniBar.setBackground(rounded(0xFF000000 | p.bar, dp(10)));
+            miniBarTitle.setTextColor(0xFF000000 | p.textPrimary);
+            miniPresetTag.setText(themePresetLabel());
+            miniPresetTag.setTextColor(ThemeEngine.isDarkColor(p.secondary) ? 0xFFFFFFFF : 0xFF121212);
+            miniPresetTag.setBackground(rounded(0xFF000000 | p.secondary, dp(8)));
+
+            miniCard.setBackground(rounded(0xFF000000 | p.surface, dp(12)));
+            miniAvatar.setBackground(swatch(p.accent, dp(28)));
+            miniName.setTextColor(0xFF000000 | p.textPrimary);
+            miniSub.setTextColor(0xFF000000 | p.textSecondary);
+            miniFollow.setBackground(rounded(0xFF000000 | p.accent, dp(12)));
+            progFill.setBackgroundColor(0xFF000000 | p.secondary);
+            progRest.setBackgroundColor(0x44000000 | p.textSecondary);
+        });
+
+        // Horizontal curated theme presets carousel.
+        page.section(I18n.get(S.THEME_PRESETS));
+        android.widget.HorizontalScrollView presetScroll = new android.widget.HorizontalScrollView(this);
+        presetScroll.setHorizontalScrollBarEnabled(false);
+        presetScroll.setPadding(dp(12), 0, dp(12), dp(8));
+        LinearLayout presetRow = new LinearLayout(this);
+        presetRow.setOrientation(LinearLayout.HORIZONTAL);
+        for (ThemeEngine.Preset preset : ThemeEngine.PRESETS) {
+            LinearLayout chip = new LinearLayout(this);
+            chip.setOrientation(LinearLayout.VERTICAL);
+            chip.setPadding(dp(12), dp(10), dp(12), dp(10));
+            LinearLayout dots = new LinearLayout(this);
+            dots.setOrientation(LinearLayout.HORIZONTAL);
+            int[] trio = {preset.bg, preset.accent, preset.secondary};
+            for (int d = 0; d < trio.length; d++) {
+                View dot = new View(this);
+                dot.setBackground(swatch(trio[d], dp(14)));
+                LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(14), dp(14));
+                if (d > 0) dlp.setMarginStart(dp(4));
+                dots.addView(dot, dlp);
+            }
+            chip.addView(dots);
+            TextView title = new TextView(this);
+            title.setText(I18n.get(preset.label));
+            title.setTextColor(palette.textPrimary);
+            title.setTextSize(12);
+            title.setTypeface(Fonts.semibold(this));
+            title.setPadding(0, dp(6), 0, 0);
+            chip.addView(title);
+
+            syncs.add(() -> {
+                boolean selected = Prefs.number(Prefs.THEME_PRESET) == preset.id;
+                GradientDrawable bg = rounded(palette.card, dp(12));
+                bg.setStroke(dp(selected ? 2 : 1), selected ? palette.accent : (palette.hairline != 0 ? palette.hairline : 0x22888888));
+                chip.setBackground(bg);
+            });
+            chip.setOnClickListener(Safe.click("settings", v -> {
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                ThemeEngine.applyPreset(preset);
+                refresh.run();
+            }));
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
+            clp.setMargins(dp(4), 0, dp(4), 0);
+            presetRow.addView(chip, clp);
+        }
+        presetScroll.addView(presetRow);
+        page.content.addView(presetScroll, new LinearLayout.LayoutParams(-1, -2));
+
+        // Base mode card.
+        LinearLayout baseCard = page.card();
+        TextView baseVal = navigation(baseCard, I18n.get(S.THEME_BASE), themeBaseLabel(),
+                view -> openSheet(themeBaseSheet(refresh)));
+        syncs.add(() -> baseVal.setText(themeBaseLabel()));
+
+        // All 7 color roles card.
+        page.section(I18n.get(S.THEME_ROLES));
+        LinearLayout rolesCard = page.card();
+        Object[][] slots = {
+                {S.THEME_ROLE_ACCENT, Prefs.ACCENT_COLOR, false, Prefs.THEME_BG_COLOR},
+                {S.THEME_ROLE_SECONDARY, Prefs.THEME_SECONDARY_COLOR, true, Prefs.THEME_BG_COLOR},
+                {S.THEME_ROLE_BG, Prefs.THEME_BG_COLOR, true, Prefs.THEME_TEXT_COLOR},
+                {S.THEME_ROLE_SURFACE, Prefs.THEME_SURFACE_COLOR, true, Prefs.THEME_TEXT_COLOR},
+                {S.THEME_ROLE_BAR, Prefs.THEME_BAR_COLOR, true, Prefs.THEME_TEXT_COLOR},
+                {S.THEME_ROLE_TEXT, Prefs.THEME_TEXT_COLOR, true, Prefs.THEME_BG_COLOR},
+                {S.THEME_ROLE_TEXT2, Prefs.THEME_TEXT2_COLOR, true, Prefs.THEME_SURFACE_COLOR}
+        };
+        for (Object[] slot : slots) {
+            S roleTitle = (S) slot[0];
+            String key = (String) slot[1];
+            boolean fullRange = (Boolean) slot[2];
+            String contrastKey = (String) slot[3];
+            TextView value = navigation(rolesCard, I18n.get(roleTitle), "",
+                    view -> push(colorPage(key, roleTitle, fullRange, contrastKey), true));
+            value.setCompoundDrawablePadding(dp(8));
+            syncs.add(() -> {
+                int rgb = (int) Prefs.number(key) & 0xFFFFFF;
+                value.setText(String.format(Locale.ROOT, "#%06X", rgb));
+                value.setCompoundDrawablesRelative(swatch(rgb, dp(22)), null, null, null);
+            });
+        }
+
+        // Pro Theme tools card.
+        page.content.addView(new View(this), new LinearLayout.LayoutParams(-1, dp(12)));
+        LinearLayout toolsCard = page.card();
+        navigation(toolsCard, I18n.get(S.THEME_GENERATE), null, view -> {
+            boolean lightBase = Prefs.number(Prefs.THEME_BASE) == ThemeEngine.BASE_LIGHT;
+            ThemeEngine.applyProfile(ThemeEngine.deriveFromAccent((int) Prefs.number(Prefs.ACCENT_COLOR), lightBase));
+            refresh.run();
+        });
+        navigation(toolsCard, I18n.get(S.THEME_COPY_CODE), null, view -> {
+            String code = ThemeEngine.exportShareCode(ThemeEngine.fromPrefs());
+            android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
+            if (cm != null) {
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("TiktokPatchXposed Theme", code));
+                android.widget.Toast.makeText(this, I18n.get(S.THEME_CODE_COPIED), android.widget.Toast.LENGTH_SHORT).show();
+            }
+        });
+        navigation(toolsCard, I18n.get(S.THEME_IMPORT_CODE), null, view -> push(importThemeCodePage(refresh), true));
+        navigation(toolsCard, I18n.get(S.THEME_RESET), null, view -> {
+            ThemeEngine.applyPreset(ThemeEngine.presetById(ThemeEngine.PRESET_AMOLED));
+            refresh.run();
+        });
+
+        Runnable listener = () -> runOnUiThread(refresh);
+        page.root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) {
+                Prefs.listen(listener);
+                refresh.run();
+            }
+            @Override public void onViewDetachedFromWindow(View v) {
+                Prefs.unlisten(listener);
+            }
+        });
+        refresh.run();
+        return page.root;
+    }
+
+    private View importThemeCodePage(Runnable onApplied) {
+        Page page = new Page(I18n.get(S.THEME_IMPORT_CODE), true);
+        LinearLayout card = page.card();
+        EditText field = new EditText(this);
+        field.setBackground(null);
+        field.setHint(I18n.get(S.THEME_CODE_HINT));
+        field.setHintTextColor(palette.textSecondary);
+        field.setTextColor(palette.textPrimary);
+        field.setTextSize(14);
+        field.setGravity(Gravity.TOP | Gravity.START);
+        field.setMinLines(3);
+        field.setPadding(dp(16), dp(12), dp(16), dp(12));
+        card.addView(field, new LinearLayout.LayoutParams(-1, -2));
+        android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
+        if (cm != null && cm.getPrimaryClip() != null && cm.getPrimaryClip().getItemCount() > 0) {
+            CharSequence pasted = cm.getPrimaryClip().getItemAt(0).getText();
+            if (pasted != null && pasted.toString().trim().startsWith("TPX1:")) field.setText(pasted.toString().trim());
+        }
+        page.content.addView(new View(this), new LinearLayout.LayoutParams(-1, dp(12)));
+        LinearLayout applyCard = page.card();
+        navigation(applyCard, I18n.get(S.BACKUP_APPLY), null, view -> {
+            ThemeEngine.Profile imported = ThemeEngine.parseShareCode(field.getText().toString());
+            if (imported == null) {
+                android.widget.Toast.makeText(this, I18n.get(S.THEME_CODE_INVALID), android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
+            ThemeEngine.applyProfile(imported);
+            if (onApplied != null) onApplied.run();
+            android.widget.Toast.makeText(this, I18n.get(S.THEME_CODE_APPLIED), android.widget.Toast.LENGTH_SHORT).show();
+            hideKeyboard(view);
+            pop();
+        });
         return page.root;
     }
 

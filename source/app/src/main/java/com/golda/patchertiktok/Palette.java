@@ -112,16 +112,53 @@ final class Palette {
         trackOn = this.accent;
     }
 
+    private Palette(ThemeEngine.Profile p, boolean mono) {
+        boolean isDark = p.darkTheme();
+        this.dark = isDark;
+        this.mono = mono;
+        background = 0xFF000000 | p.bg;
+        statusBar = 0xFF000000 | p.bar;
+        card = 0xFF000000 | p.surface;
+        pressed = 0xFF000000 | ThemeEngine.shiftLightness(p.surface, isDark ? 0.08f : -0.06f);
+        textPrimary = 0xFF000000 | p.textPrimary;
+        textSecondary = 0xFF000000 | p.textSecondary;
+        textTertiary = 0xFF000000 | ThemeEngine.shiftLightness(p.textSecondary, isDark ? -0.10f : 0.10f);
+        chevron = textTertiary;
+        field = 0xFF000000 | ThemeEngine.shiftLightness(p.surface, isDark ? 0.04f : -0.04f);
+        accent = 0xFF000000 | p.accent;
+        trackOn = mono ? this.accent : (0xFF000000 | p.secondary);
+        trackOff = 0xFF000000 | ThemeEngine.shiftLightness(p.surface, isDark ? 0.14f : -0.12f);
+        thumb = 0xFFFFFFFF;
+        deep = field;
+        frost = textSecondary;
+        warm = textPrimary;
+        onWarm = background;
+        hairline = isDark ? 0x14FFFFFF : 0x14000000;
+    }
+
     private static final Palette DARK = new Palette(true);
     private static final Palette LIGHT = new Palette(false);
 
-    static Palette of(boolean dark) { return dark ? DARK : LIGHT; }
+    static Palette of(boolean dark) {
+        if (Prefs.on(Prefs.THEME_ENABLED)) return new Palette(ThemeEngine.fromPrefs(), false);
+        if (Prefs.on(Prefs.ACCENT)) {
+            int ac = (int) Prefs.number(Prefs.ACCENT_COLOR) & 0xFFFFFF;
+            ThemeEngine.Profile p = dark
+                    ? new ThemeEngine.Profile(false, true, Prefs.on(Prefs.AMOLED), ThemeEngine.BASE_DARK,
+                            ac, 0x20D5EC, 0x000000, 0x1C1C1E, 0x121212, 0xF6F6F6, 0x999999)
+                    : new ThemeEngine.Profile(false, true, false, ThemeEngine.BASE_LIGHT,
+                            ac, 0x20D5EC, 0xF5F5F5, 0xFFFFFF, 0xFFFFFF, 0x161823, 0x757575);
+            return new Palette(p, false);
+        }
+        return dark ? DARK : LIGHT;
+    }
 
     /**
-     * The settings screen palette. {@code accent} is the user's own color, or 0 for none; a grey
-     * or near-black choice counts as none, since "on" would then look like "off".
+     * The settings screen palette. Uses the active custom theme when enabled; otherwise keeps the
+     * monochrome look with an optional accent override.
      */
     static Palette settings(boolean dark, boolean amoled, int accent) {
+        if (Prefs.on(Prefs.THEME_ENABLED)) return new Palette(ThemeEngine.fromPrefs(), true);
         if (accent != 0) {
             float[] hsv = new float[3];
             android.graphics.Color.colorToHSV(accent, hsv);

@@ -100,7 +100,13 @@ final class I18n {
         GROUP_TOP_TABS, HIDE_TOP_SHOP, HIDE_TOP_EXPLORE, HIDE_TOP_STEM, HIDE_TOP_FRIENDS, HIDE_TOP_FOLLOWING, HIDE_TOP_NEARBY,
         STARTUP_TAB, STARTUP_TAB_DESC, STARTUP_TAB_FOOTER,
         STARTUP_DEFAULT, STARTUP_FOLLOWING, STARTUP_FRIENDS, STARTUP_EXPLORE, STARTUP_STEM, STARTUP_NEARBY,
-        LIVE_PIP, LIVE_PIP_DESC
+        LIVE_PIP, LIVE_PIP_DESC,
+        THEME_CUSTOM, THEME_CUSTOM_DESC, THEME_STUDIO, THEME_PRESETS,
+        THEME_PRESET_CUSTOM, THEME_PRESET_AMOLED, THEME_PRESET_CATPPUCCIN, THEME_PRESET_TOKYO, THEME_PRESET_NORD, THEME_PRESET_ROSE, THEME_PRESET_EMERALD, THEME_PRESET_CYBER, THEME_PRESET_CREAM,
+        THEME_BASE, THEME_BASE_AUTO, THEME_BASE_DARK, THEME_BASE_LIGHT,
+        THEME_ROLES, THEME_ROLE_ACCENT, THEME_ROLE_SECONDARY, THEME_ROLE_BG, THEME_ROLE_SURFACE, THEME_ROLE_BAR, THEME_ROLE_TEXT, THEME_ROLE_TEXT2,
+        THEME_GENERATE, THEME_COPY_CODE, THEME_IMPORT_CODE, THEME_CODE_COPIED, THEME_CODE_HINT, THEME_CODE_INVALID, THEME_CODE_APPLIED, THEME_RESET,
+        THEME_RGB_SLIDERS, THEME_HARMONIES, THEME_CONTRAST, THEME_PREVIEW_FOLLOW
     }
 
     private static final Map<String, String[]> TABLES = new HashMap<>();
@@ -196,7 +202,13 @@ final class I18n {
                 "Top tabs", "Hide Shop (top)", "Hide Explore", "Hide STEM", "Hide Friends (top)", "Hide Following", "Hide Nearby",
                 "Startup tab", "Top tab opened when TikTok starts", "Opens the chosen top tab instead of For You if it is available on your account. Leave on Default if you prefer For You.",
                 "Default (For You)", "Following", "Friends", "Explore", "STEM", "Nearby",
-                "Keep LIVE PiP open", "Prevents the LIVE floating window from closing automatically and allows resuming the room when returning to TikTok"
+                "Keep LIVE PiP open", "Prevents the LIVE floating window from closing automatically and allows resuming the room when returning to TikTok",
+                "Full custom theme", "Recolor backgrounds, sheets, navigation bars, secondary highlights and text across TikTok", "Theme studio", "Presets",
+                "Custom", "AMOLED Midnight", "Catppuccin Mocha", "Tokyo Night", "Nord Frost", "Rose Pine", "Emerald Forest", "Cyber Neon", "Warm Cream",
+                "Theme base", "Auto (from background)", "Force dark", "Force light",
+                "Color palette", "Primary accent", "Secondary accent", "Background", "Cards & sheets", "Top & bottom bars", "Primary text", "Secondary text",
+                "Generate palette from accent", "Copy theme code", "Import theme code", "Theme code copied", "Paste TPX1:… theme code", "Invalid theme code", "Theme applied", "Reset to AMOLED",
+                "RGB sliders", "Color harmonies", "Contrast %s", "Follow"
         });
         TABLES.put("ru", new String[]{
                 "TiktokPatchXposed", "Лента",
@@ -288,7 +300,13 @@ final class I18n {
                 "Верхние вкладки", "Скрыть «Магазин» (верх)", "Скрыть «Обзор»", "Скрыть «STEM»", "Скрыть «Друзья» (верх)", "Скрыть «Подписки»", "Скрыть «Рядом»",
                 "Стартовая вкладка", "Какая верхняя вкладка открывается при запуске", "Открывает выбранную вкладку вместо «Рекомендаций», если она доступна в вашем аккаунте.",
                 "По умолчанию (Рекомендации)", "Подписки", "Друзья", "Обзор", "STEM", "Рядом",
-                "Не закрывать PiP эфира", "Не даёт плавающему окну эфира закрываться автоматически и позволяет вернуться в трансляцию при возврате в TikTok"
+                "Не закрывать PiP эфира", "Не даёт плавающему окну эфира закрываться автоматически и позволяет вернуться в трансляцию при возврате в TikTok",
+                "Полная своя тема", "Перекрашивает фоны, карточки, панели навигации, второй акцент и текст по всему TikTok", "Студия тем", "Готовые темы",
+                "Своя", "AMOLED Полночь", "Catppuccin Mocha", "Tokyo Night", "Nord Frost", "Rose Pine", "Изумрудный лес", "Кибер-неон", "Тёплый крем",
+                "Базовая тема", "Авто (по фону)", "Всегда тёмная", "Всегда светлая",
+                "Палитра цветов", "Основной акцент", "Дополнительный акцент", "Фон страниц", "Карточки и окна", "Верхняя и нижняя панели", "Основной текст", "Вторичный текст",
+                "Подобрать палитру к акценту", "Копировать код темы", "Импортировать код темы", "Код темы скопирован", "Вставьте код TPX1:…", "Неверный код темы", "Тема применена", "Сбросить на AMOLED",
+                "Слайдеры RGB", "Цветовые гармонии", "Контраст %s", "Подписаться"
         });
         TABLES.put("uk", new String[]{
                 "TiktokPatchXposed", "Стрічка",
@@ -380,7 +398,13 @@ final class I18n {
                 "Верхні вкладки", "Приховати «Магазин» (верх)", "Приховати «Огляд»", "Приховати «STEM»", "Приховати «Друзі» (верх)", "Приховати «Підписки»", "Приховати «Поруч»",
                 "Стартова вкладка", "Яка верхня вкладка відкривається під час запуску", "Відкриває вибрану вкладку замість «Для вас», якщо вона доступна у вашому акаунті.",
                 "Типово (Для вас)", "Підписки", "Друзі", "Огляд", "STEM", "Поруч",
-                "Не закривати PiP ефіру", "Не дає плаваючому вікну ефіру закриватися автоматично й дозволяє повернутися до трансляції після повернення в TikTok"
+                "Не закривати PiP ефіру", "Не дає плаваючому вікну ефіру закриватися автоматично й дозволяє повернутися до трансляції після повернення в TikTok",
+                "Повна власна тема", "Перефарбовує фони, картки, панелі навігації, другий акцент і текст у всьому TikTok", "Студія тем", "Готові теми",
+                "Власна", "AMOLED Північ", "Catppuccin Mocha", "Tokyo Night", "Nord Frost", "Rose Pine", "Смарагдовий ліс", "Кібернеон", "Теплий крем",
+                "Базова тема", "Авто (за фоном)", "Завжди темна", "Завжди світла",
+                "Палітра кольорів", "Основний акцент", "Додатковий акцент", "Фон сторінок", "Картки й вікна", "Верхня і нижня панелі", "Основний текст", "Другорядний текст",
+                "Підібрати палітру за акцентом", "Скопіювати код теми", "Імпортувати код теми", "Код теми скопійовано", "Вставте код TPX1:…", "Невірний код теми", "Тему застосовано", "Скинути на AMOLED",
+                "Повзунки RGB", "Колірні гармонії", "Контраст %s", "Підписатися"
         });
         TABLES.put("de", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -472,7 +496,13 @@ final class I18n {
                 "Obere Tabs", "„Shop“ (oben) ausblenden", "„Entdecken“ ausblenden", "„STEM“ ausblenden", "„Freunde“ (oben) ausblenden", "„Folge ich“ ausblenden", "„In der Nähe“ ausblenden",
                 "Start-Tab", "Oberer Tab, der beim Start geöffnet wird", "Öffnet beim Start den gewählten Tab statt „Für dich“, sofern verfügbar.",
                 "Standard (Für dich)", "Folge ich", "Freunde", "Entdecken", "STEM", "In der Nähe",
-                "LIVE-PiP offen halten", "Verhindert das automatische Schließen des LIVE-Bild-in-Bild-Fensters und ermöglicht die Rückkehr in den Stream"
+                "LIVE-PiP offen halten", "Verhindert das automatische Schließen des LIVE-Bild-in-Bild-Fensters und ermöglicht die Rückkehr in den Stream",
+                "Vollständiges Design", "Färbt Hintergründe, Karten, Leisten, Zweitakzent und Text in ganz TikTok um", "Theme-Studio", "Vorlagen",
+                "Benutzerdefiniert", "AMOLED Mitternacht", "Catppuccin Mocha", "Tokyo Night", "Nord Frost", "Rose Pine", "Smaragdwald", "Cyber-Neon", "Warme Creme",
+                "Basismodus", "Auto (nach Hintergrund)", "Immer dunkel", "Immer hell",
+                "Farbpalette", "Hauptakzent", "Zweitakzent", "Hintergrund", "Karten & Sheets", "Obere & untere Leisten", "Haupttext", "Sekundärtext",
+                "Palette aus Akzent erzeugen", "Theme-Code kopieren", "Theme-Code importieren", "Theme-Code kopiert", "TPX1:…-Code einfügen", "Ungültiger Theme-Code", "Design angewendet", "Auf AMOLED zurücksetzen",
+                "RGB-Regler", "Farbharmonien", "Kontrast %s", "Folgen"
         });
         TABLES.put("es", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -564,7 +594,13 @@ final class I18n {
                 "Pestañas superiores", "Ocultar Tienda (arriba)", "Ocultar Explorar", "Ocultar STEM", "Ocultar Amigos (arriba)", "Ocultar Siguiendo", "Ocultar Cerca",
                 "Pestaña inicial", "Pestaña superior que se abre al iniciar", "Abre la pestaña elegida en lugar de Para ti si está disponible en tu cuenta.",
                 "Predeterminada (Para ti)", "Siguiendo", "Amigos", "Explorar", "STEM", "Cerca",
-                "Mantener PiP en LIVE", "Evita que la ventana flotante del LIVE se cierre automáticamente y permite reanudar la sala al volver a TikTok"
+                "Mantener PiP en LIVE", "Evita que la ventana flotante del LIVE se cierre automáticamente y permite reanudar la sala al volver a TikTok",
+                "Tema personalizado completo", "Cambia fondos, tarjetas, barras, acento secundario y texto en todo TikTok", "Estudio de temas", "Ajustes predefinidos",
+                "Personalizado", "AMOLED Medianoche", "Catppuccin Mocha", "Tokyo Night", "Nord Frost", "Rose Pine", "Bosque Esmeralda", "Ciber Neón", "Crema cálida",
+                "Base del tema", "Auto (según fondo)", "Forzar oscuro", "Forzar claro",
+                "Paleta de colores", "Acento principal", "Acento secundario", "Fondo", "Tarjetas y paneles", "Barras superior e inferior", "Texto principal", "Texto secundario",
+                "Generar paleta desde acento", "Copiar código de tema", "Importar código de tema", "Código de tema copiado", "Pega código TPX1:…", "Código inválido", "Tema aplicado", "Restablecer a AMOLED",
+                "Deslizadores RGB", "Armonías de color", "Contraste %s", "Seguir"
         });
         TABLES.put("pt", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -656,7 +692,13 @@ final class I18n {
                 "Abas superiores", "Ocultar Loja (topo)", "Ocultar Explorar", "Ocultar STEM", "Ocultar Amigos (topo)", "Ocultar Seguindo", "Ocultar Perto",
                 "Aba inicial", "Aba superior aberta ao iniciar o TikTok", "Abre a aba escolhida em vez de Para você, se disponível na sua conta.",
                 "Padrão (Para você)", "Seguindo", "Amigos", "Explorar", "STEM", "Perto",
-                "Manter PiP da LIVE aberto", "Impede que a janela flutuante da LIVE feche sozinha e permite retomar a sala ao voltar para o TikTok"
+                "Manter PiP da LIVE aberto", "Impede que a janela flutuante da LIVE feche sozinha e permite retomar a sala ao voltar para o TikTok",
+                "Tema personalizado completo", "Recolore fundos, cartões, barras, destaque secundário e texto em todo o TikTok", "Estúdio de temas", "Predefinições",
+                "Personalizado", "AMOLED Meia-noite", "Catppuccin Mocha", "Tokyo Night", "Nord Frost", "Rose Pine", "Floresta Esmeralda", "Cyber Neon", "Creme Quente",
+                "Base do tema", "Auto (pelo fundo)", "Forçar escuro", "Forçar claro",
+                "Paleta de cores", "Destaque principal", "Destaque secundário", "Fundo", "Cartões e painéis", "Barras superior e inferior", "Texto principal", "Texto secundário",
+                "Gerar paleta do destaque", "Copiar código do tema", "Importar código do tema", "Código copiado", "Cole o código TPX1:…", "Código inválido", "Tema aplicado", "Redefinir para AMOLED",
+                "Controles RGB", "Harmonias de cor", "Contraste %s", "Seguir"
         });
         TABLES.put("fr", new String[]{
                 "TiktokPatchXposed", "Fil",
@@ -748,7 +790,13 @@ final class I18n {
                 "Onglets du haut", "Masquer Boutique (haut)", "Masquer Explorer", "Masquer STEM", "Masquer Amis (haut)", "Masquer Suivis", "Masquer À proximité",
                 "Onglet de démarrage", "Onglet ouvert au lancement de TikTok", "Ouvre l’onglet choisi au lieu de Pour toi s’il est disponible sur votre compte.",
                 "Par défaut (Pour toi)", "Suivis", "Amis", "Explorer", "STEM", "À proximité",
-                "Garder le PiP LIVE ouvert", "Empêche la fenêtre flottante du LIVE de se fermer automatiquement et permet de reprendre le direct en revenant dans TikTok"
+                "Garder le PiP LIVE ouvert", "Empêche la fenêtre flottante du LIVE de se fermer automatiquement et permet de reprendre le direct en revenant dans TikTok",
+                "Thème personnalisé complet", "Recolore fonds, cartes, barres, accent secondaire et texte dans tout TikTok", "Studio de thèmes", "Préréglages",
+                "Personnalisé", "AMOLED Minuit", "Catppuccin Mocha", "Tokyo Night", "Nord Frost", "Rose Pine", "Forêt Émeraude", "Cyber Néon", "Crème chaude",
+                "Base du thème", "Auto (selon le fond)", "Forcer sombre", "Forcer clair",
+                "Palette de couleurs", "Accent principal", "Accent secondaire", "Arrière-plan", "Cartes et panneaux", "Barres haut et bas", "Texte principal", "Texte secondaire",
+                "Générer depuis l’accent", "Copier le code du thème", "Importer un code", "Code du thème copié", "Collez le code TPX1:…", "Code invalide", "Thème appliqué", "Réinitialiser AMOLED",
+                "Curseurs RGB", "Harmonies de couleurs", "Contraste %s", "Suivre"
         });
         TABLES.put("it", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -840,7 +888,13 @@ final class I18n {
                 "Schede in alto", "Nascondi Shop (alto)", "Nascondi Esplora", "Nascondi STEM", "Nascondi Amici (alto)", "Nascondi Seguiti", "Nascondi Nelle vicinanze",
                 "Scheda iniziale", "Scheda superiore aperta all’avvio", "Apre la scheda scelta invece di Per te, se disponibile sul tuo account.",
                 "Predefinita (Per te)", "Seguiti", "Amici", "Esplora", "STEM", "Nelle vicinanze",
-                "Mantieni PiP LIVE aperto", "Impedisce la chiusura automatica della finestra mobile LIVE e consente di riprendere la stanza tornando su TikTok"
+                "Mantieni PiP LIVE aperto", "Impedisce la chiusura automatica della finestra mobile LIVE e consente di riprendere la stanza tornando su TikTok",
+                "Tema personalizzato completo", "Ricolora sfondi, schede, barre, accento secondario e testo in tutto TikTok", "Studio temi", "Predefiniti",
+                "Personalizzato", "AMOLED Mezzanotte", "Catppuccin Mocha", "Tokyo Night", "Nord Frost", "Rose Pine", "Foresta Smeraldo", "Cyber Neon", "Crema calda",
+                "Base tema", "Auto (dallo sfondo)", "Forza scuro", "Forza chiaro",
+                "Tavolozza colori", "Accento principale", "Accento secondario", "Sfondo", "Schede e pannelli", "Barre superiore e inferiore", "Testo principale", "Testo secondario",
+                "Genera da accento", "Copia codice tema", "Importa codice tema", "Codice copiato", "Incolla codice TPX1:…", "Codice non valido", "Tema applicato", "Ripristina AMOLED",
+                "Cursori RGB", "Armonie cromatiche", "Contrasto %s", "Segui"
         });
         TABLES.put("pl", new String[]{
                 "TiktokPatchXposed", "Kanał",
@@ -932,7 +986,13 @@ final class I18n {
                 "Górne karty", "Ukryj Sklep (góra)", "Ukryj Odkrywaj", "Ukryj STEM", "Ukryj Znajomi (góra)", "Ukryj Obserwowani", "Ukryj W pobliżu",
                 "Karta startowa", "Górna karta otwierana przy uruchomieniu", "Otwiera wybraną kartę zamiast Dla Ciebie, jeśli jest dostępna na koncie.",
                 "Domyślna (Dla Ciebie)", "Obserwowani", "Znajomi", "Odkrywaj", "STEM", "W pobliżu",
-                "Nie zamykaj PiP LIVE", "Zapobiega automatycznemu zamykaniu pływającego okna LIVE i pozwala wznowić transmisję po powrocie do TikToka"
+                "Nie zamykaj PiP LIVE", "Zapobiega automatycznemu zamykaniu pływającego okna LIVE i pozwala wznowić transmisję po powrocie do TikToka",
+                "Pełny własny motyw", "Zmienia tła, karty, paski nawigacji, drugi akcent i tekst w całym TikToku", "Studio motywów", "Gotowe motywy",
+                "Własny", "AMOLED Północ", "Catppuccin Mocha", "Tokyo Night", "Nord Frost", "Rose Pine", "Szmaragdowy Las", "Cyber Neon", "Ciepły Krem",
+                "Baza motywu", "Auto (z tła)", "Wymuś ciemny", "Wymuś jasny",
+                "Paleta kolorów", "Akcent główny", "Akcent dodatkowy", "Tło", "Karty i panele", "Paski górny i dolny", "Tekst główny", "Tekst pomocniczy",
+                "Generuj z akcentu", "Kopiuj kod motywu", "Importuj kod motywu", "Skopiowano kod", "Wklej kod TPX1:…", "Nieprawidłowy kod", "Zastosowano motyw", "Przywróć AMOLED",
+                "Suwaki RGB", "Harmonie barw", "Kontrast %s", "Obserwuj"
         });
         TABLES.put("tr", new String[]{
                 "TiktokPatchXposed", "Akış",
@@ -1024,7 +1084,13 @@ final class I18n {
                 "Üst sekmeler", "Mağaza’yı gizle (üst)", "Keşfet’i gizle", "STEM’i gizle", "Arkadaşlar’ı gizle (üst)", "Takip Edilenler’i gizle", "Yakındakiler’i gizle",
                 "Başlangıç sekmesi", "TikTok açıldığında açılacak üst sekme", "Hesabınızda mevcutsa Sizin İçin yerine seçilen sekmeyi açar.",
                 "Varsayılan (Sizin İçin)", "Takip Edilenler", "Arkadaşlar", "Keşfet", "STEM", "Yakındakiler",
-                "LIVE PiP penceresini açık tut", "Canlı yayın kayan penceresinin otomatik kapanmasını önler ve TikTok’a dönünce odaya devam etmeyi sağlar"
+                "LIVE PiP penceresini açık tut", "Canlı yayın kayan penceresinin otomatik kapanmasını önler ve TikTok’a dönünce odaya devam etmeyi sağlar",
+                "Tam özel tema", "Tüm TikTok’ta arka planları, kartları, çubukları, ikinci vurguyu ve metni renklendirir", "Tema Stüdyosu", "Hazır temalar",
+                "Özel", "AMOLED Gece", "Catppuccin Mocha", "Tokyo Night", "Nord Frost", "Rose Pine", "Zümrüt Orman", "Siber Neon", "Sıcak Krem",
+                "Tema tabanı", "Otomatik (arka plan)", "Karanlığı zorla", "Aydınlığı zorla",
+                "Renk paleti", "Ana vurgu", "İkinci vurgu", "Arka plan", "Kartlar ve paneller", "Üst ve alt çubuklar", "Ana metin", "İkinci metin",
+                "Vurgudan palet üret", "Tema kodunu kopyala", "Tema kodu içe aktar", "Tema kodu kopyalandı", "TPX1:… kodunu yapıştırın", "Geçersiz tema kodu", "Tema uygulandı", "AMOLED’e sıfırla",
+                "RGB kaydırıcıları", "Renk uyumları", "Kontrast %s", "Takip et"
         });
         TABLES.put("id", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -1116,7 +1182,13 @@ final class I18n {
                 "Tab atas", "Sembunyikan Shop (atas)", "Sembunyikan Jelajahi", "Sembunyikan STEM", "Sembunyikan Teman (atas)", "Sembunyikan Mengikuti", "Sembunyikan Sekitar",
                 "Tab awal", "Tab atas yang dibuka saat TikTok dimulai", "Membuka tab pilihan alih-alih Untuk Anda jika tersedia di akun Anda.",
                 "Default (Untuk Anda)", "Mengikuti", "Teman", "Jelajahi", "STEM", "Sekitar",
-                "Pertahankan PiP LIVE tetap terbuka", "Mencegah jendela mengambang LIVE tertutup otomatis dan memungkinkan melanjutkan siaran saat kembali ke TikTok"
+                "Pertahankan PiP LIVE tetap terbuka", "Mencegah jendela mengambang LIVE tertutup otomatis dan memungkinkan melanjutkan siaran saat kembali ke TikTok",
+                "Tema kustom penuh", "Warnai ulang latar belakang, kartu, bilah navigasi, aksen kedua, dan teks di seluruh TikTok", "Studio Tema", "Preset",
+                "Kustom", "AMOLED Tengah Malam", "Catppuccin Mocha", "Tokyo Night", "Nord Frost", "Rose Pine", "Hutan Zamrud", "Cyber Neon", "Krem Hangat",
+                "Dasar tema", "Otomatis (dari latar)", "Paksa gelap", "Paksa terang",
+                "Palet warna", "Aksen utama", "Aksen kedua", "Latar belakang", "Kartu & panel", "Bilah atas & bawah", "Teks utama", "Teks sekunder",
+                "Buat palet dari aksen", "Salin kode tema", "Impor kode tema", "Kode tema disalin", "Tempel kode TPX1:…", "Kode tema tidak valid", "Tema diterapkan", "Reset ke AMOLED",
+                "Slider RGB", "Harmoni warna", "Kontras %s", "Ikuti"
         });
         TABLES.put("ar", new String[]{
                 "TiktokPatchXposed", "الموجز", "حظر الإعلانات", "الإعلانات في الموجز وعند بدء التشغيل وقوائم الفيديو الأخرى", "إخفاء البث المباشر",
@@ -1237,7 +1309,13 @@ final class I18n {
                 "التبويبات العلوية", "إخفاء «المتجر» (علوي)", "إخفاء «استكشاف»", "إخفاء «STEM»", "إخفاء «الأصدقاء» (علوي)", "إخفاء «أتابعهم»", "إخفاء «بالقرب منك»",
                 "تبويب البداية", "التبويب العلوي الذي يُفتح عند تشغيل TikTok", "يفتح التبويب المختار بدلًا من «لك» إذا كان متاحًا في حسابك. اتركه افتراضيًا إذا كنت تفضل «لك».",
                 "الافتراضي (لك)", "أتابعهم", "الأصدقاء", "استكشاف", "STEM", "بالقرب منك",
-                "إبقاء نافذة البث العائمة (PiP)", "يمنع إغلاق النافذة العائمة للبث المباشر تلقائيًا ويتيح استئناف غرفة البث عند العودة إلى TikTok"
+                "إبقاء نافذة البث العائمة (PiP)", "يمنع إغلاق النافذة العائمة للبث المباشر تلقائيًا ويتيح استئناف غرفة البث عند العودة إلى TikTok",
+                "سمة مخصصة كاملة", "إعادة تلوين الخلفيات والبطاقات والأشرطة واللون الثانوي والنصوص في كامل TikTok", "استوديو السمات", "السمات الجاهزة",
+                "مخصص", "AMOLED منتصف الليل", "Catppuccin Mocha", "Tokyo Night", "Nord Frost", "Rose Pine", "غابة الزمرد", "سايبر نيون", "كريم دافئ",
+                "الوضع الأساسي", "تلقائي (حسب الخلفية)", "فرض الداكن", "فرض الفاتح",
+                "لوحة الألوان", "اللون الرئيسي", "اللون الثانوي", "الخلفية", "البطاقات والنوافذ", "الأشرطة العلوية والسفلية", "النص الرئيسي", "النص الثانوي",
+                "توليد لوحة من اللون الرئيسي", "نسخ رمز السمة", "استيراد رمز سمة", "تم نسخ رمز السمة", "ألصق رمز TPX1:…", "رمز السمة غير صالح", "تم تطبيق السمة", "إعادة التعيين إلى AMOLED",
+                "منزلقات RGB", "تناسقات الألوان", "التباين %s", "متابعة"
         });
         TABLES.put("zh", new String[]{
                 "TiktokPatchXposed", "推荐", "屏蔽广告", "推荐流、启动时和其他视频列表中的广告", "隐藏直播", "推荐流中的直播和 LIVE 按钮", "隐藏“你可能认识的人”", "根据你的通讯录推荐的视频",
@@ -1332,7 +1410,13 @@ final class I18n {
                 "顶部标签页", "隐藏“商城”（顶部）", "隐藏“探索”", "隐藏“STEM”", "隐藏“朋友”（顶部）", "隐藏“关注”", "隐藏“附近”",
                 "启动默认标签页", "打开 TikTok 时默认进入的顶部标签页", "若账号支持，将自动打开所选标签页而非“推荐”。",
                 "默认（推荐）", "关注", "朋友", "探索", "STEM", "附近",
-                "保持直播画中画 (PiP)", "防止直播小窗自动关闭，并在返回 TikTok 时恢复进入直播间"
+                "保持直播画中画 (PiP)", "防止直播小窗自动关闭，并在返回 TikTok 时恢复进入直播间",
+                "完整自定义主题", "全局重新着色 TikTok 的背景、卡片、导航栏、次级强调色和文字", "主题工作室", "预设主题",
+                "自定义", "AMOLED 午夜黑", "Catppuccin Mocha", "Tokyo Night", "Nord Frost", "Rose Pine", "翡翠森林", "赛博霓虹", "暖奶油",
+                "基础模式", "自动（随背景）", "强制深色", "强制浅色",
+                "调色板", "主强调色", "次级强调色", "背景色", "卡片与弹窗", "顶部和底部栏", "主文字", "次要文字",
+                "从强调色生成配色", "复制主题代码", "导入主题代码", "已复制主题代码", "粘贴 TPX1:… 主题代码", "主题代码无效", "已应用主题", "重置为 AMOLED",
+                "RGB 滑块", "色彩搭配", "对比度 %s", "关注"
         });
     }
 

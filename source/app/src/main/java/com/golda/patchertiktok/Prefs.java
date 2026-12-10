@@ -107,6 +107,15 @@ final class Prefs {
     static final String ACCENT = "accent_enabled";
     static final String ACCENT_COLOR = "accent_color";
     static final long DEFAULT_ACCENT = 0x8B5CF6;
+    static final String THEME_ENABLED = "theme_enabled";
+    static final String THEME_PRESET = "theme_preset";
+    static final String THEME_BASE = "theme_base";
+    static final String THEME_SECONDARY_COLOR = "theme_secondary_color";
+    static final String THEME_BG_COLOR = "theme_bg_color";
+    static final String THEME_SURFACE_COLOR = "theme_surface_color";
+    static final String THEME_BAR_COLOR = "theme_bar_color";
+    static final String THEME_TEXT_COLOR = "theme_text_color";
+    static final String THEME_TEXT2_COLOR = "theme_text2_color";
     /** Opacity of the layer over videos, 10..100 percent. */
     static final String OVERLAY_OPACITY = "overlay_opacity";
     static final String BURN_IN = "burn_in_protection";
@@ -217,7 +226,7 @@ final class Prefs {
     static final String DEFAULT_REGION = "de";
 
     /** Keys whose hooks only take effect when TikTok starts. */
-    static final String[] RESTART_KEYS = {COMMENT_REPOSTS, NEW_PROFILE, EXTRA_FEATURES, REGION, REGION_LANGUAGE, FEED_REGION_OWN, ADS, HIDE_INBOX_STORIES, HIDE_INBOX_SUGGESTED, COMMENT_NO_LIMIT, CLASSIC_EMOJI, OFFLINE_MORE, ACCENT, AMOLED, SPOOF_ANDROID_ID, SELF_REPOST, FONT,
+    static final String[] RESTART_KEYS = {COMMENT_REPOSTS, NEW_PROFILE, EXTRA_FEATURES, REGION, REGION_LANGUAGE, FEED_REGION_OWN, ADS, HIDE_INBOX_STORIES, HIDE_INBOX_SUGGESTED, COMMENT_NO_LIMIT, CLASSIC_EMOJI, OFFLINE_MORE, ACCENT, AMOLED, THEME_ENABLED, SPOOF_ANDROID_ID, SELF_REPOST, FONT,
             COMMENT_PHOTOS, NO_HASHTAG_LIMIT, SPEED_3X, CAMERA_EXTRAS, PIP_FEED, HIDE_PASSKEY, NO_MOTION_SENSORS, NO_TRACKERS, UPLOAD_ORIGINAL,
             NO_NAGS, HIDE_TAB_FRIENDS, HIDE_TAB_SHOP, HIDE_TAB_CREATE, HIDE_TAB_INBOX,
             HIDE_TOP_SHOP, HIDE_TOP_EXPLORE, HIDE_TOP_STEM, HIDE_TOP_FRIENDS, HIDE_TOP_FOLLOWING, HIDE_TOP_NEARBY};
@@ -288,6 +297,7 @@ final class Prefs {
         DEFAULTS.put(CLASSIC_EMOJI, false);
         DEFAULTS.put(OFFLINE_MORE, false);
         DEFAULTS.put(ACCENT, false);
+        DEFAULTS.put(THEME_ENABLED, false);
         DEFAULTS.put(BURN_IN, false);
         DEFAULTS.put(AUTHOR_REGION, false);
         DEFAULTS.put(REGION_DETAILS, false);
@@ -377,6 +387,14 @@ final class Prefs {
                 DOWNLOAD_NAME, DOWNLOAD_FOLDER}) TEXTS.put(key, loaded.getString(key, ""));
         for (String key : new String[]{FILTER_MIN_LIKES, FILTER_MIN_VIEWS, DURATION_MIN, DURATION_MAX}) NUMBERS.put(key, loaded.getLong(key, 0));
         NUMBERS.put(ACCENT_COLOR, loaded.getLong(ACCENT_COLOR, DEFAULT_ACCENT));
+        NUMBERS.put(THEME_PRESET, loaded.getLong(THEME_PRESET, ThemeEngine.PRESET_CATPPUCCIN));
+        NUMBERS.put(THEME_BASE, loaded.getLong(THEME_BASE, ThemeEngine.BASE_DARK));
+        NUMBERS.put(THEME_SECONDARY_COLOR, loaded.getLong(THEME_SECONDARY_COLOR, 0x94E2D5L));
+        NUMBERS.put(THEME_BG_COLOR, loaded.getLong(THEME_BG_COLOR, 0x1E1E2EL));
+        NUMBERS.put(THEME_SURFACE_COLOR, loaded.getLong(THEME_SURFACE_COLOR, 0x2A2B3DL));
+        NUMBERS.put(THEME_BAR_COLOR, loaded.getLong(THEME_BAR_COLOR, 0x181825L));
+        NUMBERS.put(THEME_TEXT_COLOR, loaded.getLong(THEME_TEXT_COLOR, 0xCDD6F4L));
+        NUMBERS.put(THEME_TEXT2_COLOR, loaded.getLong(THEME_TEXT2_COLOR, 0xA6ADC8L));
         NUMBERS.put(OVERLAY_OPACITY, loaded.getLong(OVERLAY_OPACITY, 100));
         NUMBERS.put(REFRESH_RATE, loaded.getLong(REFRESH_RATE, 0));
         NUMBERS.put(HD_BITRATE, loaded.getLong(HD_BITRATE, 0));
@@ -394,7 +412,9 @@ final class Prefs {
     /** Text strings, numbers and the region, besides the switches in {@link #DEFAULTS}. */
     private static final String[] TEXT_KEYS = {REGION, FILTER_WORDS, FILTER_AUTHORS, FILTER_COUNTRIES, SPEEDS, TRANSLATE_EXCLUDE,
             STREAK_STICKER, STREAK_STICKER_TITLE, STREAK_STICKER_URL, STREAK_EXCLUDED, FONT_SOURCE, FONT_FILE, FEED_REGION, DOWNLOAD_NAME, DOWNLOAD_FOLDER};
-    private static final String[] LONG_KEYS = {FILTER_MIN_LIKES, FILTER_MIN_VIEWS, DURATION_MIN, DURATION_MAX, ACCENT_COLOR, OVERLAY_OPACITY, REFRESH_RATE, HD_BITRATE, STREAK_TIME, QUALITY_WIFI, QUALITY_MOBILE, DOWNLOAD_PLACE, SLIDESHOW_SECONDS, DOUBLE_TAP_SEEK_SECONDS,
+    private static final String[] LONG_KEYS = {FILTER_MIN_LIKES, FILTER_MIN_VIEWS, DURATION_MIN, DURATION_MAX, ACCENT_COLOR,
+            THEME_PRESET, THEME_BASE, THEME_SECONDARY_COLOR, THEME_BG_COLOR, THEME_SURFACE_COLOR, THEME_BAR_COLOR, THEME_TEXT_COLOR, THEME_TEXT2_COLOR,
+            OVERLAY_OPACITY, REFRESH_RATE, HD_BITRATE, STREAK_TIME, QUALITY_WIFI, QUALITY_MOBILE, DOWNLOAD_PLACE, SLIDESHOW_SECONDS, DOUBLE_TAP_SEEK_SECONDS,
             STREAK_REMIND_HOURS, STARTUP_TAB};
 
     /** All settings as JSON, for a backup the user keeps wherever they like. */
@@ -562,6 +582,11 @@ final class Prefs {
         StringBuilder value = new StringBuilder(region);
         for (String key : RESTART_KEYS) value.append(on(key) ? '1' : '0');
         if (on(ACCENT)) value.append(number(ACCENT_COLOR));
+        if (on(THEME_ENABLED)) {
+            value.append(number(THEME_BASE)).append(number(THEME_SECONDARY_COLOR)).append(number(THEME_BG_COLOR))
+                    .append(number(THEME_SURFACE_COLOR)).append(number(THEME_BAR_COLOR))
+                    .append(number(THEME_TEXT_COLOR)).append(number(THEME_TEXT2_COLOR));
+        }
         if (on(FONT)) value.append(text(FONT_SOURCE)).append(text(FONT_FILE));
         if (on(FEED_REGION_OWN)) value.append(text(FEED_REGION));
         value.append('|').append(number(STARTUP_TAB));

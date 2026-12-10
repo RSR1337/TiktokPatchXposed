@@ -77,7 +77,7 @@ final class DownloadSheet {
         sheet.setOrientation(LinearLayout.VERTICAL);
         sheet.setPadding(0, dp(8), 0, dp(12));
         GradientDrawable background = new GradientDrawable();
-        background.setColor(palette.dark ? 0xFF1A1A1A : palette.card);
+        background.setColor(Prefs.on(Prefs.THEME_ENABLED) ? palette.card : (palette.dark ? 0xFF1A1A1A : palette.card));
         float radius = dp(20);
         background.setCornerRadii(new float[]{radius, radius, radius, radius, 0, 0, 0, 0});
         sheet.setBackground(background);
