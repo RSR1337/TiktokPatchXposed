@@ -232,6 +232,7 @@ final class FeedFilter {
         boolean suggested = Prefs.on(Prefs.ACQUAINTANCES);
         boolean promo = Prefs.on(Prefs.PROMO);
         boolean ai = Prefs.on(Prefs.AI_CONTENT);
+        boolean hidePhotos = recommended && Prefs.on(Prefs.HIDE_PHOTOS);
         FilterRules rules = recommended && Prefs.on(Prefs.CUSTOM_FILTER) ? Prefs.rules() : FilterRules.NONE;
         // Publication time is in seconds.
         long ageLimit = Prefs.on(Prefs.OLD_VIDEOS) ? System.currentTimeMillis() / 1000 - Prefs.oldVideoSeconds() : 0;
@@ -241,8 +242,8 @@ final class FeedFilter {
         boolean length = recommended && Prefs.on(Prefs.DURATION_FILTER);
         long minSeconds = length ? Prefs.number(Prefs.DURATION_MIN) : 0;
         long maxSeconds = length ? Prefs.number(Prefs.DURATION_MAX) : 0;
-        if (!ads && !live && !suggested && !promo && !ai && rules.isEmpty() && cutoff == 0 && cachedCutoff == 0 && !seen
-                && minSeconds == 0 && maxSeconds == 0) return items;
+        if (!ads && !live && !suggested && !promo && !ai && !hidePhotos && rules.isEmpty() && cutoff == 0
+                && cachedCutoff == 0 && !seen && minSeconds == 0 && maxSeconds == 0) return items;
         ArrayList<Object> filtered = null;
         Object fallback = null;
         long fallbackTime = -1;
@@ -261,6 +262,7 @@ final class FeedFilter {
                 // The user's own choices; a page they empty completely keeps its newest video.
                 long created = createTime(aweme);
                 boolean chosen = (ai && ContentFilter.isAi(aweme))
+                        || (hidePhotos && isPhoto(aweme))
                         || (cutoff > 0 && created > 0 && created < cutoff)
                         || ContentFilter.hiddenByRules(aweme, rules)
                         || outsideLength(aweme, minSeconds, maxSeconds)
@@ -302,10 +304,16 @@ final class FeedFilter {
     }
 
     private static boolean isPhoto(Object aweme) {
+        if (aweme == null) return false;
         Object type = Reflect.call(aweme, "getAwemeType");
-        return type instanceof Number && ((Number) type).intValue() == 150
+        Integer code = type instanceof Number ? ((Number) type).intValue() : null;
+        return isPhotoPost(code, false, false)
                 || Reflect.call(aweme, "getPhotoModeImageInfo") != null
                 || Reflect.call(aweme, "getPhotoModeTextInfo") != null;
+    }
+
+    static boolean isPhotoPost(Integer awemeType, boolean hasImageInfo, boolean hasTextInfo) {
+        return (awemeType != null && awemeType == 150) || hasImageInfo || hasTextInfo;
     }
 
     static boolean hiddenWhenShown(Object aweme) {

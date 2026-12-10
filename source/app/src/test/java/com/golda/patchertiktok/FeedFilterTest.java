@@ -24,4 +24,12 @@ public class FeedFilterTest {
         assertFalse(FeedFilter.outsideLength(0, 10, 180));
         assertFalse(FeedFilter.outsideLength(-1, 10, 180));
     }
+
+    @Test public void identifiesPhotoAndTextPosts() {
+        assertTrue(FeedFilter.isPhotoPost(150, false, false));
+        assertTrue(FeedFilter.isPhotoPost(0, true, false));
+        assertTrue(FeedFilter.isPhotoPost(0, false, true));
+        assertFalse(FeedFilter.isPhotoPost(0, false, false));
+        assertFalse(FeedFilter.isPhotoPost(null, false, false));
+    }
 }

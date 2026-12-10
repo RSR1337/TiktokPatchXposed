@@ -465,6 +465,7 @@ public final class ModSettingsActivity extends Activity {
             new Setting(Category.FEED, S.GROUP_REMOVE, S.ACQUAINTANCES, S.ACQUAINTANCES_DESC, Prefs.ACQUAINTANCES),
             new Setting(Category.FEED, S.GROUP_REMOVE, S.PROMO, S.PROMO_DESC, Prefs.PROMO),
             new Setting(Category.FEED, S.GROUP_FILTERS, S.AI_CONTENT, S.AI_CONTENT_DESC, Prefs.AI_CONTENT),
+            new Setting(Category.FEED, S.GROUP_FILTERS, S.HIDE_PHOTOS, S.HIDE_PHOTOS_DESC, Prefs.HIDE_PHOTOS),
             new Setting(Category.FEED, S.GROUP_FILTERS, S.OLD_VIDEOS, S.OLD_VIDEOS_DESC, Prefs.OLD_VIDEOS),
             new Setting(Category.FEED, S.GROUP_FILTERS, S.DURATION_FILTER, S.DURATION_FILTER_DESC, Prefs.DURATION_FILTER),
             new Setting(Category.FEED, S.GROUP_FILTERS, S.HIDE_SEEN, S.HIDE_SEEN_DESC, Prefs.HIDE_SEEN),
@@ -481,6 +482,7 @@ public final class ModSettingsActivity extends Activity {
             new Setting(Category.PLAYBACK, S.GROUP_SCREEN, S.EXACT_TIME, S.EXACT_TIME_DESC, Prefs.EXACT_TIME),
             new Setting(Category.PLAYBACK, S.GROUP_SCREEN, S.EXACT_COUNTS, S.EXACT_COUNTS_DESC, Prefs.EXACT_COUNTS),
             new Setting(Category.PLAYBACK, S.GROUP_SCREEN, S.PIP_FEED, S.PIP_FEED_DESC, Prefs.PIP_FEED),
+            new Setting(Category.PLAYBACK, S.GROUP_SCREEN, S.LIVE_PIP, S.LIVE_PIP_DESC, Prefs.LIVE_PIP),
             new Setting(Category.PLAYBACK, S.GROUP_QUALITY, S.PREFER_H264, S.PREFER_H264_DESC, Prefs.PREFER_H264),
             new Setting(Category.PLAYBACK, S.GROUP_QUALITY, S.PREFER_60FPS, S.PREFER_60FPS_DESC, Prefs.PREFER_60FPS),
             new Setting(Category.PLAYBACK, S.GROUP_QUALITY, S.NO_HDR, S.NO_HDR_DESC, Prefs.NO_HDR),
@@ -498,6 +500,12 @@ public final class ModSettingsActivity extends Activity {
             new Setting(Category.INTERFACE, S.GROUP_PROFILE, S.MESSAGE_TIME, S.MESSAGE_TIME_DESC, Prefs.MESSAGE_TIME),
             new Setting(Category.INTERFACE, S.GROUP_PROFILE, S.READ_ALL, S.READ_ALL_DESC, Prefs.READ_ALL),
             new Setting(Category.INTERFACE, S.GROUP_PROFILE, S.KEEP_UNSENT, S.KEEP_UNSENT_DESC, Prefs.KEEP_UNSENT),
+            new Setting(Category.INTERFACE, S.GROUP_TOP_TABS, S.HIDE_TOP_SHOP, null, Prefs.HIDE_TOP_SHOP),
+            new Setting(Category.INTERFACE, S.GROUP_TOP_TABS, S.HIDE_TOP_EXPLORE, null, Prefs.HIDE_TOP_EXPLORE),
+            new Setting(Category.INTERFACE, S.GROUP_TOP_TABS, S.HIDE_TOP_STEM, null, Prefs.HIDE_TOP_STEM),
+            new Setting(Category.INTERFACE, S.GROUP_TOP_TABS, S.HIDE_TOP_FRIENDS, null, Prefs.HIDE_TOP_FRIENDS),
+            new Setting(Category.INTERFACE, S.GROUP_TOP_TABS, S.HIDE_TOP_FOLLOWING, null, Prefs.HIDE_TOP_FOLLOWING),
+            new Setting(Category.INTERFACE, S.GROUP_TOP_TABS, S.HIDE_TOP_NEARBY, null, Prefs.HIDE_TOP_NEARBY),
             new Setting(Category.INTERFACE, S.GROUP_TABS, S.HIDE_TAB_FRIENDS, null, Prefs.HIDE_TAB_FRIENDS),
             new Setting(Category.INTERFACE, S.GROUP_TABS, S.HIDE_TAB_SHOP, null, Prefs.HIDE_TAB_SHOP),
             new Setting(Category.INTERFACE, S.GROUP_TABS, S.HIDE_TAB_CREATE, S.HIDE_TAB_CREATE_DESC, Prefs.HIDE_TAB_CREATE),
@@ -1140,8 +1148,8 @@ public final class ModSettingsActivity extends Activity {
             {"message time", "MESSAGE_TIME"}, {"chat menu", "CHAT_STICKER"}, {"hd upload", "HD_UPLOAD"},
             {"read receipts", "GHOST_READ"}, {"read all", "READ_ALL"},
             {"stories seen", "GHOST_STORIES"}, {"native auto-scroll", "AUTO_SCROLL"}, {"auto-scroll share panel", "AUTO_SCROLL"},
-            {"unsent messages", "KEEP_UNSENT"}, {"double tap like", "NO_DOUBLE_TAP_LIKE"}, {"double tap seek", "DOUBLE_TAP_SEEK"}, {"LIVE record", "LIVE_RECORD"}, {"LIVE reveal", "LIVE_UNBLUR"},
-            {"bottom tabs", "GROUP_TABS"}, {"bottom bar", "GROUP_TABS"}, {"no nags", "NO_NAGS"}, {"streak reminder", "STREAK_REMINDER"}, {"unfollow alerts", "UNFOLLOW_ALERTS"}};
+            {"unsent messages", "KEEP_UNSENT"}, {"double tap like", "NO_DOUBLE_TAP_LIKE"}, {"double tap seek", "DOUBLE_TAP_SEEK"}, {"LIVE record", "LIVE_RECORD"}, {"LIVE reveal", "LIVE_UNBLUR"}, {"LIVE PiP", "LIVE_PIP"},
+            {"bottom tabs", "GROUP_TABS"}, {"tabs", "GROUP_TABS"}, {"bottom bar", "GROUP_TABS"}, {"startup tab", "STARTUP_TAB"}, {"no nags", "NO_NAGS"}, {"streak reminder", "STREAK_REMINDER"}, {"unfollow alerts", "UNFOLLOW_ALERTS"}};
 
     private View statusPage() {
         Page page = new Page(I18n.get(S.STATUS_TITLE), true);
@@ -1301,6 +1309,12 @@ public final class ModSettingsActivity extends Activity {
             if (card == null) card = card(results);
             toggle(card, setting.title, setting.description, setting.key);
         }
+        String startupSearch = (I18n.get(S.STARTUP_TAB) + " " + I18n.get(S.STARTUP_TAB_DESC) + " "
+                + I18n.get(S.GROUP_TOP_TABS) + " " + I18n.get(Category.INTERFACE.title)).toLowerCase(locale);
+        if (startupSearch.contains(query)) {
+            if (card == null) card = card(results);
+            startupTabRow(card, null);
+        }
         if (card == null) {
             TextView empty = new TextView(this);
             empty.setText(I18n.get(S.NOTHING_FOUND));
@@ -1338,6 +1352,7 @@ public final class ModSettingsActivity extends Activity {
                 group = setting.group;
                 if (group != null) page.section(I18n.get(group));
                 card = page.card();
+                if (group == S.GROUP_TOP_TABS) startupTabRow(card, syncs);
             }
             toggle(card, setting.title, setting.description, setting.key);
             extras(card, setting.key, syncs);
@@ -1429,6 +1444,22 @@ public final class ModSettingsActivity extends Activity {
                 row.setVisibility(Prefs.on(Prefs.DURATION_FILTER) ? View.VISIBLE : View.GONE);
             });
         }
+    }
+
+    private void startupTabRow(LinearLayout card, List<Runnable> syncs) {
+        TextView[] holder = new TextView[1];
+        TextView value = navigation(card, I18n.get(S.STARTUP_TAB), startupTabLabel(),
+                view -> openSheet(choiceSheet(Prefs.STARTUP_TAB, java.util.Arrays.asList(
+                        InterfaceTweaks.STARTUP_DEFAULT, InterfaceTweaks.STARTUP_FOLLOWING, InterfaceTweaks.STARTUP_FRIENDS,
+                        InterfaceTweaks.STARTUP_EXPLORE, InterfaceTweaks.STARTUP_STEM, InterfaceTweaks.STARTUP_NEARBY),
+                        mode -> I18n.get(STARTUP_TAB_NAMES[mode]), S.STARTUP_TAB_FOOTER,
+                        () -> holder[0].setText(startupTabLabel()))));
+        holder[0] = value;
+        LinearLayout row = (LinearLayout) value.getParent();
+        LinearLayout texts = (LinearLayout) row.getChildAt(0);
+        chip(texts, "Beta", false);
+        chip(texts, "↻", true);
+        if (syncs != null) syncs.add(() -> value.setText(startupTabLabel()));
     }
 
     /** A slider for the opacity of buttons and captions over videos. */
@@ -1690,6 +1721,17 @@ public final class ModSettingsActivity extends Activity {
                 PlaybackQuality.AUTO, PlaybackQuality.BEST, PlaybackQuality.SAVER,
                 PlaybackQuality.CAP_1080P, PlaybackQuality.CAP_720P, PlaybackQuality.CAP_576P);
         return choiceSheet(key, choices, mode -> I18n.get(QUALITY_NAMES[mode]), S.QUALITY_FOOTER, null);
+    }
+
+    private static final S[] STARTUP_TAB_NAMES = {
+            S.STARTUP_DEFAULT, S.STARTUP_FOLLOWING, S.STARTUP_FRIENDS,
+            S.STARTUP_EXPLORE, S.STARTUP_STEM, S.STARTUP_NEARBY
+    };
+
+    private String startupTabLabel() {
+        int choice = (int) Prefs.number(Prefs.STARTUP_TAB);
+        if (choice < 0 || choice >= STARTUP_TAB_NAMES.length) choice = 0;
+        return I18n.get(STARTUP_TAB_NAMES[choice]);
     }
 
     private String seekStepLabel() {
@@ -3245,7 +3287,9 @@ public final class ModSettingsActivity extends Activity {
             Prefs.COMMENT_PHOTOS, Prefs.NO_HASHTAG_LIMIT, Prefs.CAMERA_EXTRAS, Prefs.HIDE_ROOT, Prefs.PIP_FEED,
             Prefs.PREFER_H264, Prefs.PHOTO_BEST, Prefs.NO_MOTION_SENSORS, Prefs.NO_TIKTOK_ANALYTICS, Prefs.UPLOAD_ORIGINAL,
             Prefs.FEED_REGION_OWN, Prefs.KEEP_UNSENT, Prefs.NO_DOUBLE_TAP_LIKE, Prefs.ACCOUNT_DATE, Prefs.LIVE_RECORD, Prefs.COMMENT_NO_LIMIT, Prefs.CLASSIC_EMOJI, Prefs.OFFLINE_MORE,
-            Prefs.NO_NAGS, Prefs.HIDE_TAB_FRIENDS, Prefs.HIDE_TAB_SHOP, Prefs.HIDE_TAB_CREATE, Prefs.STREAK_REMINDER, Prefs.UNFOLLOW_ALERTS, Prefs.LIVE_FEED, Prefs.HIDE_TAB_INBOX, Prefs.LIVE_REGION, Prefs.LIVE_UNBLUR, Prefs.LIVE_ENIGMA};
+            Prefs.NO_NAGS, Prefs.HIDE_TAB_FRIENDS, Prefs.HIDE_TAB_SHOP, Prefs.HIDE_TAB_CREATE, Prefs.STREAK_REMINDER, Prefs.UNFOLLOW_ALERTS, Prefs.LIVE_FEED, Prefs.HIDE_TAB_INBOX,
+            Prefs.HIDE_TOP_SHOP, Prefs.HIDE_TOP_EXPLORE, Prefs.HIDE_TOP_STEM, Prefs.HIDE_TOP_FRIENDS, Prefs.HIDE_TOP_FOLLOWING, Prefs.HIDE_TOP_NEARBY,
+            Prefs.LIVE_REGION, Prefs.LIVE_UNBLUR, Prefs.LIVE_ENIGMA, Prefs.LIVE_PIP};
 
     /**
      * A small mark after a row's title: an outlined "Beta" for settings under test, a plain

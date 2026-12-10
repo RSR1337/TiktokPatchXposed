@@ -37,7 +37,8 @@ final class Module {
             run("comment media", () -> CommentMedia.install(loader));
             run("external browser", () -> ExternalLinks.install(loader));
             run("interface", () -> InterfaceTweaks.install(loader));
-            run("bottom tabs", () -> InterfaceTweaks.installTabs(loader));
+            run("tabs", () -> InterfaceTweaks.installTabs(loader));
+            run("startup tab", () -> InterfaceTweaks.installStartupTab(loader));
             run("no nags", () -> InterfaceTweaks.installNags(loader));
             run("comment limit", () -> CommentLimit.install(loader));
             run("overlay", () -> Overlay.install(loader));
@@ -111,6 +112,7 @@ final class Module {
         run("unsent messages", () -> UnsentMessages.install(loader));
         run("LIVE record", () -> LiveRecord.install(loader));
         run("LIVE reveal", () -> LiveReveal.install(loader));
+        run("LIVE PiP", () -> LivePip.install(loader));
         run("read all", () -> InboxReadAll.install(loader));
         run("comment author", () -> CommentAuthor.install(loader));
         run("native auto-scroll", () -> AutoScroll.installNative(loader));

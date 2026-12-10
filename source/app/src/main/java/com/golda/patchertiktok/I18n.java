@@ -95,7 +95,12 @@ final class I18n {
         DL_COVER, DL_COVER_DESC, DL_SILENT_VIDEO, DL_SLIDE_SEC, DL_SLIDE_AUTO,
         DL_COPY_LINK, DL_COPY_LINK_DESC, DL_LINK_COPIED, DL_ALREADY_SAVED,
         DL_PROGRESS_CHANNEL, DL_CANCEL_ACTION, DL_CANCELLED, DL_SHARE_ACTION,
-        AUDIO_M4A, AUDIO_M4A_DESC, QUALITY_1080P, QUALITY_720P, QUALITY_576P, PREFER_60FPS, PREFER_60FPS_DESC
+        AUDIO_M4A, AUDIO_M4A_DESC, QUALITY_1080P, QUALITY_720P, QUALITY_576P, PREFER_60FPS, PREFER_60FPS_DESC,
+        HIDE_PHOTOS, HIDE_PHOTOS_DESC,
+        GROUP_TOP_TABS, HIDE_TOP_SHOP, HIDE_TOP_EXPLORE, HIDE_TOP_STEM, HIDE_TOP_FRIENDS, HIDE_TOP_FOLLOWING, HIDE_TOP_NEARBY,
+        STARTUP_TAB, STARTUP_TAB_DESC, STARTUP_TAB_FOOTER,
+        STARTUP_DEFAULT, STARTUP_FOLLOWING, STARTUP_FRIENDS, STARTUP_EXPLORE, STARTUP_STEM, STARTUP_NEARBY,
+        LIVE_PIP, LIVE_PIP_DESC
     }
 
     private static final Map<String, String[]> TABLES = new HashMap<>();
@@ -186,7 +191,12 @@ final class I18n {
                 "Copy media link", "Direct CDN URL", "Media link copied", "Already downloaded",
                 "Downloads", "Cancel", "Download cancelled", "Share",
                 "Convert audio to M4A", "Save downloaded audio as AAC .m4a and extract sound from videos",
-                "Up to 1080p", "Up to 720p", "Up to 576p", "Prefer 60 fps", "Pick 60 fps playback when available"
+                "Up to 1080p", "Up to 720p", "Up to 576p", "Prefer 60 fps", "Pick 60 fps playback when available",
+                "Hide photo posts", "Videos only in For You: photo carousels and text posts are left out",
+                "Top tabs", "Hide Shop (top)", "Hide Explore", "Hide STEM", "Hide Friends (top)", "Hide Following", "Hide Nearby",
+                "Startup tab", "Top tab opened when TikTok starts", "Opens the chosen top tab instead of For You if it is available on your account. Leave on Default if you prefer For You.",
+                "Default (For You)", "Following", "Friends", "Explore", "STEM", "Nearby",
+                "Keep LIVE PiP open", "Prevents the LIVE floating window from closing automatically and allows resuming the room when returning to TikTok"
         });
         TABLES.put("ru", new String[]{
                 "TiktokPatchXposed", "Лента",
@@ -273,7 +283,12 @@ final class I18n {
                 "Копировать прямую ссылку", "Прямая ссылка CDN", "Ссылка скопирована", "Уже скачано ранее",
                 "Загрузки", "Отмена", "Загрузка отменена", "Поделиться",
                 "Конвертировать звук в M4A", "Сохранять звук в AAC .m4a и извлекать аудио из видео",
-                "До 1080p", "До 720p", "До 576p", "Предпочитать 60 кадров/с", "Выбирать 60 fps при наличии"
+                "До 1080p", "До 720p", "До 576p", "Предпочитать 60 кадров/с", "Выбирать 60 fps при наличии",
+                "Скрывать фотопосты", "Только видео в «Рекомендациях»: фотокарусели и текстовые посты пропускаются",
+                "Верхние вкладки", "Скрыть «Магазин» (верх)", "Скрыть «Обзор»", "Скрыть «STEM»", "Скрыть «Друзья» (верх)", "Скрыть «Подписки»", "Скрыть «Рядом»",
+                "Стартовая вкладка", "Какая верхняя вкладка открывается при запуске", "Открывает выбранную вкладку вместо «Рекомендаций», если она доступна в вашем аккаунте.",
+                "По умолчанию (Рекомендации)", "Подписки", "Друзья", "Обзор", "STEM", "Рядом",
+                "Не закрывать PiP эфира", "Не даёт плавающему окну эфира закрываться автоматически и позволяет вернуться в трансляцию при возврате в TikTok"
         });
         TABLES.put("uk", new String[]{
                 "TiktokPatchXposed", "Стрічка",
@@ -360,7 +375,12 @@ final class I18n {
                 "Копіювати пряме посилання", "Пряме посилання CDN", "Посилання скопійовано", "Вже завантажено раніше",
                 "Завантаження", "Скасувати", "Завантаження скасовано", "Поділитися",
                 "Конвертувати звук у M4A", "Зберігати звук у AAC .m4a та витягувати аудіо з відео",
-                "До 1080p", "До 720p", "До 576p", "Віддавати перевагу 60 к/с", "Обирати 60 fps, якщо доступно"
+                "До 1080p", "До 720p", "До 576p", "Віддавати перевагу 60 к/с", "Обирати 60 fps, якщо доступно",
+                "Приховувати фотопости", "Лише відео у «Для вас»: фотокаруселі та текстові дописи пропускаються",
+                "Верхні вкладки", "Приховати «Магазин» (верх)", "Приховати «Огляд»", "Приховати «STEM»", "Приховати «Друзі» (верх)", "Приховати «Підписки»", "Приховати «Поруч»",
+                "Стартова вкладка", "Яка верхня вкладка відкривається під час запуску", "Відкриває вибрану вкладку замість «Для вас», якщо вона доступна у вашому акаунті.",
+                "Типово (Для вас)", "Підписки", "Друзі", "Огляд", "STEM", "Поруч",
+                "Не закривати PiP ефіру", "Не дає плаваючому вікну ефіру закриватися автоматично й дозволяє повернутися до трансляції після повернення в TikTok"
         });
         TABLES.put("de", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -447,7 +467,12 @@ final class I18n {
                 "Medienlink kopieren", "Direkte CDN-URL", "Medienlink kopiert", "Bereits heruntergeladen",
                 "Downloads", "Abbrechen", "Download abgebrochen", "Teilen",
                 "Audio in M4A konvertieren", "Audio als AAC .m4a speichern und Ton aus Videos extrahieren",
-                "Bis 1080p", "Bis 720p", "Bis 576p", "60 fps bevorzugen", "60 fps bei Verfügbarkeit wählen"
+                "Bis 1080p", "Bis 720p", "Bis 576p", "60 fps bevorzugen", "60 fps bei Verfügbarkeit wählen",
+                "Fotobeiträge ausblenden", "Nur Videos im „Für dich“-Feed: Fotokarussells und Textbeiträge werden übersprungen",
+                "Obere Tabs", "„Shop“ (oben) ausblenden", "„Entdecken“ ausblenden", "„STEM“ ausblenden", "„Freunde“ (oben) ausblenden", "„Folge ich“ ausblenden", "„In der Nähe“ ausblenden",
+                "Start-Tab", "Oberer Tab, der beim Start geöffnet wird", "Öffnet beim Start den gewählten Tab statt „Für dich“, sofern verfügbar.",
+                "Standard (Für dich)", "Folge ich", "Freunde", "Entdecken", "STEM", "In der Nähe",
+                "LIVE-PiP offen halten", "Verhindert das automatische Schließen des LIVE-Bild-in-Bild-Fensters und ermöglicht die Rückkehr in den Stream"
         });
         TABLES.put("es", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -534,7 +559,12 @@ final class I18n {
                 "Copiar enlace directo", "URL directa de CDN", "Enlace copiado", "Ya descargado",
                 "Descargas", "Cancelar", "Descarga cancelada", "Compartir",
                 "Convertir audio a M4A", "Guardar audio como AAC .m4a y extraer sonido de vídeos",
-                "Hasta 1080p", "Hasta 720p", "Hasta 576p", "Preferir 60 fps", "Elegir 60 fps cuando esté disponible"
+                "Hasta 1080p", "Hasta 720p", "Hasta 576p", "Preferir 60 fps", "Elegir 60 fps cuando esté disponible",
+                "Ocultar publicaciones de fotos", "Solo vídeos en Para ti: omite carruseles de fotos y publicaciones de texto",
+                "Pestañas superiores", "Ocultar Tienda (arriba)", "Ocultar Explorar", "Ocultar STEM", "Ocultar Amigos (arriba)", "Ocultar Siguiendo", "Ocultar Cerca",
+                "Pestaña inicial", "Pestaña superior que se abre al iniciar", "Abre la pestaña elegida en lugar de Para ti si está disponible en tu cuenta.",
+                "Predeterminada (Para ti)", "Siguiendo", "Amigos", "Explorar", "STEM", "Cerca",
+                "Mantener PiP en LIVE", "Evita que la ventana flotante del LIVE se cierre automáticamente y permite reanudar la sala al volver a TikTok"
         });
         TABLES.put("pt", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -621,7 +651,12 @@ final class I18n {
                 "Copiar link direto", "URL direta da CDN", "Link copiado", "Já baixado",
                 "Downloads", "Cancelar", "Download cancelado", "Compartilhar",
                 "Converter áudio para M4A", "Salvar áudio em AAC .m4a e extrair som dos vídeos",
-                "Até 1080p", "Até 720p", "Até 576p", "Preferir 60 fps", "Escolher 60 fps quando disponível"
+                "Até 1080p", "Até 720p", "Até 576p", "Preferir 60 fps", "Escolher 60 fps quando disponível",
+                "Ocultar posts de fotos", "Apenas vídeos no Para você: carrosséis de fotos e textos são ignorados",
+                "Abas superiores", "Ocultar Loja (topo)", "Ocultar Explorar", "Ocultar STEM", "Ocultar Amigos (topo)", "Ocultar Seguindo", "Ocultar Perto",
+                "Aba inicial", "Aba superior aberta ao iniciar o TikTok", "Abre a aba escolhida em vez de Para você, se disponível na sua conta.",
+                "Padrão (Para você)", "Seguindo", "Amigos", "Explorar", "STEM", "Perto",
+                "Manter PiP da LIVE aberto", "Impede que a janela flutuante da LIVE feche sozinha e permite retomar a sala ao voltar para o TikTok"
         });
         TABLES.put("fr", new String[]{
                 "TiktokPatchXposed", "Fil",
@@ -708,7 +743,12 @@ final class I18n {
                 "Copier le lien média", "URL CDN directe", "Lien copié", "Déjà téléchargé",
                 "Téléchargements", "Annuler", "Téléchargement annulé", "Partager",
                 "Convertir l’audio en M4A", "Enregistrer en AAC .m4a et extraire le son des vidéos",
-                "Jusqu’à 1080p", "Jusqu’à 720p", "Jusqu’à 576p", "Préférer 60 ips", "Choisir 60 ips si disponible"
+                "Jusqu’à 1080p", "Jusqu’à 720p", "Jusqu’à 576p", "Préférer 60 ips", "Choisir 60 ips si disponible",
+                "Masquer les posts photo", "Vidéos uniquement dans Pour toi : les carrousels photo et textes sont ignorés",
+                "Onglets du haut", "Masquer Boutique (haut)", "Masquer Explorer", "Masquer STEM", "Masquer Amis (haut)", "Masquer Suivis", "Masquer À proximité",
+                "Onglet de démarrage", "Onglet ouvert au lancement de TikTok", "Ouvre l’onglet choisi au lieu de Pour toi s’il est disponible sur votre compte.",
+                "Par défaut (Pour toi)", "Suivis", "Amis", "Explorer", "STEM", "À proximité",
+                "Garder le PiP LIVE ouvert", "Empêche la fenêtre flottante du LIVE de se fermer automatiquement et permet de reprendre le direct en revenant dans TikTok"
         });
         TABLES.put("it", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -795,7 +835,12 @@ final class I18n {
                 "Copia link media", "URL CDN diretto", "Link copiato", "Già scaricato",
                 "Download", "Annulla", "Download annullato", "Condividi",
                 "Converti audio in M4A", "Salva audio in AAC .m4a ed estrai audio dai video",
-                "Fino a 1080p", "Fino a 720p", "Fino a 576p", "Preferisci 60 fps", "Scegli 60 fps se disponibile"
+                "Fino a 1080p", "Fino a 720p", "Fino a 576p", "Preferisci 60 fps", "Scegli 60 fps se disponibile",
+                "Nascondi post con foto", "Solo video in Per te: i caroselli di foto e i post di testo vengono saltati",
+                "Schede in alto", "Nascondi Shop (alto)", "Nascondi Esplora", "Nascondi STEM", "Nascondi Amici (alto)", "Nascondi Seguiti", "Nascondi Nelle vicinanze",
+                "Scheda iniziale", "Scheda superiore aperta all’avvio", "Apre la scheda scelta invece di Per te, se disponibile sul tuo account.",
+                "Predefinita (Per te)", "Seguiti", "Amici", "Esplora", "STEM", "Nelle vicinanze",
+                "Mantieni PiP LIVE aperto", "Impedisce la chiusura automatica della finestra mobile LIVE e consente di riprendere la stanza tornando su TikTok"
         });
         TABLES.put("pl", new String[]{
                 "TiktokPatchXposed", "Kanał",
@@ -882,7 +927,12 @@ final class I18n {
                 "Kopiuj link do pliku", "Bezpośredni link CDN", "Link skopiowany", "Już pobrano",
                 "Pobieranie", "Anuluj", "Pobieranie anulowane", "Udostępnij",
                 "Konwertuj dźwięk do M4A", "Zapisuj dźwięk jako AAC .m4a i wyodrębniaj z wideo",
-                "Do 1080p", "Do 720p", "Do 576p", "Preferuj 60 kl./s", "Wybieraj 60 fps, gdy dostępne"
+                "Do 1080p", "Do 720p", "Do 576p", "Preferuj 60 kl./s", "Wybieraj 60 fps, gdy dostępne",
+                "Ukryj posty ze zdjęciami", "Tylko wideo w Dla Ciebie: karuzele zdjęć i posty tekstowe są pomijane",
+                "Górne karty", "Ukryj Sklep (góra)", "Ukryj Odkrywaj", "Ukryj STEM", "Ukryj Znajomi (góra)", "Ukryj Obserwowani", "Ukryj W pobliżu",
+                "Karta startowa", "Górna karta otwierana przy uruchomieniu", "Otwiera wybraną kartę zamiast Dla Ciebie, jeśli jest dostępna na koncie.",
+                "Domyślna (Dla Ciebie)", "Obserwowani", "Znajomi", "Odkrywaj", "STEM", "W pobliżu",
+                "Nie zamykaj PiP LIVE", "Zapobiega automatycznemu zamykaniu pływającego okna LIVE i pozwala wznowić transmisję po powrocie do TikToka"
         });
         TABLES.put("tr", new String[]{
                 "TiktokPatchXposed", "Akış",
@@ -969,7 +1019,12 @@ final class I18n {
                 "Medya bağlantısını kopyala", "Doğrudan CDN adresi", "Bağlantı kopyalandı", "Daha önce indirildi",
                 "İndirmeler", "İptal", "İndirme iptal edildi", "Paylaş",
                 "Sesi M4A’ya dönüştür", "Sesi AAC .m4a olarak kaydet ve videodan ses çıkar",
-                "1080p’ye kadar", "720p’ye kadar", "576p’ye kadar", "60 fps tercih et", "Mümkünse 60 fps oynat"
+                "1080p’ye kadar", "720p’ye kadar", "576p’ye kadar", "60 fps tercih et", "Mümkünse 60 fps oynat",
+                "Fotoğraf gönderilerini gizle", "Sizin İçin akışında yalnızca videolar: fotoğraf karuselleri ve metin gönderileri atlanır",
+                "Üst sekmeler", "Mağaza’yı gizle (üst)", "Keşfet’i gizle", "STEM’i gizle", "Arkadaşlar’ı gizle (üst)", "Takip Edilenler’i gizle", "Yakındakiler’i gizle",
+                "Başlangıç sekmesi", "TikTok açıldığında açılacak üst sekme", "Hesabınızda mevcutsa Sizin İçin yerine seçilen sekmeyi açar.",
+                "Varsayılan (Sizin İçin)", "Takip Edilenler", "Arkadaşlar", "Keşfet", "STEM", "Yakındakiler",
+                "LIVE PiP penceresini açık tut", "Canlı yayın kayan penceresinin otomatik kapanmasını önler ve TikTok’a dönünce odaya devam etmeyi sağlar"
         });
         TABLES.put("id", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -1056,7 +1111,12 @@ final class I18n {
                 "Salin tautan media", "URL CDN langsung", "Tautan disalin", "Sudah diunduh",
                 "Unduhan", "Batal", "Unduhan dibatalkan", "Bagikan",
                 "Konversi audio ke M4A", "Simpan audio sebagai AAC .m4a dan ekstrak suara dari video",
-                "Hingga 1080p", "Hingga 720p", "Hingga 576p", "Utamakan 60 fps", "Pilih pemutaran 60 fps jika tersedia"
+                "Hingga 1080p", "Hingga 720p", "Hingga 576p", "Utamakan 60 fps", "Pilih pemutaran 60 fps jika tersedia",
+                "Sembunyikan postingan foto", "Hanya video di Untuk Anda: korsel foto dan postingan teks dilewati",
+                "Tab atas", "Sembunyikan Shop (atas)", "Sembunyikan Jelajahi", "Sembunyikan STEM", "Sembunyikan Teman (atas)", "Sembunyikan Mengikuti", "Sembunyikan Sekitar",
+                "Tab awal", "Tab atas yang dibuka saat TikTok dimulai", "Membuka tab pilihan alih-alih Untuk Anda jika tersedia di akun Anda.",
+                "Default (Untuk Anda)", "Mengikuti", "Teman", "Jelajahi", "STEM", "Sekitar",
+                "Pertahankan PiP LIVE tetap terbuka", "Mencegah jendela mengambang LIVE tertutup otomatis dan memungkinkan melanjutkan siaran saat kembali ke TikTok"
         });
         TABLES.put("ar", new String[]{
                 "TiktokPatchXposed", "الموجز", "حظر الإعلانات", "الإعلانات في الموجز وعند بدء التشغيل وقوائم الفيديو الأخرى", "إخفاء البث المباشر",
@@ -1172,7 +1232,12 @@ final class I18n {
                 "نسخ رابط الوسائط", "رابط التحميل المباشر", "تم نسخ رابط الوسائط", "تم تنزيله مسبقًا",
                 "التنزيلات", "إلغاء", "تم إلغاء التنزيل", "مشاركة",
                 "تحويل الصوت إلى M4A", "حفظ الصوت بصيغة AAC .m4a واستخراجه من الفيديوهات",
-                "حتى 1080p", "حتى 720p", "حتى 576p", "تفضيل 60 إطارًا/ث", "اختيار تشغيل 60 إطارًا في الثانية عند توفره"
+                "حتى 1080p", "حتى 720p", "حتى 576p", "تفضيل 60 إطارًا/ث", "اختيار تشغيل 60 إطارًا في الثانية عند توفره",
+                "إخفاء منشورات الصور", "فيديوهات فقط في «لك»: يتم استبعاد شرائح الصور والمنشورات النصية",
+                "التبويبات العلوية", "إخفاء «المتجر» (علوي)", "إخفاء «استكشاف»", "إخفاء «STEM»", "إخفاء «الأصدقاء» (علوي)", "إخفاء «أتابعهم»", "إخفاء «بالقرب منك»",
+                "تبويب البداية", "التبويب العلوي الذي يُفتح عند تشغيل TikTok", "يفتح التبويب المختار بدلًا من «لك» إذا كان متاحًا في حسابك. اتركه افتراضيًا إذا كنت تفضل «لك».",
+                "الافتراضي (لك)", "أتابعهم", "الأصدقاء", "استكشاف", "STEM", "بالقرب منك",
+                "إبقاء نافذة البث العائمة (PiP)", "يمنع إغلاق النافذة العائمة للبث المباشر تلقائيًا ويتيح استئناف غرفة البث عند العودة إلى TikTok"
         });
         TABLES.put("zh", new String[]{
                 "TiktokPatchXposed", "推荐", "屏蔽广告", "推荐流、启动时和其他视频列表中的广告", "隐藏直播", "推荐流中的直播和 LIVE 按钮", "隐藏“你可能认识的人”", "根据你的通讯录推荐的视频",
@@ -1262,7 +1327,12 @@ final class I18n {
                 "复制媒体链接", "CDN 直链", "媒体链接已复制", "以前已下载",
                 "下载", "取消", "下载已取消", "分享",
                 "将音频转为 M4A", "统一保存为 AAC .m4a 并支持从视频提取音频",
-                "最高 1080p", "最高 720p", "最高 576p", "优先 60 fps", "可用时优先以 60 fps 播放"
+                "最高 1080p", "最高 720p", "最高 576p", "优先 60 fps", "可用时优先以 60 fps 播放",
+                "隐藏图文动态", "推荐流仅保留视频：跳过图片轮播与纯文本动态",
+                "顶部标签页", "隐藏“商城”（顶部）", "隐藏“探索”", "隐藏“STEM”", "隐藏“朋友”（顶部）", "隐藏“关注”", "隐藏“附近”",
+                "启动默认标签页", "打开 TikTok 时默认进入的顶部标签页", "若账号支持，将自动打开所选标签页而非“推荐”。",
+                "默认（推荐）", "关注", "朋友", "探索", "STEM", "附近",
+                "保持直播画中画 (PiP)", "防止直播小窗自动关闭，并在返回 TikTok 时恢复进入直播间"
         });
     }
 

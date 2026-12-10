@@ -185,11 +185,22 @@ final class Prefs {
     static final String SPEEDS = "custom_speeds";
     /** TikTok's prompts: notifications, email/SMS, rating, contacts, the WhatsApp share icon. */
     static final String NO_NAGS = "no_nags";
+    /** Hide photo/carousel posts from For You (videos only). */
+    static final String HIDE_PHOTOS = "hide_photo_posts";
     /** Tabs of the bottom bar, each left out when TikTok builds the bar. */
     static final String HIDE_TAB_FRIENDS = "hide_tab_friends";
     static final String HIDE_TAB_SHOP = "hide_tab_shop";
     static final String HIDE_TAB_CREATE = "hide_tab_create";
     static final String HIDE_TAB_INBOX = "hide_tab_inbox";
+    /** Tabs of the top bar on Home, each left out when TikTok builds the bar. */
+    static final String HIDE_TOP_SHOP = "hide_top_shop";
+    static final String HIDE_TOP_EXPLORE = "hide_top_explore";
+    static final String HIDE_TOP_STEM = "hide_top_stem";
+    static final String HIDE_TOP_FRIENDS = "hide_top_friends";
+    static final String HIDE_TOP_FOLLOWING = "hide_top_following";
+    static final String HIDE_TOP_NEARBY = "hide_top_nearby";
+    /** Top tab opened when TikTok starts: 0 TikTok default (For You), 1..5 custom tab. */
+    static final String STARTUP_TAB = "startup_top_tab";
     /** A notification before a streak ends, also while TikTok is closed. */
     static final String STREAK_REMINDER = "streak_reminder";
     /** Hours before the end of a streak the reminder comes, see {@link StreakReminderPlan#HOUR_CHOICES}. */
@@ -198,6 +209,8 @@ final class Prefs {
     static final String UNFOLLOW_ALERTS = "unfollow_alerts";
     /** Unblurs LIVE match high scores and rival smoke debuff on the client. */
     static final String LIVE_UNBLUR = "live_unblur";
+    /** Keeps LIVE picture-in-picture open instead of auto-finishing and allows resuming it. */
+    static final String LIVE_PIP = "live_pip";
     /** Requests Enigma role recognition on LIVE user/profile-card API calls (server-gated). */
     static final String LIVE_ENIGMA = "live_enigma";
     /** Germany keeps the behaviour of earlier releases; users can pick another country or turn it off. */
@@ -206,7 +219,8 @@ final class Prefs {
     /** Keys whose hooks only take effect when TikTok starts. */
     static final String[] RESTART_KEYS = {COMMENT_REPOSTS, NEW_PROFILE, EXTRA_FEATURES, REGION, REGION_LANGUAGE, FEED_REGION_OWN, ADS, HIDE_INBOX_STORIES, HIDE_INBOX_SUGGESTED, COMMENT_NO_LIMIT, CLASSIC_EMOJI, OFFLINE_MORE, ACCENT, AMOLED, SPOOF_ANDROID_ID, SELF_REPOST, FONT,
             COMMENT_PHOTOS, NO_HASHTAG_LIMIT, SPEED_3X, CAMERA_EXTRAS, PIP_FEED, HIDE_PASSKEY, NO_MOTION_SENSORS, NO_TRACKERS, UPLOAD_ORIGINAL,
-            NO_NAGS, HIDE_TAB_FRIENDS, HIDE_TAB_SHOP, HIDE_TAB_CREATE, HIDE_TAB_INBOX};
+            NO_NAGS, HIDE_TAB_FRIENDS, HIDE_TAB_SHOP, HIDE_TAB_CREATE, HIDE_TAB_INBOX,
+            HIDE_TOP_SHOP, HIDE_TOP_EXPLORE, HIDE_TOP_STEM, HIDE_TOP_FRIENDS, HIDE_TOP_FOLLOWING, HIDE_TOP_NEARBY};
 
     private static final Map<String, Boolean> DEFAULTS = new ConcurrentHashMap<>();
     private static final Map<String, Boolean> FLAGS = new ConcurrentHashMap<>();
@@ -258,6 +272,7 @@ final class Prefs {
         DEFAULTS.put(ACCOUNT_DATE, false);
         DEFAULTS.put(LIVE_RECORD, false);
         DEFAULTS.put(LIVE_UNBLUR, false);
+        DEFAULTS.put(LIVE_PIP, false);
         DEFAULTS.put(LIVE_ENIGMA, false);
         DEFAULTS.put(PROMO, true);
         DEFAULTS.put(AI_CONTENT, false);
@@ -319,10 +334,17 @@ final class Prefs {
         DEFAULTS.put(SPEED_3X, false);
         DEFAULTS.put(CAMERA_EXTRAS, false);
         DEFAULTS.put(NO_NAGS, false);
+        DEFAULTS.put(HIDE_PHOTOS, false);
         DEFAULTS.put(HIDE_TAB_FRIENDS, false);
         DEFAULTS.put(HIDE_TAB_SHOP, false);
         DEFAULTS.put(HIDE_TAB_CREATE, false);
         DEFAULTS.put(HIDE_TAB_INBOX, false);
+        DEFAULTS.put(HIDE_TOP_SHOP, false);
+        DEFAULTS.put(HIDE_TOP_EXPLORE, false);
+        DEFAULTS.put(HIDE_TOP_STEM, false);
+        DEFAULTS.put(HIDE_TOP_FRIENDS, false);
+        DEFAULTS.put(HIDE_TOP_FOLLOWING, false);
+        DEFAULTS.put(HIDE_TOP_NEARBY, false);
         DEFAULTS.put(STREAK_REMINDER, false);
         DEFAULTS.put(UNFOLLOW_ALERTS, false);
         // Automated messages are opt-in only.
@@ -365,6 +387,7 @@ final class Prefs {
         NUMBERS.put(SLIDESHOW_SECONDS, loaded.getLong(SLIDESHOW_SECONDS, 0));
         NUMBERS.put(DOUBLE_TAP_SEEK_SECONDS, loaded.getLong(DOUBLE_TAP_SEEK_SECONDS, DoubleTapSeekPolicy.DEFAULT_STEP_SECONDS));
         NUMBERS.put(STREAK_REMIND_HOURS, loaded.getLong(STREAK_REMIND_HOURS, StreakReminderPlan.DEFAULT_HOURS));
+        NUMBERS.put(STARTUP_TAB, loaded.getLong(STARTUP_TAB, 0));
         rebuildRules();
     }
 
@@ -372,7 +395,7 @@ final class Prefs {
     private static final String[] TEXT_KEYS = {REGION, FILTER_WORDS, FILTER_AUTHORS, FILTER_COUNTRIES, SPEEDS, TRANSLATE_EXCLUDE,
             STREAK_STICKER, STREAK_STICKER_TITLE, STREAK_STICKER_URL, STREAK_EXCLUDED, FONT_SOURCE, FONT_FILE, FEED_REGION, DOWNLOAD_NAME, DOWNLOAD_FOLDER};
     private static final String[] LONG_KEYS = {FILTER_MIN_LIKES, FILTER_MIN_VIEWS, DURATION_MIN, DURATION_MAX, ACCENT_COLOR, OVERLAY_OPACITY, REFRESH_RATE, HD_BITRATE, STREAK_TIME, QUALITY_WIFI, QUALITY_MOBILE, DOWNLOAD_PLACE, SLIDESHOW_SECONDS, DOUBLE_TAP_SEEK_SECONDS,
-            STREAK_REMIND_HOURS};
+            STREAK_REMIND_HOURS, STARTUP_TAB};
 
     /** All settings as JSON, for a backup the user keeps wherever they like. */
     static String export() {
@@ -541,6 +564,7 @@ final class Prefs {
         if (on(ACCENT)) value.append(number(ACCENT_COLOR));
         if (on(FONT)) value.append(text(FONT_SOURCE)).append(text(FONT_FILE));
         if (on(FEED_REGION_OWN)) value.append(text(FEED_REGION));
+        value.append('|').append(number(STARTUP_TAB));
         return value.toString();
     }
 

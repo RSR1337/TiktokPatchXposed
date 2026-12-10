@@ -65,27 +65,37 @@ final class LiveReveal {
         return ENIGMA_PARAM.matcher(url).replaceAll("$1can_recognize_enigma_role=true");
     }
 
-    private static int hookLiveSettings(ClassLoader loader) {
+    interface BooleanOverride {
+        Boolean get(String key);
+    }
+
+    static int hookLiveBooleanSettings(ClassLoader loader, boolean skipExposureCheck, BooleanOverride lookup) {
         Class<?> manager = Hooks.findClass(LIVE_SETTINGS, loader);
         if (manager == null) return 0;
         int count = 0;
         for (Method method : Reflect.methods(manager)) {
             Class<?> result = method.getReturnType();
             if ((result != boolean.class && result != Boolean.class)
-                    || Modifier.isAbstract(method.getModifiers())) continue;
+                    || Modifier.isAbstract(method.getModifiers())
+                    || (skipExposureCheck && "isRealPreciseExposure".equals(method.getName()))) continue;
             int keyIndex = firstStringArg(method.getParameterTypes());
             if (keyIndex < 0) continue;
             if (Hooks.tryHook(method, new Hooks.Hook() {
                 @Override protected void after(Hooks.Call param) {
-                    if (!Prefs.on(Prefs.LIVE_UNBLUR) || param.hasThrowable()) return;
+                    if (param.hasThrowable()) return;
                     Object key = param.args[keyIndex];
-                    if (key instanceof String && shouldOverrideLiveSetting((String) key)) {
-                        param.setResult(Boolean.FALSE);
-                    }
+                    if (!(key instanceof String)) return;
+                    Boolean override = lookup.get((String) key);
+                    if (override != null) param.setResult(override);
                 }
             })) count++;
         }
         return count;
+    }
+
+    private static int hookLiveSettings(ClassLoader loader) {
+        return hookLiveBooleanSettings(loader, false,
+                key -> Prefs.on(Prefs.LIVE_UNBLUR) && shouldOverrideLiveSetting(key) ? Boolean.FALSE : null);
     }
 
     private static int hookFuzzyConfig(ClassLoader loader) {
