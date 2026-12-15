@@ -35,7 +35,6 @@ final class Module {
             run("remember clear display", () -> CleanScreen.install(loader));
             run("resume position", () -> ResumePosition.install(loader));
             run("auto-scroll", () -> AutoScroll.install(loader));
-            run("double tap like", () -> DoubleTapLike.install(loader));
             run("double tap seek", () -> DoubleTapSeek.install(loader));
             run("comment copy", () -> CommentCopy.install(loader));
             run("comment media", () -> CommentMedia.install(loader));
@@ -107,6 +106,10 @@ final class Module {
         run("code index", () -> Discovery.init(app));
         run("bottom bar", () -> InterfaceTweaks.installTabBar(loader));
         run("LIVE flags", () -> LiveRegion.install(loader));
+        run("double tap like", () -> DoubleTapLike.install(loader));
+        if (Prefs.on(Prefs.BLOCK_HOLD_REPOST)) {
+            run("hold repost", () -> QuickRepostGuard.install(loader));
+        }
         run("friend card", () -> FeedFilter.installCardInsertion(loader));
         run("seen videos", () -> SeenVideos.install(app, loader));
         run("stories seen", () -> StoriesSeen.install(app, loader));

@@ -329,6 +329,7 @@ final class MediaDownload {
     }
 
     static Uri pending(ContentResolver resolver, Target target, String name, String mime) {
+        if (Build.VERSION.SDK_INT < 29) return null;
         ContentValues values = new ContentValues();
         values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
         values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
@@ -344,6 +345,7 @@ final class MediaDownload {
     }
 
     private static Uri collection(DownloadFormat.Kind kind) {
+        // Settings can still render the path example on Android 8.1 and 9.
         if (Build.VERSION.SDK_INT < 29) {
             if (kind == DownloadFormat.Kind.PHOTO) return MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
             if (kind == DownloadFormat.Kind.AUDIO) return MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;

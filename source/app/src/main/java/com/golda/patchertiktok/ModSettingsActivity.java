@@ -56,6 +56,7 @@ public final class ModSettingsActivity extends Activity {
     private Locale locale;
     private FrameLayout stack;
     private View restartBar;
+    private boolean reserveRestartSpace;
     private Object backCallback;
     private FrameLayout root;
     /** The open bottom sheet's layer, or null. */
@@ -86,7 +87,6 @@ public final class ModSettingsActivity extends Activity {
                 == Configuration.UI_MODE_NIGHT_YES;
         int accent = Prefs.on(Prefs.ACCENT) ? 0xFF000000 | (int) Prefs.number(Prefs.ACCENT_COLOR) : 0;
         palette = Palette.settings(dark, dark && Prefs.on(Prefs.AMOLED), accent);
-        setupWindow();
 
         root = new FrameLayout(this);
         // The settings UI is hosted inside TikTok, so apply direction explicitly for Arabic.
@@ -119,6 +119,8 @@ public final class ModSettingsActivity extends Activity {
             return insets;
         });
         setContentView(root);
+        // Insets control requires an installed decor view on some Android versions.
+        setupWindow();
         push(mainPage(), false);
         // Opened from the unfollow notification: its list, with the main page behind it.
         if (Notices.PAGE_FOLLOWERS.equals(getIntent().getStringExtra(Notices.PAGE_EXTRA))) push(followersPage(), false);
@@ -427,7 +429,7 @@ public final class ModSettingsActivity extends Activity {
         GHOST(S.SECTION_PRIVACY, Glyph.Kind.GHOST, 0xFF6B7280),
         REGION(S.SECTION_REGION, Glyph.Kind.GLOBE, 0xFF1FA2FF),
         STREAKS(S.SECTION_STREAKS, Glyph.Kind.FLAME, 0xFFFF6A2B),
-        ACCOUNT(S.SECTION_ACCOUNT, Glyph.Kind.PERSON, 0xFFEC4899),
+        ACCOUNT(S.ACCOUNT_TOOLS, Glyph.Kind.ACCOUNT, 0xFF6B7280),
         LAB(S.SECTION_LAB, Glyph.Kind.FLASK, 0xFF6B7280);
 
         final S title;
@@ -472,16 +474,19 @@ public final class ModSettingsActivity extends Activity {
             new Setting(Category.FEED, S.GROUP_FILTERS, S.HIDE_SEEN, S.HIDE_SEEN_DESC, Prefs.HIDE_SEEN),
             new Setting(Category.FEED, S.GROUP_FILTERS, S.CUSTOM_FILTER, S.CUSTOM_FILTER_DESC, Prefs.CUSTOM_FILTER),
             new Setting(Category.PLAYBACK, S.GROUP_PLAYBACK, S.AUTO_SCROLL, S.AUTO_SCROLL_DESC, Prefs.AUTO_SCROLL),
-            new Setting(Category.PLAYBACK, S.GROUP_PLAYBACK, S.NO_DOUBLE_TAP_LIKE, S.NO_DOUBLE_TAP_LIKE_DESC, Prefs.NO_DOUBLE_TAP_LIKE),
+            new Setting(Category.PLAYBACK, S.GROUP_PLAYBACK, S.EXTRA_AUTO_SCROLL, S.EXTRA_AUTO_SCROLL_DESC, Prefs.EXTRA_AUTO_SCROLL),
             new Setting(Category.PLAYBACK, S.GROUP_PLAYBACK, S.DOUBLE_TAP_SEEK, S.DOUBLE_TAP_SEEK_DESC, Prefs.DOUBLE_TAP_SEEK),
             new Setting(Category.PLAYBACK, S.GROUP_PLAYBACK, S.REMEMBER_SPEED, S.REMEMBER_SPEED_DESC, Prefs.REMEMBER_SPEED),
+            new Setting(Category.PLAYBACK, S.GROUP_PLAYBACK, S.SPEED_3X, S.SPEED_3X_DESC, Prefs.SPEED_3X),
+            new Setting(Category.PLAYBACK, S.GROUP_PLAYBACK, S.EXTRA_GESTURES, S.EXTRA_GESTURES_DESC, Prefs.EXTRA_GESTURES),
             new Setting(Category.PLAYBACK, S.GROUP_PLAYBACK, S.RESUME_POSITION, S.RESUME_POSITION_DESC, Prefs.RESUME_POSITION),
             new Setting(Category.PLAYBACK, S.GROUP_PLAYBACK, S.UNMUTE, S.UNMUTE_DESC, Prefs.UNMUTE),
-            new Setting(Category.PLAYBACK, S.GROUP_PLAYBACK, S.SPEED_3X, S.SPEED_3X_DESC, Prefs.SPEED_3X),
+            new Setting(Category.PLAYBACK, S.GROUP_PLAYBACK, S.EXTRA_BACKGROUND_PLAY, null, Prefs.EXTRA_BACKGROUND_PLAY),
             new Setting(Category.PLAYBACK, S.GROUP_SCREEN, S.REMEMBER_CLEAN, S.REMEMBER_CLEAN_DESC, Prefs.REMEMBER_CLEAN),
             new Setting(Category.PLAYBACK, S.GROUP_SCREEN, S.SMART_FILL, S.SMART_FILL_DESC, Prefs.SMART_FILL),
             new Setting(Category.PLAYBACK, S.GROUP_SCREEN, S.SEEKBAR, S.SEEKBAR_DESC, Prefs.SEEKBAR),
             new Setting(Category.PLAYBACK, S.GROUP_SCREEN, S.EXACT_TIME, S.EXACT_TIME_DESC, Prefs.EXACT_TIME),
+            new Setting(Category.PLAYBACK, S.GROUP_SCREEN, S.EXTRA_FEED_DATE, null, Prefs.EXTRA_FEED_DATE),
             new Setting(Category.PLAYBACK, S.GROUP_SCREEN, S.EXACT_COUNTS, S.EXACT_COUNTS_DESC, Prefs.EXACT_COUNTS),
             new Setting(Category.PLAYBACK, S.GROUP_SCREEN, S.PIP_FEED, S.PIP_FEED_DESC, Prefs.PIP_FEED),
             new Setting(Category.PLAYBACK, S.GROUP_SCREEN, S.LIVE_PIP, S.LIVE_PIP_DESC, Prefs.LIVE_PIP),
@@ -502,6 +507,7 @@ public final class ModSettingsActivity extends Activity {
             new Setting(Category.INTERFACE, S.GROUP_PROFILE, S.MESSAGE_TIME, S.MESSAGE_TIME_DESC, Prefs.MESSAGE_TIME),
             new Setting(Category.INTERFACE, S.GROUP_PROFILE, S.READ_ALL, S.READ_ALL_DESC, Prefs.READ_ALL),
             new Setting(Category.INTERFACE, S.GROUP_PROFILE, S.KEEP_UNSENT, S.KEEP_UNSENT_DESC, Prefs.KEEP_UNSENT),
+            new Setting(Category.INTERFACE, S.GROUP_PROFILE, S.EXTRA_CHAT_ARCHIVE, null, Prefs.EXTRA_CHAT_ARCHIVE),
             new Setting(Category.INTERFACE, S.GROUP_TOP_TABS, S.HIDE_TOP_SHOP, null, Prefs.HIDE_TOP_SHOP),
             new Setting(Category.INTERFACE, S.GROUP_TOP_TABS, S.HIDE_TOP_EXPLORE, null, Prefs.HIDE_TOP_EXPLORE),
             new Setting(Category.INTERFACE, S.GROUP_TOP_TABS, S.HIDE_TOP_STEM, null, Prefs.HIDE_TOP_STEM),
@@ -514,8 +520,9 @@ public final class ModSettingsActivity extends Activity {
             new Setting(Category.INTERFACE, S.GROUP_TABS, S.HIDE_TAB_INBOX, S.HIDE_TAB_INBOX_DESC, Prefs.HIDE_TAB_INBOX),
             new Setting(Category.SOCIAL, null, S.COPY_COMMENT, S.COPY_COMMENT_DESC, Prefs.COPY_COMMENT_TEXT),
             new Setting(Category.SOCIAL, null, S.AUTO_TRANSLATE, S.AUTO_TRANSLATE_DESC, Prefs.AUTO_TRANSLATE),
-            new Setting(Category.SOCIAL, null, S.COMMENT_REPOSTS, S.COMMENT_REPOSTS_DESC, Prefs.COMMENT_REPOSTS),
-            new Setting(Category.SOCIAL, null, S.SELF_REPOST, S.SELF_REPOST_DESC, Prefs.SELF_REPOST),
+            new Setting(Category.SOCIAL, null, S.EXTRA_FAVORITES, S.EXTRA_FAVORITES_DESC, Prefs.EXTRA_FAVORITES),
+            new Setting(Category.SOCIAL, null, S.EXTRA_COMMENT_MEDIA, S.EXTRA_COMMENT_MEDIA_DESC, Prefs.EXTRA_COMMENT_MEDIA),
+            new Setting(Category.SOCIAL, null, S.EXTRA_COMMENT_TOOLS, null, Prefs.EXTRA_COMMENT_TOOLS),
             new Setting(Category.SOCIAL, null, S.COMMENT_PHOTOS, S.COMMENT_PHOTOS_DESC, Prefs.COMMENT_PHOTOS),
             new Setting(Category.SOCIAL, null, S.AUTHOR_REGION, S.AUTHOR_REGION_DESC, Prefs.AUTHOR_REGION),
             new Setting(Category.SOCIAL, null, S.REGION_DETAILS, S.REGION_DETAILS_DESC, Prefs.REGION_DETAILS),
@@ -558,8 +565,10 @@ public final class ModSettingsActivity extends Activity {
             new Setting(Category.REGION, null, S.FEED_REGION_OWN, S.FEED_REGION_OWN_DESC, Prefs.FEED_REGION_OWN),
             new Setting(Category.STREAKS, null, S.AUTO_STREAK, S.AUTO_STREAK_DESC, Prefs.AUTO_STREAK),
             new Setting(Category.STREAKS, null, S.STREAK_REMINDER, S.STREAK_REMINDER_DESC, Prefs.STREAK_REMINDER),
+            new Setting(Category.ACCOUNT, null, S.BLOCK_HOLD_REPOST, S.BLOCK_HOLD_REPOST_DESC, Prefs.BLOCK_HOLD_REPOST),
+            new Setting(Category.ACCOUNT, null, S.COMMENT_REPOSTS, S.COMMENT_REPOSTS_DESC, Prefs.COMMENT_REPOSTS),
+            new Setting(Category.ACCOUNT, null, S.SELF_REPOST, S.SELF_REPOST_DESC, Prefs.SELF_REPOST),
             new Setting(Category.ACCOUNT, null, S.UNFOLLOW_ALERTS, S.UNFOLLOW_ALERTS_DESC, Prefs.UNFOLLOW_ALERTS),
-            new Setting(Category.LAB, null, S.EXTRA_FEATURES, S.EXTRA_FEATURES_DESC, Prefs.EXTRA_FEATURES),
             new Setting(Category.LAB, null, S.NO_LOGIN_WALL, S.NO_LOGIN_WALL_DESC, Prefs.NO_LOGIN_WALL),
             new Setting(Category.LAB, null, S.NO_HASHTAG_LIMIT, S.NO_HASHTAG_LIMIT_DESC, Prefs.NO_HASHTAG_LIMIT),
             new Setting(Category.LAB, null, S.CAMERA_EXTRAS, S.CAMERA_EXTRAS_DESC, Prefs.CAMERA_EXTRAS),
@@ -743,14 +752,6 @@ public final class ModSettingsActivity extends Activity {
     private void accountTools(LinearLayout card) {
         android.content.Context app = getApplicationContext();
         navigation(card, I18n.get(S.FOLLOWERS_CHECK), null, view -> push(followersPage(), true));
-        navigation(card, I18n.get(S.REPOST_PURGE), null, view -> openSheet(purgeSheet(S.REPOST_PURGE, S.REPOST_PURGE_COUNTING,
-                S.REPOST_PURGE_CONFIRM, S.REPOST_PURGE_NONE, new Purge<RepostCleaner.Repost>() {
-                    @Override public List<RepostCleaner.Repost> list() throws Exception { return RepostCleaner.list(app); }
-
-                    @Override public int remove(List<RepostCleaner.Repost> items, RepostCleaner.Progress progress) throws Exception {
-                        return RepostCleaner.remove(app, items, progress);
-                    }
-                })));
         navigation(card, I18n.get(S.LIKES_PURGE), null, view -> openSheet(purgeSheet(S.LIKES_PURGE, S.LIKES_PURGE_COUNTING,
                 S.LIKES_PURGE_CONFIRM, S.LIKES_PURGE_NONE, profilePurge(app, ProfileCleaner.Kind.LIKES))));
         navigation(card, I18n.get(S.FAVORITES_PURGE), null, view -> openSheet(purgeSheet(S.FAVORITES_PURGE, S.FAVORITES_PURGE_COUNTING,
@@ -1150,7 +1151,7 @@ public final class ModSettingsActivity extends Activity {
             {"message time", "MESSAGE_TIME"}, {"chat menu", "CHAT_STICKER"}, {"hd upload", "HD_UPLOAD"},
             {"read receipts", "GHOST_READ"}, {"read all", "READ_ALL"},
             {"stories seen", "GHOST_STORIES"}, {"native auto-scroll", "AUTO_SCROLL"}, {"auto-scroll share panel", "AUTO_SCROLL"},
-            {"unsent messages", "KEEP_UNSENT"}, {"double tap like", "NO_DOUBLE_TAP_LIKE"}, {"double tap seek", "DOUBLE_TAP_SEEK"}, {"LIVE record", "LIVE_RECORD"}, {"LIVE reveal", "LIVE_UNBLUR"}, {"LIVE PiP", "LIVE_PIP"},
+            {"unsent messages", "KEEP_UNSENT"}, {"double tap like", "DOUBLE_TAP_ACTION"}, {"hold repost", "BLOCK_HOLD_REPOST"}, {"double tap seek", "DOUBLE_TAP_SEEK"}, {"LIVE record", "LIVE_RECORD"}, {"LIVE reveal", "LIVE_UNBLUR"}, {"LIVE PiP", "LIVE_PIP"},
             {"bottom tabs", "GROUP_TABS"}, {"tabs", "GROUP_TABS"}, {"bottom bar", "GROUP_TABS"}, {"startup tab", "STARTUP_TAB"}, {"no nags", "NO_NAGS"}, {"streak reminder", "STREAK_REMINDER"}, {"unfollow alerts", "UNFOLLOW_ALERTS"}};
 
     private View statusPage() {
@@ -1303,11 +1304,26 @@ public final class ModSettingsActivity extends Activity {
     private void showResults(LinearLayout results, String query) {
         results.removeAllViews();
         LinearLayout card = null;
+        String gestures = I18n.get(S.DOUBLE_TAP_ACTION) + " " + I18n.get(S.NO_DOUBLE_TAP_LIKE)
+                + " " + I18n.get(S.DOUBLE_TAP_COMMENTS) + " " + I18n.get(S.DOUBLE_TAP_LIKE);
+        if (gestures.toLowerCase(locale).contains(query)) {
+            card = card(results);
+            doubleTapRow(card);
+        }
+        if (I18n.get(S.REPOST_PURGE).toLowerCase(locale).contains(query)) {
+            if (card == null) card = card(results);
+            navigation(card, I18n.get(S.REPOST_PURGE), null, view -> {
+                hideKeyboard(view);
+                push(categoryPage(Category.ACCOUNT), true);
+            });
+        }
         for (Setting setting : SETTINGS) {
             String title = I18n.get(setting.title);
             String description = setting.description == null ? "" : I18n.get(setting.description);
             String group = I18n.get(setting.category.title);
-            if (!(title + " " + description + " " + group).toLowerCase(locale).contains(query)) continue;
+            if (!(title + " " + description + " " + group).toLowerCase(locale).contains(query)
+                    && !(java.util.Arrays.asList(Prefs.EXTRA_GROUPS).contains(setting.key)
+                    && I18n.get(S.EXTRA_FEATURES).toLowerCase(locale).contains(query))) continue;
             if (card == null) card = card(results);
             toggle(card, setting.title, setting.description, setting.key);
         }
@@ -1328,14 +1344,98 @@ public final class ModSettingsActivity extends Activity {
         }
     }
 
+    private static S doubleTapLabel(String action) {
+        if ("comments".equals(action)) return S.DOUBLE_TAP_COMMENTS;
+        return "like".equals(action) ? S.DOUBLE_TAP_LIKE : S.DOUBLE_TAP_NONE;
+    }
+
+    /** The gesture is a choice, not a boolean. Keep it outside the switch counters. */
+    private TextView doubleTapRow(LinearLayout card) {
+        TextView value = navigation(card, I18n.get(S.DOUBLE_TAP_ACTION), I18n.get(doubleTapLabel(Prefs.doubleTapAction())),
+                view -> {
+                    hideKeyboard(view);
+                    openSheet(doubleTapSheet((LinearLayout) view));
+                });
+        value.setTag(Prefs.DOUBLE_TAP_ACTION);
+        value.setSingleLine(false);
+        value.setMaxLines(2);
+        value.setHorizontallyScrolling(false);
+        value.setMaxWidth(Math.min(dp(154), getResources().getDisplayMetrics().widthPixels / 3));
+        ((View) value.getParent()).setTag(S.DOUBLE_TAP_ACTION);
+        return value;
+    }
+
+    private View doubleTapSheet(LinearLayout anchor) {
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        sheetHeader(content, I18n.get(S.DOUBLE_TAP_ACTION), I18n.get(S.DOUBLE_TAP_HINT));
+        String current = Prefs.doubleTapAction();
+        for (String action : new String[]{"like", "comments", "none"}) {
+            boolean selected = action.equals(current);
+            String label = I18n.get(doubleTapLabel(action));
+            LinearLayout option = row(content);
+            texts(option, label, null);
+            option.setTag(doubleTapLabel(action));
+            option.setSelected(selected);
+            option.setContentDescription(label);
+            option.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+                @Override public void onInitializeAccessibilityNodeInfo(View view, android.view.accessibility.AccessibilityNodeInfo node) {
+                    super.onInitializeAccessibilityNodeInfo(view, node);
+                    node.setClassName("android.widget.RadioButton");
+                    node.setCheckable(true);
+                    node.setChecked(selected);
+                }
+            });
+            ImageView mark = new ImageView(this);
+            mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            mark.setImageDrawable(radio(selected));
+            option.addView(mark, new LinearLayout.LayoutParams(dp(22), dp(22)));
+            option.setOnClickListener(Safe.click("double tap choice", view -> {
+                if (sheet == null || !anchor.isAttachedToWindow()) return;
+                if (!action.equals(Prefs.doubleTapAction())) {
+                    Prefs.setDoubleTapAction(action);
+                    view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                }
+                // A result created by the legacy search is not part of the category's sync list.
+                TextView value = anchor.findViewWithTag(Prefs.DOUBLE_TAP_ACTION);
+                if (value != null) value.setText(label);
+                closeSheet();
+            }));
+        }
+        return capped(content);
+    }
+
+    /** Navigation and search must never start a repost scan or a removal. */
+    private void accountActions(Page page) {
+        android.content.Context app = getApplicationContext();
+        page.content.addView(new View(this), new LinearLayout.LayoutParams(-1, dp(12)));
+        LinearLayout remove = row(page.card());
+        remove.setTag(S.REPOST_PURGE);
+        LinearLayout labels = texts(remove, I18n.get(S.REPOST_PURGE), I18n.get(S.REPOST_PURGE_HINT));
+        ((TextView) labels.getChildAt(0)).setTextColor(palette.accent);
+        ImageView arrow = new ImageView(this);
+        arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        arrow.setImageDrawable(new Glyph(Glyph.Kind.CHEVRON, palette.chevron, dp(18)));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(18), dp(18));
+        params.setMarginStart(dp(10));
+        remove.addView(arrow, params);
+        remove.setOnClickListener(Safe.click("count reposts", view -> {
+            if (sheet != null || pages.peek() != page.root) return;
+            openSheet(purgeSheet(S.REPOST_PURGE, S.REPOST_PURGE_COUNTING,
+                S.REPOST_PURGE_CONFIRM, S.REPOST_PURGE_NONE, new Purge<RepostCleaner.Repost>() {
+                    @Override public List<RepostCleaner.Repost> list() throws Exception { return RepostCleaner.list(app); }
+
+                    @Override public int remove(List<RepostCleaner.Repost> items, RepostCleaner.Progress progress) throws Exception {
+                        return RepostCleaner.remove(app, items, progress);
+                    }
+                }));
+        }));
+    }
+
     private View categoryPage(Category category) {
         Page page = new Page(I18n.get(category.title), true);
         if (category == Category.REGION) {
             buildRegion(page, page.card());
-            return page.root;
-        }
-        if (category == Category.ACCOUNT) {
-            accountTools(page.card());
             return page.root;
         }
         if (category == Category.STREAKS) {
@@ -1350,14 +1450,23 @@ public final class ModSettingsActivity extends Activity {
         S group = null;
         for (Setting setting : SETTINGS) {
             if (setting.category != category) continue;
+            if (Prefs.UNFOLLOW_ALERTS.equals(setting.key)) continue; // Shown on the follower details page.
             if (card == null || setting.group != group) {
                 group = setting.group;
                 if (group != null) page.section(I18n.get(group));
                 card = page.card();
                 if (group == S.GROUP_TOP_TABS) startupTabRow(card, syncs);
             }
+            if (Prefs.AUTO_SCROLL.equals(setting.key)) {
+                TextView action = doubleTapRow(card);
+                syncs.add(() -> action.setText(I18n.get(doubleTapLabel(Prefs.doubleTapAction()))));
+            }
             toggle(card, setting.title, setting.description, setting.key);
             extras(card, setting.key, syncs);
+        }
+        if (category == Category.ACCOUNT) {
+            accountActions(page);
+            accountTools(page.card());
         }
         if (category == Category.INTERFACE) opacityRow(page);
         for (Runnable sync : syncs) sync.run();
@@ -3280,7 +3389,7 @@ public final class ModSettingsActivity extends Activity {
             Prefs.UNMUTE, Prefs.SELF_REPOST, Prefs.HD_UPLOAD, Prefs.GHOST_ONLINE, Prefs.GHOST_READ,
             Prefs.COMMENT_PHOTOS, Prefs.NO_HASHTAG_LIMIT, Prefs.CAMERA_EXTRAS, Prefs.HIDE_ROOT, Prefs.PIP_FEED,
             Prefs.PREFER_H264, Prefs.PHOTO_BEST, Prefs.NO_MOTION_SENSORS, Prefs.NO_TIKTOK_ANALYTICS, Prefs.UPLOAD_ORIGINAL,
-            Prefs.FEED_REGION_OWN, Prefs.KEEP_UNSENT, Prefs.NO_DOUBLE_TAP_LIKE, Prefs.ACCOUNT_DATE, Prefs.LIVE_RECORD, Prefs.COMMENT_NO_LIMIT, Prefs.CLASSIC_EMOJI, Prefs.OFFLINE_MORE,
+            Prefs.FEED_REGION_OWN, Prefs.KEEP_UNSENT, Prefs.ACCOUNT_DATE, Prefs.LIVE_RECORD, Prefs.COMMENT_NO_LIMIT, Prefs.CLASSIC_EMOJI, Prefs.OFFLINE_MORE,
             Prefs.NO_NAGS, Prefs.HIDE_TAB_FRIENDS, Prefs.HIDE_TAB_SHOP, Prefs.HIDE_TAB_CREATE, Prefs.STREAK_REMINDER, Prefs.UNFOLLOW_ALERTS, Prefs.LIVE_FEED, Prefs.HIDE_TAB_INBOX,
             Prefs.HIDE_TOP_SHOP, Prefs.HIDE_TOP_EXPLORE, Prefs.HIDE_TOP_STEM, Prefs.HIDE_TOP_FRIENDS, Prefs.HIDE_TOP_FOLLOWING, Prefs.HIDE_TOP_NEARBY,
             Prefs.LIVE_REGION, Prefs.LIVE_UNBLUR, Prefs.LIVE_ENIGMA, Prefs.LIVE_PIP};
@@ -3390,19 +3499,22 @@ public final class ModSettingsActivity extends Activity {
 
     private void updateRestartBar(boolean animate) {
         boolean show = Prefs.restartPending();
-        boolean shown = restartBar.getVisibility() == View.VISIBLE && restartBar.getAlpha() > 0f;
-        if (show == shown) return;
+        // The current alpha can still be zero one frame after a request to show.
+        if (show == reserveRestartSpace) return;
+        reserveRestartSpace = show;
+        restartBar.animate().cancel();
         if (!show) {
             // Leaves the way it came, faster than it arrived.
             if (animate && motion()) {
                 restartBar.animate().alpha(0f).translationY(dp(12)).setDuration(150).setInterpolator(PRESS)
-                        .withEndAction(() -> restartBar.setVisibility(View.GONE)).start();
+                        .withEndAction(() -> {
+                            if (!reserveRestartSpace) restartBar.setVisibility(View.GONE);
+                        }).start();
             } else {
                 restartBar.setVisibility(View.GONE);
             }
             return;
         }
-        restartBar.animate().cancel();
         restartBar.setVisibility(View.VISIBLE);
         restartBar.setAlpha(1f);
         restartBar.setTranslationY(0);

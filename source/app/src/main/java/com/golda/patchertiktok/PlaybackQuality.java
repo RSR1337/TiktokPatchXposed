@@ -1,6 +1,8 @@
 package com.golda.patchertiktok;
 
+import android.Manifest;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.os.SystemClock;
 
@@ -28,7 +30,7 @@ final class PlaybackQuality {
     static final int CAP_720P = 4;
     static final int CAP_576P = 5;
 
-    private static volatile boolean metered;
+    private static volatile Boolean metered;
     private static volatile long checkedAt;
 
     private PlaybackQuality() { }
@@ -71,7 +73,8 @@ final class PlaybackQuality {
         boolean highFps = Prefs.on(Prefs.PREFER_60FPS);
         int wifi = (int) Prefs.number(Prefs.QUALITY_WIFI);
         int mobile = (int) Prefs.number(Prefs.QUALITY_MOBILE);
-        int mode = wifi != mobile && metered(app) ? mobile : wifi;
+        Boolean cellular = metered(app);
+        int mode = cellular == null ? AUTO : (cellular ? mobile : wifi);
         return choose(gears, h264, sdr, highFps, mode);
     }
 
@@ -150,18 +153,23 @@ final class PlaybackQuality {
         return value instanceof Number ? ((Number) value).longValue() : -1;
     }
 
-    /** Mobile data (a metered network), checked at most every few seconds inside TikTok's process. */
-    @android.annotation.SuppressLint("MissingPermission")
-    private static boolean metered(Context app) {
+    /** Unknown network means automatic quality, never an assumption that Wi-Fi is available. */
+    @android.annotation.SuppressLint("MissingPermission") // Runs under the host UID. Check its grant below.
+    private static Boolean metered(Context context) {
         long now = SystemClock.elapsedRealtime();
         if (checkedAt != 0 && now - checkedAt < 5_000L) return metered;
+        Boolean result = null;
         try {
-            ConnectivityManager connectivity = app.getSystemService(ConnectivityManager.class);
-            metered = connectivity != null && connectivity.isActiveNetworkMetered();
+            if (context != null && context.checkSelfPermission(Manifest.permission.ACCESS_NETWORK_STATE)
+                    == PackageManager.PERMISSION_GRANTED) {
+                ConnectivityManager connectivity = context.getSystemService(ConnectivityManager.class);
+                if (connectivity != null) result = connectivity.isActiveNetworkMetered();
+            }
         } catch (RuntimeException error) {
-            metered = false;
+            // Host context or network information unavailable. Keep automatic quality.
         }
+        metered = result;
         checkedAt = now;
-        return metered;
+        return result;
     }
 }
