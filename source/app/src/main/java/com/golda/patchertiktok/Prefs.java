@@ -93,6 +93,7 @@ final class Prefs {
     static final String FILTER_MIN_LIKES = "filter_min_likes";
     static final String FILTER_MIN_VIEWS = "filter_min_views";
     static final String REMEMBER_CLEAN = "remember_clean_screen";
+    static final String SMART_FILL = "smart_fill_screen";
     static final String RESUME_POSITION = "resume_position";
     static final String REMEMBER_SPEED = "remember_speed";
     private static final String PLAYBACK_SPEED = "playback_speed";
@@ -279,6 +280,7 @@ final class Prefs {
         DEFAULTS.put(AI_CONTENT, false);
         DEFAULTS.put(CUSTOM_FILTER, false);
         DEFAULTS.put(REMEMBER_CLEAN, false);
+        DEFAULTS.put(SMART_FILL, false);
         DEFAULTS.put(RESUME_POSITION, false);
         DEFAULTS.put(REMEMBER_SPEED, false);
         DEFAULTS.put(COPY_COMMENT_TEXT, true);
@@ -439,10 +441,10 @@ final class Prefs {
         for (String key : LONG_KEYS) if (json.has(key)) editor.putLong(key, json.optLong(key));
         if (json.has(OLD_VIDEO_DAYS)) editor.putInt(OLD_VIDEO_DAYS, Math.max(1, json.optInt(OLD_VIDEO_DAYS)));
         if (json.has(OLD_VIDEO_HOURS)) editor.putInt(OLD_VIDEO_HOURS, Math.max(0, json.optInt(OLD_VIDEO_HOURS)));
-        editor.commit();
+        boolean saved = editor.commit();
         read(current);
         notifyChanged();
-        return true;
+        return saved;
     }
 
     /** True when a setting that is applied only at startup differs from the running process. */
@@ -524,7 +526,7 @@ final class Prefs {
         for (String key : TEXT_KEYS) editor.remove(key);
         for (String key : LONG_KEYS) editor.remove(key);
         editor.remove(OLD_VIDEO_DAYS).remove(OLD_VIDEO_HOURS).remove(FONT_SOURCE).remove(FONT_FILE);
-        editor.commit();
+        if (!editor.commit()) RuntimeLog.log("settings reset: write failed");
         read(current);
         rebuildRules();
         notifyChanged();

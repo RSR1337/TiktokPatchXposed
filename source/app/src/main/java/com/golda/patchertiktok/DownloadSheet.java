@@ -345,6 +345,10 @@ final class DownloadSheet {
             return false;
         }
 
+        @Override public boolean performClick() {
+            return super.performClick();
+        }
+
         @Override public boolean onTouchEvent(MotionEvent event) {
             track(event);
             switch (event.getActionMasked()) {
@@ -365,7 +369,9 @@ final class DownloadSheet {
                         velocity = null;
                     }
                     dragging = false;
-                    if (getTranslationY() > getHeight() * 0.25f || (speed > 1200 && getTranslationY() > 0)) {
+                    if (event.getActionMasked() == MotionEvent.ACTION_UP && Math.abs(event.getRawY() - startY) <= slop
+                            && getTranslationY() == 0) performClick();
+                    if (event.getActionMasked() == MotionEvent.ACTION_UP && (getTranslationY() > getHeight() * 0.25f || (speed > 1200 && getTranslationY() > 0))) {
                         close();
                     } else {
                         animate().translationY(0).setStartDelay(0).setDuration(180)

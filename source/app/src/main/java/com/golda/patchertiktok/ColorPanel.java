@@ -31,6 +31,8 @@ final class ColorPanel extends View {
     private final float[] hsv = {0f, 1f, 1f};
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.Path clip = new android.graphics.Path();
+    private final float[] pureHue = {0f, 1f, 1f};
     private final RectF square = new RectF();
     private final RectF strip = new RectF();
     private final int corner;
@@ -73,6 +75,8 @@ final class ColorPanel extends View {
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
         float knob = 11 * density;
         square.set(knob, knob, w - knob, w * 0.62f);
+        clip.rewind();
+        clip.addRoundRect(square, corner, corner, android.graphics.Path.Direction.CW);
         float top = square.bottom + 20 * density;
         strip.set(knob, top, w - knob, top + 14 * density);
         int[] colors = new int[7];
@@ -84,8 +88,6 @@ final class ColorPanel extends View {
     @Override protected void onDraw(Canvas canvas) {
         if (plane == null || planeHue != hsv[0]) buildPlane();
         canvas.save();
-        android.graphics.Path clip = new android.graphics.Path();
-        clip.addRoundRect(square, corner, corner, android.graphics.Path.Direction.CW);
         canvas.clipPath(clip);
         canvas.drawBitmap(plane, null, square, paint);
         canvas.restore();
@@ -99,7 +101,8 @@ final class ColorPanel extends View {
         float y = square.top + (1f - (hsv[2] - MIN_VALUE) / (1f - MIN_VALUE)) * square.height();
         knob(canvas, x, y, Color.HSVToColor(hsv));
         float hx = strip.left + hsv[0] / 360f * strip.width();
-        knob(canvas, hx, strip.centerY(), Color.HSVToColor(new float[]{hsv[0], 1f, 1f}));
+        pureHue[0] = hsv[0];
+        knob(canvas, hx, strip.centerY(), Color.HSVToColor(pureHue));
     }
 
     private void knob(Canvas canvas, float x, float y, int fill) {
@@ -125,6 +128,12 @@ final class ColorPanel extends View {
         planeHue = hsv[0];
     }
 
+    @Override public boolean performClick() {
+        super.performClick();
+        if (listener != null) listener.onColor(color(), true);
+        return true;
+    }
+
     @Override public boolean onTouchEvent(MotionEvent event) {
         float x = event.getX();
         float y = event.getY();
@@ -147,6 +156,9 @@ final class ColorPanel extends View {
                 if (listener != null) listener.onColor(color(), false);
                 return true;
             case MotionEvent.ACTION_UP:
+                if (dragging != 0) performClick();
+                dragging = 0;
+                return true;
             case MotionEvent.ACTION_CANCEL:
                 if (dragging != 0 && listener != null) listener.onColor(color(), true);
                 dragging = 0;

@@ -303,7 +303,7 @@ final class FeedFilter {
         return minSeconds > 0 && seconds < minSeconds || maxSeconds > 0 && seconds > maxSeconds;
     }
 
-    private static boolean isPhoto(Object aweme) {
+    static boolean isPhoto(Object aweme) {
         if (aweme == null) return false;
         Object type = Reflect.call(aweme, "getAwemeType");
         Integer code = type instanceof Number ? ((Number) type).intValue() : null;

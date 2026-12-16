@@ -209,7 +209,7 @@ final class LiveRecord {
     }
 
     private static TextView create(Activity activity, ViewGroup root) {
-        TextView view = new TextView(activity);
+        TextView view = new RecordButton(activity);
         view.setTag(TAG);
         view.setTextColor(0xFFFFFFFF);
         view.setTypeface(Typeface.DEFAULT_BOLD);
@@ -223,7 +223,6 @@ final class LiveRecord {
         view.setBackground(pill);
         view.setElevation(dp(activity, 4));
         view.setOnClickListener(Safe.click("LIVE record button", clicked -> tapped(activity)));
-        view.setOnTouchListener(new Drag(activity));
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-2, -2, Gravity.START | Gravity.CENTER_VERTICAL);
         params.setMarginStart(dp(activity, 8));
         root.addView(view, params);
@@ -278,52 +277,53 @@ final class LiveRecord {
         return app.getSharedPreferences(POSITION, Context.MODE_PRIVATE);
     }
 
-    private static final class Drag implements View.OnTouchListener {
+    private static final class RecordButton extends TextView {
         private final int slop;
         private float downX, downY, fromX, fromY;
         private boolean moving;
 
-        Drag(Context context) {
+        RecordButton(Context context) {
+            super(context);
             slop = ViewConfiguration.get(context).getScaledTouchSlop();
         }
 
-        @Override public boolean onTouch(View view, MotionEvent event) {
+        @Override public boolean performClick() {
+            return super.performClick();
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent event) {
             try {
-                return touch(view, event);
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        downX = event.getRawX();
+                        downY = event.getRawY();
+                        fromX = getTranslationX();
+                        fromY = getTranslationY();
+                        moving = false;
+                        touched(this);
+                        return true;
+                    case MotionEvent.ACTION_MOVE:
+                        float dx = event.getRawX() - downX;
+                        float dy = event.getRawY() - downY;
+                        if (!moving && Math.hypot(dx, dy) > slop) moving = true;
+                        if (moving) place(this, fromX + dx, fromY + dy);
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        if (moving) {
+                            positions(getContext()).edit()
+                                    .putFloat("x", getTranslationX()).putFloat("y", getTranslationY()).apply();
+                        } else if (event.getActionMasked() == MotionEvent.ACTION_UP) {
+                            performClick();
+                        }
+                        touched(this);
+                        return true;
+                    default:
+                        return true;
+                }
             } catch (Throwable error) {
                 Safe.log("LIVE record drag", error);
                 return false;
-            }
-        }
-
-        private boolean touch(View view, MotionEvent event) {
-            switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    downX = event.getRawX();
-                    downY = event.getRawY();
-                    fromX = view.getTranslationX();
-                    fromY = view.getTranslationY();
-                    moving = false;
-                    touched(view);
-                    return true;
-                case MotionEvent.ACTION_MOVE:
-                    float dx = event.getRawX() - downX;
-                    float dy = event.getRawY() - downY;
-                    if (!moving && Math.hypot(dx, dy) > slop) moving = true;
-                    if (moving) place(view, fromX + dx, fromY + dy);
-                    return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    if (moving) {
-                        positions(view.getContext()).edit()
-                                .putFloat("x", view.getTranslationX()).putFloat("y", view.getTranslationY()).apply();
-                    } else if (event.getActionMasked() == MotionEvent.ACTION_UP) {
-                        view.performClick();
-                    }
-                    touched(view);
-                    return true;
-                default:
-                    return true;
             }
         }
     }
@@ -699,10 +699,17 @@ final class LiveRecord {
             }
         }
 
-        private static boolean lowOnSpace() {
+        private boolean lowOnSpace() {
+            java.io.File volume = Environment.getExternalStorageDirectory();
             try {
-                return Environment.getExternalStorageDirectory().getUsableSpace() < MIN_FREE;
-            } catch (Throwable error) {
+                android.os.storage.StorageManager storage = app.getSystemService(android.os.storage.StorageManager.class);
+                if (storage != null) return storage.getAllocatableBytes(storage.getUuidForPath(volume)) < MIN_FREE;
+            } catch (IOException | RuntimeException unavailable) {
+                // Some external volumes do not expose allocation quotas.
+            }
+            try {
+                return new android.os.StatFs(volume.getPath()).getAvailableBytes() < MIN_FREE;
+            } catch (IllegalArgumentException unavailable) {
                 return false;
             }
         }

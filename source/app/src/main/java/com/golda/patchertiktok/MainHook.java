@@ -15,7 +15,7 @@ public final class MainHook implements IXposedHookLoadPackage {
     @Override
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) {
         if (!Module.targets(lpparam.packageName) || !Hooks.attach(new Legacy())) return;
-        Module.load(lpparam.packageName, lpparam.processName, lpparam.classLoader);
+        Module.load(lpparam.packageName, lpparam.processName, lpparam.classLoader, lpparam.appInfo);
     }
 
     private static final class Legacy implements Hooks.Backend {

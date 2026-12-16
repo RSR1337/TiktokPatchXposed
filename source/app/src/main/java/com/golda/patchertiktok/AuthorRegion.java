@@ -138,7 +138,7 @@ final class AuthorRegion {
 
     private static int id(View view) {
         if (dateId == 0) {
-            dateId = view.getResources().getIdentifier(DATE_LABEL, "id", view.getContext().getPackageName());
+            dateId = Views.hostId(view, DATE_LABEL);
             if (dateId == 0) dateId = -1;
         }
         return dateId;

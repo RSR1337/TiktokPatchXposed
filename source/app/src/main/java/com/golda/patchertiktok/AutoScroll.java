@@ -79,11 +79,13 @@ final class AutoScroll {
         currentAweme.setAccessible(true);
         playerAbility.setAccessible(true);
         pager.setAccessible(true);
+        Prefs.listen(SmartFill::settingsChanged);
         for (Method method : Reflect.methods(panelType)) {
             if (!"onRenderFirstFrame".equals(method.getName()) || method.getReturnType() != void.class) continue;
             Hooks.hook(method, new Hooks.Hook() {
                 @Override protected void after(Hooks.Call param) {
                     shown = new WeakReference<>(param.thisObject);
+                    SmartFill.refresh();
                     // The panel is remembered even when off, so the switch can start right away.
                     if (!recommended(param.thisObject)) started(param.thisObject);
                 }
@@ -491,6 +493,17 @@ final class AutoScroll {
         Object value = Reflect.call(feedPanel, "getActivity");
         if (!(value instanceof Activity)) value = Reflect.get(feedPanel, "activity");
         return value instanceof Activity ? (Activity) value : null;
+    }
+
+    /** Reuse the first-frame panel even when automatic scrolling is disabled. */
+    static ViewGroup videoPager() {
+        Object current = shown.get();
+        if (current == null) return null;
+        Object item = invoke(currentAweme, current);
+        if (item == null || FeedFilter.isLive(item) || FeedFilter.isPhoto(item)
+                || ResumePosition.duration(item) <= 0) return null;
+        Object view = invoke(pager, current);
+        return view instanceof ViewGroup ? (ViewGroup) view : null;
     }
 
     private static Object invoke(Method method, Object target) {

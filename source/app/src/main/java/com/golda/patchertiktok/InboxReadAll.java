@@ -69,9 +69,21 @@ final class InboxReadAll {
         tab.setOnLongClickListener(view -> {
             if (!Prefs.on(Prefs.READ_ALL)) return false;
             view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            if (RUNNING.compareAndSet(false, true)) new Thread(Safe.run("read all", () -> offer(view)), "tpx-read-all").start();
+            request(view);
             return true;
         });
+    }
+
+    /** Both entry points only prepare the confirmation sheet. */
+    static void request(View anchor) {
+        if (!Prefs.on(Prefs.READ_ALL)) return;
+        if (allChats == null) {
+            toast(anchor, I18n.get(I18n.S.READ_ALL_FAILED));
+            return;
+        }
+        if (RUNNING.compareAndSet(false, true)) {
+            new Thread(Safe.run("read all", () -> offer(anchor)), "tpx-read-all").start();
+        }
     }
 
     /** The account's chats and TikTok's bulk action, looked up off the main thread. */
@@ -124,7 +136,7 @@ final class InboxReadAll {
     /** TikTok-style sheet: "Read all" with the number of chats that have unread messages. */
     private static void show(View tab, Batch batch) {
         android.app.Activity activity = Views.activity(tab.getContext());
-        if (activity == null || activity.isFinishing()) return;
+        if (!tab.isAttachedToWindow() || activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         if (batch == null || (batch.unread > 0 && batch.bulk == null)) {
             toast(tab, I18n.get(I18n.S.READ_ALL_FAILED));
             return;

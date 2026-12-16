@@ -337,7 +337,7 @@ public final class ModSettingsActivity extends Activity {
         if (Build.VERSION.SDK_INT < 33) return;
         android.window.OnBackInvokedDispatcher dispatcher = getOnBackInvokedDispatcher();
         if (pages.size() > 1 && backCallback == null) {
-            android.window.OnBackInvokedCallback callback = Build.VERSION.SDK_INT >= 34 ? predictiveBack() : this::pop;
+            android.window.OnBackInvokedCallback callback = predictiveBack();
             dispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
             backCallback = callback;
         } else if (pages.size() <= 1 && backCallback != null) {
@@ -346,8 +346,9 @@ public final class ModSettingsActivity extends Activity {
         }
     }
 
-    @android.annotation.TargetApi(34)
     private android.window.OnBackInvokedCallback predictiveBack() {
+        if (Build.VERSION.SDK_INT < 33) return null;
+        if (Build.VERSION.SDK_INT < 34) return this::pop;
         return new android.window.OnBackAnimationCallback() {
             @Override public void onBackStarted(android.window.BackEvent event) {
                 View previous = previousPage();
@@ -478,6 +479,7 @@ public final class ModSettingsActivity extends Activity {
             new Setting(Category.PLAYBACK, S.GROUP_PLAYBACK, S.UNMUTE, S.UNMUTE_DESC, Prefs.UNMUTE),
             new Setting(Category.PLAYBACK, S.GROUP_PLAYBACK, S.SPEED_3X, S.SPEED_3X_DESC, Prefs.SPEED_3X),
             new Setting(Category.PLAYBACK, S.GROUP_SCREEN, S.REMEMBER_CLEAN, S.REMEMBER_CLEAN_DESC, Prefs.REMEMBER_CLEAN),
+            new Setting(Category.PLAYBACK, S.GROUP_SCREEN, S.SMART_FILL, S.SMART_FILL_DESC, Prefs.SMART_FILL),
             new Setting(Category.PLAYBACK, S.GROUP_SCREEN, S.SEEKBAR, S.SEEKBAR_DESC, Prefs.SEEKBAR),
             new Setting(Category.PLAYBACK, S.GROUP_SCREEN, S.EXACT_TIME, S.EXACT_TIME_DESC, Prefs.EXACT_TIME),
             new Setting(Category.PLAYBACK, S.GROUP_SCREEN, S.EXACT_COUNTS, S.EXACT_COUNTS_DESC, Prefs.EXACT_COUNTS),
@@ -1365,7 +1367,13 @@ public final class ModSettingsActivity extends Activity {
 
     /** Rows that refine a switch: shown under it, and only while it is on. */
     private void extras(LinearLayout card, String key, List<Runnable> syncs) {
-        if (Prefs.BURN_IN.equals(key)) {
+        if (Prefs.READ_ALL.equals(key)) {
+            TextView action = navigation(card, I18n.get(S.READ_ALL_ACTION), null, InboxReadAll::request);
+            View row = (View) action.getParent();
+            subOption(row);
+            syncs.add(() -> row.setVisibility(Prefs.on(Prefs.READ_ALL) && Prefs.on(Prefs.HIDE_TAB_INBOX)
+                    ? View.VISIBLE : View.GONE));
+        } else if (Prefs.BURN_IN.equals(key)) {
             View dim = toggle(card, S.BURN_IN_DIM, S.BURN_IN_DIM_DESC, Prefs.BURN_IN_DIM);
             subOption(dim);
             syncs.add(() -> dim.setVisibility(Prefs.on(Prefs.BURN_IN) ? View.VISIBLE : View.GONE));
@@ -1482,10 +1490,11 @@ public final class ModSettingsActivity extends Activity {
         slider.setProgress(percent - 10);
         slider.setProgressTintList(ColorStateList.valueOf(palette.trackOn));
         slider.setThumbTintList(ColorStateList.valueOf(palette.trackOn));
-        value.setText(percent + "%");
+        java.text.NumberFormat percentFormat = java.text.NumberFormat.getPercentInstance();
+        value.setText(percentFormat.format(percent / 100.0));
         slider.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean user) {
-                value.setText((progress + 10) + "%");
+                value.setText(percentFormat.format((progress + 10) / 100.0));
             }
             @Override public void onStartTrackingTouch(android.widget.SeekBar bar) { }
             @Override public void onStopTrackingTouch(android.widget.SeekBar bar) {
@@ -2151,7 +2160,7 @@ public final class ModSettingsActivity extends Activity {
         nameParams.setMarginStart(dp(10));
         head.addView(name, nameParams);
         TextView days = new TextView(this);
-        days.setText("125");
+        days.setText(java.text.NumberFormat.getIntegerInstance().format(125));
         days.setTextColor(palette.textSecondary);
         days.setTextSize(13);
         days.setTypeface(Fonts.semibold(this));
@@ -2634,7 +2643,7 @@ public final class ModSettingsActivity extends Activity {
             }
             PICTURE_CACHE.put(id, bytes);
             try {
-                android.graphics.drawable.Drawable picture = Build.VERSION.SDK_INT >= 28 ? decoded(bytes, dp(72)) : still(bytes);
+                android.graphics.drawable.Drawable picture = decoded(bytes, dp(72));
                 runOnUiThread(() -> {
                     view.setImageDrawable(picture);
                     if (Build.VERSION.SDK_INT >= 28 && picture instanceof android.graphics.drawable.AnimatedImageDrawable) {
@@ -2648,8 +2657,8 @@ public final class ModSettingsActivity extends Activity {
         }));
     }
 
-    @android.annotation.TargetApi(28)
-    private static android.graphics.drawable.Drawable decoded(byte[] bytes, int limit) throws java.io.IOException {
+    private android.graphics.drawable.Drawable decoded(byte[] bytes, int limit) throws java.io.IOException {
+        if (Build.VERSION.SDK_INT < 28) return still(bytes);
         return android.graphics.ImageDecoder.decodeDrawable(
                 android.graphics.ImageDecoder.createSource(java.nio.ByteBuffer.wrap(bytes)),
                 (decoder, info, source) -> {
@@ -3166,21 +3175,6 @@ public final class ModSettingsActivity extends Activity {
         row.addView(toggle, params);
         row.setContentDescription(texts.getContentDescription());
         texts.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        // The switch reacts the moment the finger lands, not when it lifts.
-        row.setOnTouchListener((view, event) -> {
-            switch (event.getActionMasked()) {
-                case android.view.MotionEvent.ACTION_DOWN:
-                    toggle.press(true);
-                    break;
-                case android.view.MotionEvent.ACTION_UP:
-                case android.view.MotionEvent.ACTION_CANCEL:
-                    toggle.press(false);
-                    break;
-                default:
-                    break;
-            }
-            return false;
-        });
         row.setOnClickListener(Safe.click("settings", view -> {
             boolean value = !toggle.checked();
             toggle.setChecked(value, true);

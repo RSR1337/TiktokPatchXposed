@@ -25,7 +25,7 @@ final class StreakSender {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final java.util.concurrent.Executor LATE = java.util.concurrent.Executors.newSingleThreadExecutor();
     private final Object service;
-    private final Context context;
+    private final android.app.Application context;
     private final ClassLoader loader;
     private final Method sendMethod;
     private final Class<?> callbackType;
@@ -34,7 +34,7 @@ final class StreakSender {
     private final SharedPreferences legacy;
     private final SharedPreferences friendLedger;
 
-    StreakSender(Context context, ClassLoader loader) throws ReflectiveOperationException {
+    StreakSender(android.app.Application context, ClassLoader loader) throws ReflectiveOperationException {
         this.context = context;
         this.loader = loader;
         Object resolved;

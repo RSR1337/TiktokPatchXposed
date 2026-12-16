@@ -13,6 +13,12 @@ final class Views {
 
     private Views() { }
 
+    // The host APK supplies these names and changes their numeric IDs between builds.
+    @android.annotation.SuppressLint("DiscouragedApi")
+    static int hostId(View view, String name) {
+        return view.getResources().getIdentifier(name, "id", view.getContext().getPackageName());
+    }
+
     /** The activity behind a context, through its wrappers. */
     static Activity activity(Context context) {
         for (int depth = 0; context != null && depth < 10; depth++) {

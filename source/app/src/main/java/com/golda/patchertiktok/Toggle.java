@@ -19,7 +19,7 @@ import android.view.animation.PathInterpolator;
  *   <li>the check mark is drawn along its stroke as the color arrives.</li>
  * </ul>
  * Every change starts from the current position, so a second tap reverses it mid-way.
- * The owning row handles clicks and calls {@link #press}.
+ * The owning row handles clicks and propagates its pressed state.
  */
 @android.annotation.SuppressLint("ViewConstructor")
 final class Toggle extends View {
@@ -50,6 +50,11 @@ final class Toggle extends View {
         mark.setStrokeCap(Paint.Cap.ROUND);
         mark.setStrokeJoin(Paint.Join.ROUND);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+    }
+
+    @Override public void setPressed(boolean down) {
+        if (down != isPressed()) press(down);
+        super.setPressed(down);
     }
 
     boolean checked() { return checked; }

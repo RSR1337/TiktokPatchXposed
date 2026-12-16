@@ -11,6 +11,7 @@ import android.text.Layout;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -65,12 +66,38 @@ final class RegionCard {
         listen(label);
     }
 
+    // A flag is a sub-target. performClick() on TikTok's label opens the author's profile.
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
     private static void listen(TextView label) {
         Object current = Reflect.get(Reflect.get(label, "mListenerInfo"), "mOnTouchListener");
         if (current instanceof FlagTap) return;
         if (current == null && Hooks.getExtra(label, TAP) != null) return;
         Hooks.setExtra(label, TAP, Boolean.TRUE);
+        // Preserve any accessibility delegate already installed by TikTok.
+        Object delegate = Build.VERSION.SDK_INT >= 29 ? label.getAccessibilityDelegate()
+                : Reflect.get(label, "mAccessibilityDelegate");
+        if (delegate == null) label.setAccessibilityDelegate(FLAG_ACTION);
         label.setOnTouchListener(new FlagTap(current instanceof View.OnTouchListener ? (View.OnTouchListener) current : null));
+    }
+
+    private static final int SHOW_REGION = 0x7f000000 | View.generateViewId();
+    private static final View.AccessibilityDelegate FLAG_ACTION = new View.AccessibilityDelegate() {
+        @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+            super.onInitializeAccessibilityNodeInfo(host, info);
+            if (hasFlag(host)) info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
+                    SHOW_REGION, I18n.get(I18n.S.REGION_DETAILS)));
+        }
+
+        @Override public boolean performAccessibilityAction(View host, int action, android.os.Bundle args) {
+            if (action != SHOW_REGION || !hasFlag(host)) return super.performAccessibilityAction(host, action, args);
+            Safe.run("region card", () -> open((TextView) host)).run();
+            return true;
+        }
+    };
+
+    private static boolean hasFlag(View host) {
+        return host instanceof TextView && Prefs.on(Prefs.AUTHOR_REGION) && Prefs.on(Prefs.REGION_DETAILS)
+                && Hooks.getExtra(host, SOURCE) != null && RegionFlag.at(((TextView) host).getText().toString()) >= 0;
     }
 
     private static final class FlagTap implements View.OnTouchListener {
@@ -84,6 +111,8 @@ final class RegionCard {
             this.previous = previous;
         }
 
+        // The flag has its own accessibility action. Leave the host's click listener intact.
+        @android.annotation.SuppressLint("ClickableViewAccessibility")
         @Override public boolean onTouch(View view, MotionEvent event) {
             try {
                 if (handle((TextView) view, event)) return true;
@@ -97,8 +126,7 @@ final class RegionCard {
         private boolean handle(TextView label, MotionEvent event) {
             int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
-                tracking = Prefs.on(Prefs.AUTHOR_REGION) && Prefs.on(Prefs.REGION_DETAILS) && Hooks.getExtra(label, SOURCE) != null
-                        && onFlag(label, event.getX(), event.getY());
+                tracking = hasFlag(label) && onFlag(label, event.getX(), event.getY());
                 still = tracking;
                 downX = event.getX();
                 downY = event.getY();

@@ -164,7 +164,7 @@ final class Overlay {
      */
     private static void adoptDate(View view) {
         if (!(view.getParent() instanceof android.view.ViewGroup)) return;
-        int id = view.getResources().getIdentifier(DATE_LABEL, "id", view.getContext().getPackageName());
+        int id = Views.hostId(view, DATE_LABEL);
         View date = id == 0 ? null : ((android.view.ViewGroup) view.getParent()).findViewById(id);
         if (date == null || date == view || PARTS.containsKey(date)) return;
         PARTS.put(date, CAPTION);

@@ -158,8 +158,8 @@ final class BugReport {
     }
 
     /** A freeze trace is text: its start. A native tombstone is binary: its readable words. */
-    @android.annotation.TargetApi(30)
     private static String trace(android.app.ApplicationExitInfo exit, boolean text) {
+        if (Build.VERSION.SDK_INT < 30) return null;
         try (java.io.InputStream in = exit.getTraceInputStream()) {
             if (in == null) return null;
             // A tombstone holds every thread and memory dumps, often a few megabytes; the crashing

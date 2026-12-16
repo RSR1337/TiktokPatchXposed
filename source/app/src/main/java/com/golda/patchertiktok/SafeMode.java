@@ -2,7 +2,6 @@ package com.golda.patchertiktok;
 
 import android.os.Handler;
 import android.os.Looper;
-import android.os.Process;
 
 import java.io.File;
 import java.io.FileWriter;
@@ -28,9 +27,8 @@ final class SafeMode {
     static boolean active() { return active; }
 
     /** Called as TikTok's main process loads, before anything else is hooked. */
-    static void enter(String packageName) {
-        File cache = new File("/data/user/" + Process.myUid() / 100_000 + "/" + packageName + "/cache");
-        if (!cache.isDirectory()) cache = new File("/data/data/" + packageName + "/cache");
+    static void enter(File data) {
+        File cache = new File(data, "cache");
         file = new File(cache, FILE);
         long now = System.currentTimeMillis();
         int count = 0;

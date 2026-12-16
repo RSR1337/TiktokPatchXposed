@@ -22,6 +22,11 @@ final class Relocated {
     private static final Map<String, String> FOUND = new ConcurrentHashMap<>();
     private static DexFinder finder;
     private static File store;
+    private static File files;
+
+    static void setDataDir(File data) {
+        files = new File(data, "files");
+    }
     private static String build;
 
     private Relocated() { }
@@ -124,9 +129,8 @@ final class Relocated {
         if (paths.isEmpty()) return;
         File apk = new File(paths.iterator().next());
         build = apk.getPath() + ":" + apk.lastModified();
-        String packageName = packageOf(apk);
-        if (packageName == null) return;
-        store = new File("/data/data/" + packageName + "/files/tpx_relocated.txt");
+        if (files == null) return;
+        store = new File(files, "tpx_relocated.txt");
         try {
             if (!store.isFile()) return;
             List<String> lines = java.nio.file.Files.readAllLines(store.toPath(), StandardCharsets.UTF_8);
@@ -153,14 +157,5 @@ final class Relocated {
         } catch (Throwable unwritable) {
             // Kept for this run only.
         }
-    }
-
-    /** The package name from an installed APK path (/data/app/~~x/<package>-y/base.apk). */
-    private static String packageOf(File apk) {
-        File folder = apk.getParentFile();
-        if (folder == null) return null;
-        String name = folder.getName();
-        int dash = name.indexOf('-');
-        return dash > 0 ? name.substring(0, dash) : null;
     }
 }

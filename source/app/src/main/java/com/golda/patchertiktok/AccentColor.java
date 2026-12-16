@@ -226,7 +226,7 @@ final class AccentColor {
         if (brand == null) {
             // Pictures kept on the GPU cannot be read; a small copy is checked once instead.
             android.graphics.Bitmap readable = bitmap;
-            if (android.os.Build.VERSION.SDK_INT >= 26 && bitmap.getConfig() == android.graphics.Bitmap.Config.HARDWARE) {
+            if (bitmap.getConfig() == android.graphics.Bitmap.Config.HARDWARE) {
                 try {
                     readable = bitmap.copy(android.graphics.Bitmap.Config.ARGB_8888, false);
                 } catch (RuntimeException unreadable) {
@@ -381,9 +381,9 @@ final class AccentColor {
             if (current == 2) return;
             android.content.SharedPreferences.Editor editor = modes.edit().putInt("dark_mode", 2);
             if (!modes.contains(saved)) editor.putInt(saved, current);
-            editor.commit();
+            editor.apply();
         } else if (modes.contains(saved)) {
-            modes.edit().putInt("dark_mode", modes.getInt(saved, 1)).remove(saved).commit();
+            modes.edit().putInt("dark_mode", modes.getInt(saved, 1)).remove(saved).apply();
         }
     }
 

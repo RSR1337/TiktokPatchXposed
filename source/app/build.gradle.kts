@@ -9,7 +9,7 @@ android {
     defaultConfig {
         applicationId = "com.golda.patchertiktok"
         minSdk = 27
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 54
         versionName = "4.5.0"
     }

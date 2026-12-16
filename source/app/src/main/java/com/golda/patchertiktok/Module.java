@@ -19,10 +19,14 @@ final class Module {
         return TARGETS[0].equals(packageName) || TARGETS[1].equals(packageName);
     }
 
-    static void load(String packageName, String processName, ClassLoader loader) {
+    static void load(String packageName, String processName, ClassLoader loader, android.content.pm.ApplicationInfo info) {
         if (!targets(packageName) || !LOADED.compareAndSet(false, true)) return;
         boolean main = packageName.equals(processName);
-        if (main) run("safe mode", () -> SafeMode.enter(packageName));
+        if (info != null && info.dataDir != null) {
+            java.io.File data = new java.io.File(info.dataDir);
+            Relocated.setDataDir(data);
+            if (main) run("safe mode", () -> SafeMode.enter(data));
+        }
 
         if (main && !SafeMode.active()) {
             // These hooks read their toggle on every call, so they are safe before settings load.

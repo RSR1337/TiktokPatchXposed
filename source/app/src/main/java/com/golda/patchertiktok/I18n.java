@@ -100,7 +100,7 @@ final class I18n {
         GROUP_TOP_TABS, HIDE_TOP_SHOP, HIDE_TOP_EXPLORE, HIDE_TOP_STEM, HIDE_TOP_FRIENDS, HIDE_TOP_FOLLOWING, HIDE_TOP_NEARBY,
         STARTUP_TAB, STARTUP_TAB_DESC, STARTUP_TAB_FOOTER,
         STARTUP_DEFAULT, STARTUP_FOLLOWING, STARTUP_FRIENDS, STARTUP_EXPLORE, STARTUP_STEM, STARTUP_NEARBY,
-        LIVE_PIP, LIVE_PIP_DESC
+        LIVE_PIP, LIVE_PIP_DESC, SMART_FILL, SMART_FILL_DESC
     }
 
     private static final Map<String, String[]> TABLES = new HashMap<>();
@@ -196,7 +196,8 @@ final class I18n {
                 "Top tabs", "Hide Shop (top)", "Hide Explore", "Hide STEM", "Hide Friends (top)", "Hide Following", "Hide Nearby",
                 "Startup tab", "Top tab opened when TikTok starts", "Opens the chosen top tab instead of For You if it is available on your account. Leave on Default if you prefer For You.",
                 "Default (For You)", "Following", "Friends", "Explore", "STEM", "Nearby",
-                "Keep LIVE PiP open", "Prevents the LIVE floating window from closing automatically and allows resuming the room when returning to TikTok"
+                "Keep LIVE PiP open", "Prevents the LIVE floating window from closing automatically and allows resuming the room when returning to TikTok",
+                "Smart fill screen", "Extend suitable portrait videos behind translucent tabs. Up to 20% of the picture may be cropped."
         });
         TABLES.put("ru", new String[]{
                 "TiktokPatchXposed", "Лента",
@@ -288,7 +289,8 @@ final class I18n {
                 "Верхние вкладки", "Скрыть «Магазин» (верх)", "Скрыть «Обзор»", "Скрыть «STEM»", "Скрыть «Друзья» (верх)", "Скрыть «Подписки»", "Скрыть «Рядом»",
                 "Стартовая вкладка", "Какая верхняя вкладка открывается при запуске", "Открывает выбранную вкладку вместо «Рекомендаций», если она доступна в вашем аккаунте.",
                 "По умолчанию (Рекомендации)", "Подписки", "Друзья", "Обзор", "STEM", "Рядом",
-                "Не закрывать PiP эфира", "Не даёт плавающему окну эфира закрываться автоматически и позволяет вернуться в трансляцию при возврате в TikTok"
+                "Не закрывать PiP эфира", "Не даёт плавающему окну эфира закрываться автоматически и позволяет вернуться в трансляцию при возврате в TikTok",
+                "Умное заполнение экрана", "Показывать подходящие вертикальные видео под полупрозрачной панелью вкладок. Обрезается до 20% кадра."
         });
         TABLES.put("uk", new String[]{
                 "TiktokPatchXposed", "Стрічка",
@@ -380,7 +382,8 @@ final class I18n {
                 "Верхні вкладки", "Приховати «Магазин» (верх)", "Приховати «Огляд»", "Приховати «STEM»", "Приховати «Друзі» (верх)", "Приховати «Підписки»", "Приховати «Поруч»",
                 "Стартова вкладка", "Яка верхня вкладка відкривається під час запуску", "Відкриває вибрану вкладку замість «Для вас», якщо вона доступна у вашому акаунті.",
                 "Типово (Для вас)", "Підписки", "Друзі", "Огляд", "STEM", "Поруч",
-                "Не закривати PiP ефіру", "Не дає плаваючому вікну ефіру закриватися автоматично й дозволяє повернутися до трансляції після повернення в TikTok"
+                "Не закривати PiP ефіру", "Не дає плаваючому вікну ефіру закриватися автоматично й дозволяє повернутися до трансляції після повернення в TikTok",
+                "Розумне заповнення екрана", "Показувати сумісні вертикальні відео під напівпрозорими вкладками. Обрізається до 20% кадру."
         });
         TABLES.put("de", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -472,7 +475,8 @@ final class I18n {
                 "Obere Tabs", "„Shop“ (oben) ausblenden", "„Entdecken“ ausblenden", "„STEM“ ausblenden", "„Freunde“ (oben) ausblenden", "„Folge ich“ ausblenden", "„In der Nähe“ ausblenden",
                 "Start-Tab", "Oberer Tab, der beim Start geöffnet wird", "Öffnet beim Start den gewählten Tab statt „Für dich“, sofern verfügbar.",
                 "Standard (Für dich)", "Folge ich", "Freunde", "Entdecken", "STEM", "In der Nähe",
-                "LIVE-PiP offen halten", "Verhindert das automatische Schließen des LIVE-Bild-in-Bild-Fensters und ermöglicht die Rückkehr in den Stream"
+                "LIVE-PiP offen halten", "Verhindert das automatische Schließen des LIVE-Bild-in-Bild-Fensters und ermöglicht die Rückkehr in den Stream",
+                "Bildschirm intelligent ausfüllen", "Passende Hochformatvideos hinter der halbtransparenten Tableiste anzeigen. Bis zu 20 % Beschnitt."
         });
         TABLES.put("es", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -564,7 +568,8 @@ final class I18n {
                 "Pestañas superiores", "Ocultar Tienda (arriba)", "Ocultar Explorar", "Ocultar STEM", "Ocultar Amigos (arriba)", "Ocultar Siguiendo", "Ocultar Cerca",
                 "Pestaña inicial", "Pestaña superior que se abre al iniciar", "Abre la pestaña elegida en lugar de Para ti si está disponible en tu cuenta.",
                 "Predeterminada (Para ti)", "Siguiendo", "Amigos", "Explorar", "STEM", "Cerca",
-                "Mantener PiP en LIVE", "Evita que la ventana flotante del LIVE se cierre automáticamente y permite reanudar la sala al volver a TikTok"
+                "Mantener PiP en LIVE", "Evita que la ventana flotante del LIVE se cierre automáticamente y permite reanudar la sala al volver a TikTok",
+                "Relleno inteligente", "Extiende vídeos verticales compatibles detrás de la barra semitransparente. Recorta hasta un 20 %."
         });
         TABLES.put("pt", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -656,7 +661,8 @@ final class I18n {
                 "Abas superiores", "Ocultar Loja (topo)", "Ocultar Explorar", "Ocultar STEM", "Ocultar Amigos (topo)", "Ocultar Seguindo", "Ocultar Perto",
                 "Aba inicial", "Aba superior aberta ao iniciar o TikTok", "Abre a aba escolhida em vez de Para você, se disponível na sua conta.",
                 "Padrão (Para você)", "Seguindo", "Amigos", "Explorar", "STEM", "Perto",
-                "Manter PiP da LIVE aberto", "Impede que a janela flutuante da LIVE feche sozinha e permite retomar a sala ao voltar para o TikTok"
+                "Manter PiP da LIVE aberto", "Impede que a janela flutuante da LIVE feche sozinha e permite retomar a sala ao voltar para o TikTok",
+                "Preenchimento inteligente", "Estende vídeos verticais compatíveis por trás da barra translúcida. Corta até 20% da imagem."
         });
         TABLES.put("fr", new String[]{
                 "TiktokPatchXposed", "Fil",
@@ -748,7 +754,8 @@ final class I18n {
                 "Onglets du haut", "Masquer Boutique (haut)", "Masquer Explorer", "Masquer STEM", "Masquer Amis (haut)", "Masquer Suivis", "Masquer À proximité",
                 "Onglet de démarrage", "Onglet ouvert au lancement de TikTok", "Ouvre l’onglet choisi au lieu de Pour toi s’il est disponible sur votre compte.",
                 "Par défaut (Pour toi)", "Suivis", "Amis", "Explorer", "STEM", "À proximité",
-                "Garder le PiP LIVE ouvert", "Empêche la fenêtre flottante du LIVE de se fermer automatiquement et permet de reprendre le direct en revenant dans TikTok"
+                "Garder le PiP LIVE ouvert", "Empêche la fenêtre flottante du LIVE de se fermer automatiquement et permet de reprendre le direct en revenant dans TikTok",
+                "Remplissage intelligent", "Étend les vidéos verticales compatibles sous la barre translucide. Recadrage maximal de 20 %."
         });
         TABLES.put("it", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -840,7 +847,8 @@ final class I18n {
                 "Schede in alto", "Nascondi Shop (alto)", "Nascondi Esplora", "Nascondi STEM", "Nascondi Amici (alto)", "Nascondi Seguiti", "Nascondi Nelle vicinanze",
                 "Scheda iniziale", "Scheda superiore aperta all’avvio", "Apre la scheda scelta invece di Per te, se disponibile sul tuo account.",
                 "Predefinita (Per te)", "Seguiti", "Amici", "Esplora", "STEM", "Nelle vicinanze",
-                "Mantieni PiP LIVE aperto", "Impedisce la chiusura automatica della finestra mobile LIVE e consente di riprendere la stanza tornando su TikTok"
+                "Mantieni PiP LIVE aperto", "Impedisce la chiusura automatica della finestra mobile LIVE e consente di riprendere la stanza tornando su TikTok",
+                "Riempimento intelligente", "Estende i video verticali adatti dietro la barra semitrasparente. Ritaglio fino al 20%."
         });
         TABLES.put("pl", new String[]{
                 "TiktokPatchXposed", "Kanał",
@@ -932,7 +940,8 @@ final class I18n {
                 "Górne karty", "Ukryj Sklep (góra)", "Ukryj Odkrywaj", "Ukryj STEM", "Ukryj Znajomi (góra)", "Ukryj Obserwowani", "Ukryj W pobliżu",
                 "Karta startowa", "Górna karta otwierana przy uruchomieniu", "Otwiera wybraną kartę zamiast Dla Ciebie, jeśli jest dostępna na koncie.",
                 "Domyślna (Dla Ciebie)", "Obserwowani", "Znajomi", "Odkrywaj", "STEM", "W pobliżu",
-                "Nie zamykaj PiP LIVE", "Zapobiega automatycznemu zamykaniu pływającego okna LIVE i pozwala wznowić transmisję po powrocie do TikToka"
+                "Nie zamykaj PiP LIVE", "Zapobiega automatycznemu zamykaniu pływającego okna LIVE i pozwala wznowić transmisję po powrocie do TikToka",
+                "Inteligentne wypełnienie ekranu", "Wyświetlaj pasujące pionowe filmy pod półprzezroczystym paskiem kart. Przycięcie do 20% obrazu."
         });
         TABLES.put("tr", new String[]{
                 "TiktokPatchXposed", "Akış",
@@ -1024,7 +1033,8 @@ final class I18n {
                 "Üst sekmeler", "Mağaza’yı gizle (üst)", "Keşfet’i gizle", "STEM’i gizle", "Arkadaşlar’ı gizle (üst)", "Takip Edilenler’i gizle", "Yakındakiler’i gizle",
                 "Başlangıç sekmesi", "TikTok açıldığında açılacak üst sekme", "Hesabınızda mevcutsa Sizin İçin yerine seçilen sekmeyi açar.",
                 "Varsayılan (Sizin İçin)", "Takip Edilenler", "Arkadaşlar", "Keşfet", "STEM", "Yakındakiler",
-                "LIVE PiP penceresini açık tut", "Canlı yayın kayan penceresinin otomatik kapanmasını önler ve TikTok’a dönünce odaya devam etmeyi sağlar"
+                "LIVE PiP penceresini açık tut", "Canlı yayın kayan penceresinin otomatik kapanmasını önler ve TikTok’a dönünce odaya devam etmeyi sağlar",
+                "Akıllı ekran doldurma", "Uygun dikey videoları yarı saydam sekme çubuğunun arkasına genişletir. En fazla %20 kırpılır."
         });
         TABLES.put("id", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -1116,7 +1126,8 @@ final class I18n {
                 "Tab atas", "Sembunyikan Shop (atas)", "Sembunyikan Jelajahi", "Sembunyikan STEM", "Sembunyikan Teman (atas)", "Sembunyikan Mengikuti", "Sembunyikan Sekitar",
                 "Tab awal", "Tab atas yang dibuka saat TikTok dimulai", "Membuka tab pilihan alih-alih Untuk Anda jika tersedia di akun Anda.",
                 "Default (Untuk Anda)", "Mengikuti", "Teman", "Jelajahi", "STEM", "Sekitar",
-                "Pertahankan PiP LIVE tetap terbuka", "Mencegah jendela mengambang LIVE tertutup otomatis dan memungkinkan melanjutkan siaran saat kembali ke TikTok"
+                "Pertahankan PiP LIVE tetap terbuka", "Mencegah jendela mengambang LIVE tertutup otomatis dan memungkinkan melanjutkan siaran saat kembali ke TikTok",
+                "Isi layar cerdas", "Perluas video vertikal yang sesuai di balik bilah tab transparan. Potongan maksimal 20%."
         });
         TABLES.put("ar", new String[]{
                 "TiktokPatchXposed", "الموجز", "حظر الإعلانات", "الإعلانات في الموجز وعند بدء التشغيل وقوائم الفيديو الأخرى", "إخفاء البث المباشر",
@@ -1237,7 +1248,8 @@ final class I18n {
                 "التبويبات العلوية", "إخفاء «المتجر» (علوي)", "إخفاء «استكشاف»", "إخفاء «STEM»", "إخفاء «الأصدقاء» (علوي)", "إخفاء «أتابعهم»", "إخفاء «بالقرب منك»",
                 "تبويب البداية", "التبويب العلوي الذي يُفتح عند تشغيل TikTok", "يفتح التبويب المختار بدلًا من «لك» إذا كان متاحًا في حسابك. اتركه افتراضيًا إذا كنت تفضل «لك».",
                 "الافتراضي (لك)", "أتابعهم", "الأصدقاء", "استكشاف", "STEM", "بالقرب منك",
-                "إبقاء نافذة البث العائمة (PiP)", "يمنع إغلاق النافذة العائمة للبث المباشر تلقائيًا ويتيح استئناف غرفة البث عند العودة إلى TikTok"
+                "إبقاء نافذة البث العائمة (PiP)", "يمنع إغلاق النافذة العائمة للبث المباشر تلقائيًا ويتيح استئناف غرفة البث عند العودة إلى TikTok",
+                "ملء الشاشة الذكي", "تمديد الفيديوهات العمودية المناسبة خلف شريط التبويبات شبه الشفاف مع قصّ ما يصل إلى 20٪ من الصورة."
         });
         TABLES.put("zh", new String[]{
                 "TiktokPatchXposed", "推荐", "屏蔽广告", "推荐流、启动时和其他视频列表中的广告", "隐藏直播", "推荐流中的直播和 LIVE 按钮", "隐藏“你可能认识的人”", "根据你的通讯录推荐的视频",
@@ -1332,7 +1344,8 @@ final class I18n {
                 "顶部标签页", "隐藏“商城”（顶部）", "隐藏“探索”", "隐藏“STEM”", "隐藏“朋友”（顶部）", "隐藏“关注”", "隐藏“附近”",
                 "启动默认标签页", "打开 TikTok 时默认进入的顶部标签页", "若账号支持，将自动打开所选标签页而非“推荐”。",
                 "默认（推荐）", "关注", "朋友", "探索", "STEM", "附近",
-                "保持直播画中画 (PiP)", "防止直播小窗自动关闭，并在返回 TikTok 时恢复进入直播间"
+                "保持直播画中画 (PiP)", "防止直播小窗自动关闭，并在返回 TikTok 时恢复进入直播间",
+                "智能填满屏幕", "将合适的竖屏视频延伸到半透明底栏后方，最多裁剪 20% 的画面。"
         });
     }
 

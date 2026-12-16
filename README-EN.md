@@ -64,6 +64,7 @@ Features marked 🧪 work but are not fully tested. All new features are off by 
 - **Double-tap edges to seek**: double-tap the left or right edge to rewind or skip 5, 10, 15 or 30 seconds.
 - 🧪 **Picture-in-picture**: TikTok's own floating video window.
 - **3× speed** in TikTok's own speed menu.
+- 🧪 **Smart fill screen** extends suitable portrait videos behind translucent bottom tabs (up to 20% crop). Standard playback areas use a 10% crop limit.
 - **Screen refresh rate**: hold 60, 90 or 120 Hz; TikTok no longer lowers it to the video's frame rate.
 - **Own speeds** and **remember speed**.
 - **Resume where you left off**, **keep "Clear display"**.
@@ -80,7 +81,7 @@ Features marked 🧪 work but are not fully tested. All new features are off by 
 - **Interface opacity**, **OLED burn-in protection** and **keep brightness** (TikTok no longer turns it up in the camera and editor).
 - **New profile layout**, 🧪 **account creation date** under the name, **hide stories in the Inbox**.
 - **Time on messages**: under every chat message.
-- **"Read all"**: hold the Inbox tab.
+- **"Read all"**: hold the Inbox tab. If it is hidden, open Interface in the module settings and tap “Read all” under the switch. Confirm to mark chats as read.
 - 🧪 **Keep unsent messages**: a message the other person unsent stays, marked "Unsent" in red; photos, videos and stickers are still in beta.
 
 ### Comments

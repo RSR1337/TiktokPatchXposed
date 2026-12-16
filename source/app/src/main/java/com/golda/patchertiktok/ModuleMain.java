@@ -20,7 +20,7 @@ public final class ModuleMain extends XposedModule {
     public void onPackageReady(PackageReadyParam param) {
         if (!param.isFirstPackage() || !Module.targets(param.getPackageName())) return;
         if (!Hooks.attach(new Modern())) return;
-        Module.load(param.getPackageName(), processName, param.getClassLoader());
+        Module.load(param.getPackageName(), processName, param.getClassLoader(), param.getApplicationInfo());
     }
 
     private final class Modern implements Hooks.Backend {

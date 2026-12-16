@@ -189,7 +189,7 @@ final class MessageTime {
         @Override public void draw(Canvas canvas) {
             if (text == null) return;
             for (int i = 0; bubble == null && i < BUBBLE.length; i++) {
-                int id = row.getResources().getIdentifier(BUBBLE[i], "id", row.getContext().getPackageName());
+                int id = Views.hostId(row, BUBBLE[i]);
                 bubble = id == 0 ? null : row.findViewById(id);
             }
             View target = bubble != null && bubble.getVisibility() == View.VISIBLE && bubble.getWidth() > 0 ? bubble : largest(row);
