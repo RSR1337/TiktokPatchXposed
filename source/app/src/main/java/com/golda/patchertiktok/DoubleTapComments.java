@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-/** Opens the same comment sheet as the visible feed button, without sending touch events. */
+/** Opens the current post’s native comment sheet, including when Overlay hides its button. */
 final class DoubleTapComments {
     private static final String COMPONENT = "com.ss.android.ugc.aweme.feed.assem.videocomment.VideoCommentAssem";
     private static final String ABILITY = "com.ss.android.ugc.aweme.feed.assem.ability.IVideoCommentAbility";
@@ -53,13 +53,21 @@ final class DoubleTapComments {
             }
             if (click == null) return null;
             DoubleTapComments result = new DoubleTapComments(item, click);
-            Method created = type.getDeclaredMethod("onViewCreated", View.class);
-            return Hooks.tryHook(created, new Hooks.Hook() {
+            // Recycled feed cells may attach without a fresh onViewCreated on the UI thread.
+            Hooks.Hook track = new Hooks.Hook() {
                 @Override protected void after(Hooks.Call call) {
                     if (!call.hasThrowable()) result.track(call.thisObject);
                 }
-            }) ? result : null;
-        } catch (ReflectiveOperationException | LinkageError | RuntimeException incompatible) {
+            };
+            boolean installed = false;
+            for (Method method : Reflect.methods(type)) {
+                if (("onViewCreated".equals(method.getName()) || "onViewAttached".equals(method.getName()))
+                        && method.getParameterCount() == 1 && method.getParameterTypes()[0] == View.class) {
+                    installed |= Hooks.tryHook(method, track);
+                }
+            }
+            return installed ? result : null;
+        } catch (LinkageError | RuntimeException incompatible) {
             return null;
         }
     }
@@ -81,7 +89,10 @@ final class DoubleTapComments {
     }
 
     void track(Object component) {
+        // TikTok 48.2.4 can create a cell off the UI thread. Confine the weak set
+        // to the same thread that resolves the current post at gesture time.
         if (Looper.myLooper() == Looper.getMainLooper()) buttons.add(component);
+        else new android.os.Handler(Looper.getMainLooper()).post(() -> buttons.add(component));
     }
 
     void open(Object source, Method[] path) {
@@ -122,12 +133,15 @@ final class DoubleTapComments {
 
     private static boolean available(Activity activity, View view) {
         if (view.getRootView() != activity.getWindow().peekDecorView() || !view.isAttachedToWindow()
-                || !view.isShown() || !view.isEnabled() || !view.isClickable()) return false;
-        // isShown() checks visibility flags, not the opacity of a recycled or fading action rail.
-        for (ViewParent parent = view.getParent(); parent instanceof View; parent = parent.getParent()) {
-            if (((View) parent).getAlpha() <= 0f) return false;
+                || !view.isEnabled() || !view.isClickable()) return false;
+        // Hide buttons keeps the native comment action bound. Never unhide it or
+        // accept a rail that TikTok hid, disabled or faded during a page change.
+        for (View current = view; current != null; ) {
+            if (current.getAlpha() <= 0f) return false;
+            if (current.getVisibility() != View.VISIBLE && !Overlay.hiddenSideButton(current)) return false;
+            ViewParent parent = current.getParent();
+            current = parent instanceof View ? (View) parent : null;
         }
-        if (view.getAlpha() <= 0f) return false;
         Rect visible = new Rect();
         return view.getGlobalVisibleRect(visible) && visible.width() * 2 >= view.getWidth()
                 && visible.height() * 2 >= view.getHeight();

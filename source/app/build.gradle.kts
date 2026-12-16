@@ -7,7 +7,7 @@ val settingsUiTests = providers.gradleProperty("settingsUiTests").orNull == "tru
 
 android {
     namespace = "com.golda.patchertiktok"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.golda.patchertiktok"
@@ -36,7 +36,7 @@ android {
         }
     }
     if (settingsUiTests) {
-        sourceSets.getByName("testDebug").java.srcDir("src/settingsUiTest/java")
+        sourceSets.getByName("testDebug").java.directories.add("src/settingsUiTest/java")
         testOptions.unitTests.isIncludeAndroidResources = true
     }
     packaging {

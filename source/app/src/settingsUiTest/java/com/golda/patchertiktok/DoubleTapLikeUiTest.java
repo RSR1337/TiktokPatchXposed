@@ -136,6 +136,44 @@ public class DoubleTapLikeUiTest {
         assertEquals(0, other.count);
     }
 
+    @Test public void backgroundCreationAndMainThreadAttachmentTrackTheSameCellOnce() throws Exception {
+        comments = new DoubleTapComments(Item.class, Comment.class.getMethod("open", View.class, String.class));
+        Thread creator = new Thread(() -> comments.track(bound));
+        creator.start();
+        creator.join();
+        shadowOf(Looper.getMainLooper()).idle();
+        tap();
+        assertEquals(1, bound.count);
+        comments.track(bound);
+        shadowOf(Looper.getMainLooper()).idleFor(600, TimeUnit.MILLISECONDS);
+        tap();
+        assertEquals(2, bound.count);
+    }
+
+    @Test public void onlySideButtonsHiddenByTheModuleCanOpenComments() {
+        boolean previous = Prefs.on(Prefs.HIDE_BUTTONS);
+        try {
+            Prefs.set(Prefs.HIDE_BUTTONS, true);
+            bound.button.setVisibility(View.INVISIBLE);
+            tap();
+            assertEquals(0, bound.count);
+            bound.button.setVisibility(View.VISIBLE);
+            bound.button.layout(rail.getWidth() - 64, 0, rail.getWidth(), 64);
+            Overlay.hideParts(rail);
+            assertTrue(Overlay.hiddenSideButton(bound.button));
+            rail.setVisibility(View.INVISIBLE);
+            tap();
+            assertEquals(0, bound.count);
+            rail.setVisibility(View.VISIBLE);
+            tap();
+            assertEquals(1, bound.count);
+            assertEquals(View.INVISIBLE, bound.button.getVisibility());
+        } finally {
+            Prefs.set(Prefs.HIDE_BUTTONS, previous);
+            Overlay.hideParts(rail);
+        }
+    }
+
     @Test public void disabledHiddenTransparentOrDetachedButtonsAreIgnored() {
         bound.button.setEnabled(false);
         tap();

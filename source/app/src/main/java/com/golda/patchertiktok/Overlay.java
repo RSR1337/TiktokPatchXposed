@@ -171,6 +171,13 @@ final class Overlay {
         date.getViewTreeObserver().addOnPreDrawListener(Safe.preDraw("overlay", () -> !enforce(date)));
     }
 
+    /** Only our own hidden side buttons remain valid gesture targets. */
+    static boolean hiddenSideButton(View view) {
+        return view.getVisibility() == View.INVISIBLE && Prefs.on(Prefs.HIDE_BUTTONS)
+                && ((OURS.containsKey(view) && BUTTONS.equals(PARTS.get(view)))
+                || BUTTONS.equals(HIDDEN.get(view)));
+    }
+
     /** Applies the switch to one part; true when it was just hidden, so that frame is skipped. */
     private static boolean enforce(View view) {
         String kind = PARTS.get(view);
