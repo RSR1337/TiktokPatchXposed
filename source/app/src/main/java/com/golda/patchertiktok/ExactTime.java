@@ -37,9 +37,8 @@ final class ExactTime {
     private static final ThreadLocal<int[]> SCOPE = ThreadLocal.withInitial(() -> new int[1]);
     /** The feed post's time in seconds while its row state is built, else 0. */
     private static final ThreadLocal<long[]> POST = ThreadLocal.withInitial(() -> new long[1]);
-    /** Nesting depth and whether a date formatter ran while building the feed row state (48.1.4+ inline path). */
-    private static final ThreadLocal<int[]> FEED_DEPTH = ThreadLocal.withInitial(() -> new int[1]);
-    private static final ThreadLocal<boolean[]> FEED_DATE_USED = ThreadLocal.withInitial(() -> new boolean[1]);
+    /** A nested row build must not overwrite the outer row's formatter result. */
+    private static final ThreadLocal<FeedDate> FEED_DATE = new ThreadLocal<>();
     private static volatile Field postTimeField;
 
     private ExactTime() { }
@@ -171,8 +170,9 @@ final class ExactTime {
         int watched = 0;
         for (Method formatter : formatters) {
             if (Hooks.tryHook(formatter, new Hooks.Hook() {
-                @Override protected void before(Hooks.Call param) {
-                    if (FEED_DEPTH.get()[0] > 0) FEED_DATE_USED.get()[0] = true;
+                @Override protected void after(Hooks.Call param) {
+                    FeedDate date = FEED_DATE.get();
+                    if (date != null && !param.hasThrowable()) date.record(param.args[0], param.getResult());
                 }
             })) watched++;
         }
@@ -181,24 +181,17 @@ final class ExactTime {
         for (Method method : stateBuilders) {
             if (!Hooks.tryHook(method, new Hooks.Hook() {
                 @Override protected void before(Hooks.Call param) {
-                    int[] depth = FEED_DEPTH.get();
-                    depth[0]++;
-                    if (depth[0] == 1) FEED_DATE_USED.get()[0] = false;
+                    FeedDate outer = FEED_DATE.get();
+                    if (outer != null || Prefs.on(Prefs.EXACT_TIME)) FEED_DATE.set(new FeedDate(outer));
                 }
 
                 @Override protected void after(Hooks.Call param) {
-                    int[] depth = FEED_DEPTH.get();
-                    boolean formatted = FEED_DATE_USED.get()[0];
-                    if (depth[0] > 0) depth[0]--;
-                    if (depth[0] == 0) FEED_DATE_USED.get()[0] = false;
-                    if (!formatted || !Prefs.on(Prefs.EXACT_TIME) || param.hasThrowable()) return;
-                    Object state = param.getResult();
-                    if (state == null || param.args.length < 2) return;
-                    Object secondsValue = Reflect.call(Reflect.call(param.args[1], "getAweme"), "getCreateTime");
-                    long seconds = secondsValue instanceof Long ? (Long) secondsValue : 0;
-                    long millis = seconds * 1000L;
-                    if (seconds <= 0 || millis < EARLIEST || millis >= System.currentTimeMillis() + 86_400_000L) return;
-                    replaceFeedStateTime(state, millis);
+                    FeedDate date = FEED_DATE.get();
+                    if (date == null) return;
+                    if (date.outer == null) FEED_DATE.remove();
+                    else FEED_DATE.set(date.outer);
+                    if (date.text == null || param.hasThrowable() || !Prefs.on(Prefs.EXACT_TIME)) return;
+                    replaceFeedStateTime(param.getResult(), date, param.args[1]);
                 }
             })) continue;
             hooks++;
@@ -206,7 +199,7 @@ final class ExactTime {
         return hooks == 0 ? 0 : hooks + watched;
     }
 
-    /** Date formatters invoked by the feed view model, excluding play-count or non-date branches. */
+    /** Candidate formatters. The play count has the same (long) -> String signature as a date. */
     private static Set<Method> feedDateFormatters(ClassLoader loader, List<String> calls) {
         Set<Method> found = new LinkedHashSet<>(dateHelpers(loader, calls));
         for (String call : calls) {
@@ -230,13 +223,47 @@ final class ExactTime {
         return found;
     }
 
-    private static void replaceFeedStateTime(Object state, long millis) {
+    static final class FeedDate {
+        private final FeedDate outer;
+        private String text;
+        private long timestamp;
+
+        FeedDate(FeedDate outer) { this.outer = outer; }
+
+        void record(Object input, Object result) {
+            if (!(result instanceof String) || ((String) result).isEmpty()) return;
+            // A highlight passes its repost time in milliseconds. Relative dates pass an int and a unit.
+            if (input instanceof Long) {
+                long millis = (Long) input;
+                if (millis < EARLIEST || millis >= System.currentTimeMillis() + 86_400_000L) return;
+                timestamp = millis;
+            } else if (input instanceof Integer) {
+                timestamp = 0;
+            } else return;
+            text = (String) result;
+        }
+
+        long timeFor(String shown, Object item) {
+            if (text == null || !shown.endsWith(text)) return 0;
+            String prefix = shown.substring(0, shown.length() - text.length()).trim();
+            if (!prefix.isEmpty() && !"·".equals(prefix)) return 0;
+            if (timestamp != 0) return timestamp;
+            Object seconds = Reflect.call(Reflect.call(item, "getAweme"), "getCreateTime");
+            if (!(seconds instanceof Long)) return 0;
+            long value = (Long) seconds;
+            return value >= EARLIEST / 1000L && value < System.currentTimeMillis() / 1000L + 86_400L
+                    ? value * 1000L : 0;
+        }
+    }
+
+    private static void replaceFeedStateTime(Object state, FeedDate date, Object item) {
         Field field = feedTimeField(state);
         if (field == null) return;
         try {
             Object current = field.get(state);
             if (!(current instanceof String) || ((String) current).isEmpty()) return;
-            field.set(state, feedPrefix((String) current) + format(millis));
+            long millis = date.timeFor((String) current, item);
+            if (millis > 0) field.set(state, feedPrefix((String) current) + format(millis));
         } catch (IllegalAccessException ignored) { }
     }
 

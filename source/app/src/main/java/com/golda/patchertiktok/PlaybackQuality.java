@@ -33,7 +33,7 @@ final class PlaybackQuality {
 
     private PlaybackQuality() { }
 
-    static void install(ClassLoader loader) {
+    static void install(Context app, ClassLoader loader) {
         int hooks = 0;
         for (String name : MODELS) {
             Class<?> model = Hooks.findClass(name, loader);
@@ -43,7 +43,7 @@ final class PlaybackQuality {
                 if (!method.getName().equals("setBitRate") || p.length != 1 || p[0] != List.class) continue;
                 Hooks.hook(method, new Hooks.Hook() {
                     @Override protected void before(Hooks.Call param) {
-                        if (param.args[0] instanceof List) param.args[0] = choose((List<?>) param.args[0]);
+                        if (param.args[0] instanceof List) param.args[0] = choose(app, (List<?>) param.args[0]);
                     }
                 });
                 hooks++;
@@ -65,11 +65,13 @@ final class PlaybackQuality {
         RuntimeLog.log("playback quality: lists=" + hooks + " hdr=" + hdr);
     }
 
-    private static List<?> choose(List<?> gears) {
+    private static List<?> choose(Context app, List<?> gears) {
         boolean h264 = Prefs.on(Prefs.PREFER_H264);
         boolean sdr = Prefs.on(Prefs.NO_HDR);
         boolean highFps = Prefs.on(Prefs.PREFER_60FPS);
-        int mode = (int) Prefs.number(metered() ? Prefs.QUALITY_MOBILE : Prefs.QUALITY_WIFI);
+        int wifi = (int) Prefs.number(Prefs.QUALITY_WIFI);
+        int mobile = (int) Prefs.number(Prefs.QUALITY_MOBILE);
+        int mode = wifi != mobile && metered(app) ? mobile : wifi;
         return choose(gears, h264, sdr, highFps, mode);
     }
 
@@ -150,17 +152,16 @@ final class PlaybackQuality {
 
     /** Mobile data (a metered network), checked at most every few seconds inside TikTok's process. */
     @android.annotation.SuppressLint("MissingPermission")
-    private static boolean metered() {
+    private static boolean metered(Context app) {
         long now = SystemClock.elapsedRealtime();
-        if (now - checkedAt < 5_000L) return metered;
-        checkedAt = now;
+        if (checkedAt != 0 && now - checkedAt < 5_000L) return metered;
         try {
-            Context context = (Context) Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
-            ConnectivityManager connectivity = context == null ? null : context.getSystemService(ConnectivityManager.class);
+            ConnectivityManager connectivity = app.getSystemService(ConnectivityManager.class);
             metered = connectivity != null && connectivity.isActiveNetworkMetered();
-        } catch (ReflectiveOperationException | RuntimeException error) {
+        } catch (RuntimeException error) {
             metered = false;
         }
+        checkedAt = now;
         return metered;
     }
 }

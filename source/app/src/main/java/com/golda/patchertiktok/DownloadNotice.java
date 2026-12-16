@@ -24,7 +24,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 final class DownloadNotice {
     private static final String CHANNEL_ID = "tiktokpatchxposed_downloads";
-    private static final String ACTION_CANCEL = "com.golda.patchertiktok.CANCEL_DOWNLOAD";
+    // Older Android versions lack RECEIVER_NOT_EXPORTED. Scope cancellation to this process's downloads.
+    private static final String ACTION_CANCEL = "com.golda.patchertiktok.CANCEL_DOWNLOAD." + java.util.UUID.randomUUID();
     private static final String EXTRA_ID = "download_id";
     private static final int SHARE_REQUEST_OFFSET = 10_000;
     private static final AtomicInteger NEXT_ID = new AtomicInteger(0x4400);
@@ -113,11 +114,8 @@ final class DownloadNotice {
                             }
                         };
                         IntentFilter filter = new IntentFilter(ACTION_CANCEL);
-                        if (Build.VERSION.SDK_INT >= 33) {
-                            app.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
-                        } else {
-                            app.registerReceiver(receiver, filter);
-                        }
+                        int flags = Build.VERSION.SDK_INT >= 33 ? Context.RECEIVER_NOT_EXPORTED : 0;
+                        app.registerReceiver(receiver, filter, flags);
                         receiverRegistered = true;
                     } catch (RuntimeException ignored) { }
                 }

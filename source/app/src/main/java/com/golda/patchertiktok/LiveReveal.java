@@ -4,7 +4,10 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /**
@@ -47,7 +50,7 @@ final class LiveReveal {
             RuntimeLog.log("LIVE reveal: targets not found");
             return;
         }
-        if ((fuzzy == 0 && smoke == 0) || enigma == 0) {
+        if (settings == 0 || fuzzy == 0 || smoke == 0 || enigma == 0) {
             RuntimeLog.log("LIVE reveal: partial targets missing (settings=" + settings
                     + ", fuzzy=" + fuzzy + ", smoke=" + smoke + ", enigma=" + enigma + ")");
             return;
@@ -101,24 +104,37 @@ final class LiveReveal {
     private static int hookFuzzyConfig(ClassLoader loader) {
         Class<?> cfg = Hooks.findClass(HIGH_SCORE_CFG, loader);
         if (cfg == null) return 0;
+        Field applied = Reflect.field(cfg, "normalControlApplied");
+        if (applied == null || applied.getType() != boolean.class || Modifier.isStatic(applied.getModifiers())) return 0;
         int count = 0;
-        for (String name : Discovery.classesUsing(VAGUE_EVENT)) {
-            Class<?> owner = Hooks.findClass(name, loader);
-            if (owner == null) continue;
-            for (Method method : Reflect.methods(owner)) {
-                Class<?>[] p = method.getParameterTypes();
-                if (p.length != 1 || p[0] != cfg || Modifier.isAbstract(method.getModifiers())) continue;
-                if (Hooks.tryHook(method, new Hooks.Hook() {
-                    @Override protected void before(Hooks.Call param) {
-                        if (!Prefs.on(Prefs.LIVE_UNBLUR) || param.args[0] == null) return;
-                        try {
-                            Hooks.setField(param.args[0], "normalControlApplied", false);
-                        } catch (Throwable ignored) { }
+        for (Method method : scoreConfigMethods(loader, cfg, Discovery::classesUsing)) {
+            if (Hooks.tryHook(method, new Hooks.Hook() {
+                @Override protected void before(Hooks.Call param) throws IllegalAccessException {
+                    if (Prefs.on(Prefs.LIVE_UNBLUR) && param.args[0] != null) {
+                        applied.setBoolean(param.args[0], false);
                     }
-                })) count++;
-            }
+                }
+            })) count++;
         }
         return count;
+    }
+
+    // In 48.2.4 the event moved to a separate logger. The score component still reads the setting.
+    static Set<Method> scoreConfigMethods(ClassLoader loader, Class<?> cfg, Function<String, List<String>> classesUsing) {
+        Set<Method> matches = new LinkedHashSet<>();
+        for (String literal : new String[]{HIGH_SCORE_KEY, VAGUE_EVENT}) {
+            for (String name : classesUsing.apply(literal)) {
+                Class<?> owner = Hooks.findClass(name, loader);
+                if (owner == null) continue;
+                for (Method method : Reflect.methods(owner)) {
+                    Class<?>[] p = method.getParameterTypes();
+                    if (p.length == 1 && p[0] == cfg && method.getReturnType() == void.class
+                            && !Modifier.isAbstract(method.getModifiers())) matches.add(method);
+                }
+            }
+            if (!matches.isEmpty()) break;
+        }
+        return matches;
     }
 
     private static int hookSmokeDebuff(ClassLoader loader) {

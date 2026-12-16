@@ -853,6 +853,7 @@ final class SlideshowMuxer {
         boolean wroteAny = false;
         while (true) {
             checkCancelled(cancel);
+            buffer.clear();
             int size = extractor.readSampleData(buffer, 0);
             if (size < 0) break;
             long samplePts = extractor.getSampleTime();
@@ -868,7 +869,7 @@ final class SlideshowMuxer {
             }
             prevRawPts = samplePts;
             lastEndUs = pts + stepUs[0];
-            info.set(0, size, pts, extractor.getSampleFlags());
+            info.set(0, size, pts, audioSyncSample(extractor.getSampleFlags()) ? MediaCodec.BUFFER_FLAG_KEY_FRAME : 0);
             buffer.position(0);
             buffer.limit(size);
             muxer.writeSampleData(muxTrack, buffer, info);
@@ -876,6 +877,14 @@ final class SlideshowMuxer {
             extractor.advance();
         }
         return wroteAny ? lastEndUs : -1L;
+    }
+
+    // Extractor encryption and partial-frame flags would mean codec config and end of stream to the muxer.
+    static boolean audioSyncSample(int flags) throws IOException {
+        if ((flags & (MediaExtractor.SAMPLE_FLAG_ENCRYPTED | MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME)) != 0) {
+            throw new IOException("Cannot mux encrypted or incomplete audio samples");
+        }
+        return (flags & MediaExtractor.SAMPLE_FLAG_SYNC) != 0;
     }
 
     private static int[] chooseVideoEncoder() {

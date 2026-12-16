@@ -1,12 +1,30 @@
 package com.golda.patchertiktok;
 
+import android.media.MediaExtractor;
+
 import org.junit.Test;
+
+import java.io.IOException;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class SlideshowMuxerTest {
+    @Test public void onlySyncSamplesAreMarkedAsKeyFrames() throws IOException {
+        assertTrue(SlideshowMuxer.audioSyncSample(MediaExtractor.SAMPLE_FLAG_SYNC));
+        assertFalse(SlideshowMuxer.audioSyncSample(0));
+    }
+
+    @Test(expected = IOException.class) public void encryptedAudioIsNotCodecConfig() throws IOException {
+        SlideshowMuxer.audioSyncSample(MediaExtractor.SAMPLE_FLAG_ENCRYPTED | MediaExtractor.SAMPLE_FLAG_SYNC);
+    }
+
+    @Test(expected = IOException.class) public void partialAudioIsNotEndOfStream() throws IOException {
+        SlideshowMuxer.audioSyncSample(MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME);
+    }
+
     @Test public void targetDimensionsPreserveAspectRatioAndAlignToEight() {
         assertArrayEquals(new int[]{1080, 1920}, SlideshowMuxer.targetDimensions(1080, 1920, 1080, 1920));
         assertArrayEquals(new int[]{1080, 1440}, SlideshowMuxer.targetDimensions(3000, 4000, 1080, 1920));

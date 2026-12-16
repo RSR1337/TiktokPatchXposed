@@ -8,6 +8,37 @@ import org.junit.Test;
 import java.lang.reflect.Field;
 
 public class ExactTimeTest {
+    static final class Item {
+        Item getAweme() { return this; }
+        long getCreateTime() { return 1_700_000_000L; }
+    }
+
+    @Test public void preservesPlayCountsInTheSharedPostTimeField() {
+        ExactTime.FeedDate date = new ExactTime.FeedDate(null);
+        date.record(1_200_000L, "1.2M");
+        assertEquals(0, date.timeFor("· 1.2M", new Item()));
+        date.record(2, "2d");
+        assertEquals(0, date.timeFor("· 1.2M views", new Item()));
+        assertEquals(0, date.timeFor("· unrelated 2d", new Item()));
+    }
+
+    @Test public void usesTheHighlightRepostTimestampInsteadOfTheOriginalPostTime() {
+        ExactTime.FeedDate date = new ExactTime.FeedDate(null);
+        date.record(2, "2h");
+        date.record(1_720_000_000_123L, "2h");
+        assertEquals(1_720_000_000_123L, date.timeFor("· 2h", new Item()));
+    }
+
+    @Test public void usesPostTimeForRelativeLabelsAndKeepsNestedRowsIndependent() {
+        ExactTime.FeedDate outer = new ExactTime.FeedDate(null);
+        outer.record(3, "3h");
+        ExactTime.FeedDate nested = new ExactTime.FeedDate(outer);
+        nested.record(1_720_000_000_123L, "Yesterday");
+        assertEquals(1_700_000_000_000L, outer.timeFor(" · 3h", new Item()));
+        assertEquals(0, outer.timeFor("· 3h", null));
+        assertEquals(0, nested.timeFor(" · 3h", new Item()));
+    }
+
     static final class ObfuscatedFeedState {
         final String LL;
         final int LLJJIJI = 0;

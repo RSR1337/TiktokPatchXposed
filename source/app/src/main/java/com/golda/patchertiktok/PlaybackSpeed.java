@@ -1,7 +1,6 @@
 package com.golda.patchertiktok;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -29,8 +28,6 @@ final class PlaybackSpeed {
     static volatile String speeds = "";
 
     private static final String AWEME = "com.ss.android.ugc.aweme.feed.model.Aweme";
-    private static final String FILE = "tiktokpatchxposed";
-    private static final String KEY = "playback_speed";
     private static final String THREE_TIMES = "feed_support_3x_speed";
     private static final String INLINE_SPEEDS = "com.golda.patchertiktok.inlineSpeeds";
     private static final List<Float> DEFAULT_SPEEDS = Collections.unmodifiableList(
@@ -39,7 +36,6 @@ final class PlaybackSpeed {
     private static final ThreadLocal<Integer> SELECTING = ThreadLocal.withInitial(() -> 0);
     private static final ThreadLocal<Boolean> APPLYING = ThreadLocal.withInitial(() -> false);
     private static final ThreadLocal<Boolean> CHECKING = ThreadLocal.withInitial(() -> false);
-    private static volatile SharedPreferences preferences;
     private static volatile float chosenSpeed = Float.NaN;
     private static volatile ParsedSpeeds parsed = new ParsedSpeeds("", DEFAULT_SPEEDS);
     private static boolean installed;
@@ -50,12 +46,10 @@ final class PlaybackSpeed {
         speeds = customSpeeds == null ? "" : customSpeeds;
         remember = keepSpeed;
         // Also accepts a choice written by the settings screen directly to the shared file.
-        SharedPreferences prefs = preferences(null);
-        if (prefs != null) readSpeed(prefs);
+        if (Prefs.loaded()) readSpeed();
     }
 
     static float getSpeed() {
-        preferences(null);
         float value = chosenSpeed;
         return Float.isFinite(value) ? value : 1f;
     }
@@ -78,7 +72,6 @@ final class PlaybackSpeed {
     static synchronized void install(ClassLoader loader) {
         if (installed) return;
         installed = true;
-        preferences(null);
         try {
             installRemember(loader);
         } catch (Throwable error) {
@@ -154,7 +147,7 @@ final class PlaybackSpeed {
                 float value = (Float) call.args[0];
                 Object source = call.args[3];
                 if (explicitChoice(source)) {
-                    if (Float.isFinite(value)) saveSpeed(clamp(value), call.thisObject);
+                    if (Float.isFinite(value)) saveSpeed(clamp(value));
                 } else if (source == null && value == 1f && remember) {
                     // Releasing a temporary boost restores the chosen speed, without saving the boost.
                     state.apply(call.args[1], (String) call.args[2]);
@@ -556,49 +549,9 @@ final class PlaybackSpeed {
         return Math.max(0.25f, Math.min(3f, value));
     }
 
-    private static synchronized SharedPreferences preferences(Object source) {
-        if (preferences != null) return preferences;
+    private static void readSpeed() {
         try {
-            Context context = context(source);
-            if (context == null) {
-                logOnce("preferences-context", "speed storage waits for the application context");
-                return null;
-            }
-            Context app = context.getApplicationContext();
-            SharedPreferences prefs = (app == null ? context : app).getSharedPreferences(FILE, Context.MODE_PRIVATE);
-            if (Float.isFinite(chosenSpeed)) prefs.edit().putFloat(KEY, chosenSpeed).apply();
-            else readSpeed(prefs);
-            preferences = prefs;
-            return prefs;
-        } catch (Throwable error) {
-            logOnce("preferences", "speed storage unavailable: " + error.getClass().getSimpleName());
-            return null;
-        }
-    }
-
-    private static Context context(Object source) throws Throwable {
-        if (source instanceof Context) return (Context) source;
-        if (source instanceof View) return ((View) source).getContext();
-        if (source != null) {
-            for (Class<?> type = source.getClass(); type != null; type = type.getSuperclass()) {
-                for (Field field : Reflect.fields(type)) {
-                    if (Modifier.isStatic(field.getModifiers()) || !Context.class.isAssignableFrom(field.getType())) continue;
-                    field.setAccessible(true);
-                    Object value = field.get(source);
-                    if (value instanceof Context) return (Context) value;
-                }
-            }
-        }
-        Class<?> thread = Class.forName("android.app.ActivityThread");
-        Method application = thread.getDeclaredMethod("currentApplication");
-        application.setAccessible(true);
-        Object value = application.invoke(null);
-        return value instanceof Context ? (Context) value : null;
-    }
-
-    private static void readSpeed(SharedPreferences prefs) {
-        try {
-            float value = prefs.getFloat(KEY, 1f);
+            float value = Prefs.playbackSpeed();
             chosenSpeed = Float.isFinite(value) ? clamp(value) : 1f;
         } catch (Throwable error) {
             chosenSpeed = 1f;
@@ -606,12 +559,10 @@ final class PlaybackSpeed {
         }
     }
 
-    private static synchronized void saveSpeed(float value, Object source) {
-        SharedPreferences prefs = preferences(source);
+    private static synchronized void saveSpeed(float value) {
         chosenSpeed = value;
-        if (prefs == null) return;
         try {
-            prefs.edit().putFloat(KEY, value).apply();
+            Prefs.setPlaybackSpeed(value);
         } catch (Throwable error) {
             logOnce("preferences-write", "speed persistence unavailable; keeping the in-memory choice");
         }

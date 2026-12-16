@@ -95,6 +95,7 @@ final class Prefs {
     static final String REMEMBER_CLEAN = "remember_clean_screen";
     static final String RESUME_POSITION = "resume_position";
     static final String REMEMBER_SPEED = "remember_speed";
+    private static final String PLAYBACK_SPEED = "playback_speed";
     static final String COPY_COMMENT_TEXT = "copy_comment_text";
     static final String EXTERNAL_BROWSER = "external_browser";
     static final String HIDE_INBOX_STORIES = "hide_inbox_stories";
@@ -450,6 +451,16 @@ final class Prefs {
     }
 
     static boolean loaded() { return preferences != null; }
+
+    static float playbackSpeed() {
+        SharedPreferences current = preferences;
+        return current == null ? 1f : current.getFloat(PLAYBACK_SPEED, 1f);
+    }
+
+    static void setPlaybackSpeed(float value) {
+        SharedPreferences current = preferences;
+        if (current != null) current.edit().putFloat(PLAYBACK_SPEED, value).apply();
+    }
 
     static boolean on(String key) {
         Boolean value = FLAGS.get(key);

@@ -120,7 +120,7 @@ final class Module {
         run("exact counts", () -> ExactCounts.install(loader));
         run("keep brightness", () -> Brightness.install(loader));
         run("device checks", () -> DeviceChecks.install(loader));
-        run("playback quality", () -> PlaybackQuality.install(loader));
+        run("playback quality", () -> PlaybackQuality.install(app, loader));
         run("photo quality", () -> PhotoQuality.install(loader));
         run("analytics", () -> Analytics.install(loader));
         run("comment translation", () -> {
