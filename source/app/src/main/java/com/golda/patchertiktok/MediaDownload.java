@@ -33,6 +33,8 @@ final class MediaDownload {
     }
 
     static final class CancelledException extends IOException {
+        private static final long serialVersionUID = 1L;
+
         CancelledException() { super("Download cancelled"); }
     }
 

@@ -1,8 +1,6 @@
 package com.golda.patchertiktok;
 
 import android.app.Activity;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.net.Uri;
 import android.os.Build;
@@ -375,13 +373,8 @@ public final class DownloadsPlus {
             AtomicBoolean submitted, AtomicBoolean handedOff, Runnable dismissed) {
         if (job == null) return;
         if (job.copyUrl != null) {
-            try {
-                ClipboardManager cm = activity.getSystemService(ClipboardManager.class);
-                if (cm != null) {
-                    cm.setPrimaryClip(ClipData.newPlainText("media_url", job.copyUrl));
-                    toast(activity, I18n.get(I18n.S.DL_LINK_COPIED));
-                }
-            } catch (RuntimeException ignored) { }
+            boolean copied = ClipboardText.copy(activity, "media_url", job.copyUrl);
+            toast(activity, I18n.get(copied ? I18n.S.DL_LINK_COPIED : I18n.S.COPY_FAILED));
             ACTIVE.remove(key);
             if (dismissed != null) dismissed.run();
             return;

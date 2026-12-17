@@ -5,6 +5,7 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.util.TypedValue;
 import android.view.View;
 
 /**
@@ -27,7 +28,8 @@ final class Meter extends View {
         this.secondary = secondary;
         fill.setColor(background);
         float density = context.getResources().getDisplayMetrics().density;
-        text.setTextSize(12 * context.getResources().getDisplayMetrics().scaledDensity);
+        text.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12,
+                context.getResources().getDisplayMetrics()));
         text.setTypeface(Typeface.create(Fonts.semibold(context), Typeface.NORMAL));
         text.setFontFeatureSettings("tnum");
         setMinimumHeight(Math.round(22 * density));

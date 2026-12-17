@@ -1,14 +1,20 @@
 package com.golda.patchertiktok;
 
 import android.app.Activity;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.ShapeDrawable;
+import android.graphics.drawable.shapes.RectShape;
+import android.graphics.drawable.shapes.Shape;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
@@ -70,17 +76,16 @@ final class LiveRecord {
     private static final long MIN_FREE = 1L << 30;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final String POSITION = "tpx_live_record";
-    private static final String ALPHA = "tpx_live_record_alpha";
     private static final long FADE_MS = 3000;
-    private static final float FADED = 0.35f;
-    private static volatile long touchedAt;
+    private static final float FADED = 0.72f;
+    private static final long SAVE_FEEDBACK_MS = 350;
 
     private static volatile String stream;
     private static volatile long streamAt;
     /** Every LIVE room TikTok has made, weakly: the one on screen and the ones loaded around it. */
     private static final java.util.Map<Object, Boolean> ROOMS = new java.util.WeakHashMap<>();
     private static volatile Recorder recorder;
-    private static volatile WeakReference<TextView> button = new WeakReference<>(null);
+    private static volatile WeakReference<RecordButton> button = new WeakReference<>(null);
     private static final Runnable TICK = new Runnable() {
         @Override public void run() {
             try {
@@ -203,25 +208,14 @@ final class LiveRecord {
             if (existing != null) root.removeView(existing);
             return;
         }
-        TextView view = existing instanceof TextView ? (TextView) existing : create(activity, root);
+        RecordButton view = existing instanceof RecordButton ? (RecordButton) existing : create(activity, root);
         button = new WeakReference<>(view);
         refresh();
     }
 
-    private static TextView create(Activity activity, ViewGroup root) {
-        TextView view = new RecordButton(activity);
+    private static RecordButton create(Activity activity, ViewGroup root) {
+        RecordButton view = new RecordButton(activity);
         view.setTag(TAG);
-        view.setTextColor(0xFFFFFFFF);
-        view.setTypeface(Typeface.DEFAULT_BOLD);
-        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        view.setGravity(Gravity.CENTER);
-        int padH = dp(activity, 10), padV = dp(activity, 6);
-        view.setPadding(padH, padV, padH, padV);
-        GradientDrawable pill = new GradientDrawable();
-        pill.setColor(0x99000000);
-        pill.setCornerRadius(dp(activity, 16));
-        view.setBackground(pill);
-        view.setElevation(dp(activity, 4));
         view.setOnClickListener(Safe.click("LIVE record button", clicked -> tapped(activity)));
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-2, -2, Gravity.START | Gravity.CENTER_VERTICAL);
         params.setMarginStart(dp(activity, 8));
@@ -235,30 +229,13 @@ final class LiveRecord {
     }
 
     private static void refresh() {
-        TextView view = button.get();
+        RecordButton view = button.get();
         if (view == null) return;
         Recorder active = recorder;
         long stoppedAt = active == null ? 0 : active.stoppedAt;
         long end = stoppedAt > 0 ? stoppedAt : SystemClock.elapsedRealtime();
-        view.setText(active == null ? "\u25CF REC"
-                : "\u25A0 " + LiveStreams.elapsed(end - active.startedAt) + (stoppedAt > 0 ? " \u2026" : ""));
-        view.setTextColor(active == null ? 0xFFFFFFFF : 0xFFFF4D4D);
-        boolean faded = active != null && SystemClock.elapsedRealtime() - Math.max(active.startedAt, touchedAt) > FADE_MS;
-        fade(view, faded ? FADED : 1f);
-    }
-
-    private static void fade(View view, float alpha) {
-        Object target = Hooks.getExtra(view, ALPHA);
-        if (target instanceof Float ? (Float) target == alpha : view.getAlpha() == alpha) return;
-        Hooks.setExtra(view, ALPHA, alpha);
-        view.animate().alpha(alpha).setDuration(alpha < 1f ? 600 : 150);
-    }
-
-    private static void touched(View view) {
-        touchedAt = SystemClock.elapsedRealtime();
-        view.animate().cancel();
-        view.setAlpha(1f);
-        Hooks.setExtra(view, ALPHA, 1f);
+        view.showTime(active == null ? null : LiveStreams.elapsed(end - active.startedAt), stoppedAt > 0);
+        view.setFaded(active != null && stoppedAt == 0 && end - Math.max(active.startedAt, view.touchedAt) > FADE_MS);
     }
 
     private static void place(View view, float x, float y) {
@@ -277,18 +254,108 @@ final class LiveRecord {
         return app.getSharedPreferences(POSITION, Context.MODE_PRIVATE);
     }
 
-    private static final class RecordButton extends TextView {
+    /** Fixed geometry keeps the symbol centred across fonts and during timer updates. */
+    private static final class RecordIcon extends ShapeDrawable {
+        enum Mode { READY, RECORDING, SAVING }
+        private Mode mode;
+
+        RecordIcon(int size) {
+            super(new RectShape());
+            setBounds(0, 0, size, size);
+        }
+
+        @Override public ConstantState getConstantState() { return null; }
+
+        @Override protected void onDraw(Shape shape, Canvas canvas, Paint paint) {
+            canvas.scale(shape.getWidth() / 20f, shape.getHeight() / 20f);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1.6f);
+            paint.setColor(0xFFF9FAFC);
+            canvas.drawCircle(10, 10, 9, paint);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(0xFFFF395C);
+            if (mode == Mode.SAVING) {
+                for (int x = 6; x <= 14; x += 4) canvas.drawCircle(x, 10, 1.35f, paint);
+            } else if (mode == Mode.RECORDING) {
+                canvas.drawRoundRect(5.5f, 5.5f, 14.5f, 14.5f, 1.7f, 1.7f, paint);
+            } else {
+                canvas.drawCircle(10, 10, 5.6f, paint);
+            }
+        }
+    }
+
+    static final class RecordButton extends TextView {
         private final int slop;
+        private final RecordIcon icon;
         private float downX, downY, fromX, fromY;
         private boolean moving;
+        private long touchedAt;
+        private boolean faded;
 
         RecordButton(Context context) {
             super(context);
             slop = ViewConfiguration.get(context).getScaledTouchSlop();
+            setTextColor(0xFFFFFFFF);
+            setTypeface(Typeface.DEFAULT_BOLD);
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            setTextDirection(TEXT_DIRECTION_LTR);
+            setFontFeatureSettings("'tnum' 1");
+            setIncludeFontPadding(false);
+            setGravity(Gravity.CENTER);
+            icon = new RecordIcon(dp(context, 19));
+            setCompoundDrawables(icon, null, null, null);
+            setCompoundDrawablePadding(dp(context, 6));
+
+            GradientDrawable pill = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{0xDA23252C, 0xE4101116});
+            pill.setCornerRadius(dp(context, 48));
+            pill.setStroke(Math.max(1, dp(context, 1)), 0x42FFFFFF);
+            RippleDrawable ripple = new RippleDrawable(ColorStateList.valueOf(0x38FFFFFF), pill, null);
+            // Keep the visible pill compact and the touch area tall enough for dragging.
+            int inset = dp(context, 7);
+            setBackground(new InsetDrawable(ripple, 0, inset, 0, inset));
+            setMinHeight(dp(context, 48));
+            setPadding(dp(context, 8), dp(context, 12), dp(context, 12), dp(context, 12));
+            setElevation(dp(context, 3));
+        }
+
+        private void setFaded(boolean fade) {
+            if (faded == fade) return;
+            faded = fade;
+            animate().alpha(fade ? FADED : 1f).setDuration(fade ? 600 : 150);
+        }
+
+        private void touched() {
+            touchedAt = SystemClock.elapsedRealtime();
+            faded = false;
+            animate().cancel();
+            setAlpha(1f);
+        }
+
+        void showTime(String elapsed, boolean saving) {
+            RecordIcon.Mode mode = elapsed == null ? RecordIcon.Mode.READY
+                    : saving ? RecordIcon.Mode.SAVING : RecordIcon.Mode.RECORDING;
+            if (icon.mode != mode) {
+                icon.mode = mode;
+                icon.invalidateSelf();
+                setLetterSpacing(elapsed == null ? 0.055f : 0.015f);
+                setContentDescription(elapsed == null ? I18n.get(I18n.S.LIVE_REC_TITLE) : null);
+            }
+            setText(elapsed == null ? "REC" : elapsed);
         }
 
         @Override public boolean performClick() {
             return super.performClick();
+        }
+
+        private void dragTo(MotionEvent event) {
+            float dx = event.getRawX() - downX;
+            float dy = event.getRawY() - downY;
+            if (!moving && Math.hypot(dx, dy) > slop) {
+                moving = true;
+                setPressed(false);
+            }
+            if (moving) place(this, fromX + dx, fromY + dy);
         }
 
         @Override public boolean onTouchEvent(MotionEvent event) {
@@ -300,28 +367,31 @@ final class LiveRecord {
                         fromX = getTranslationX();
                         fromY = getTranslationY();
                         moving = false;
-                        touched(this);
+                        touched();
+                        drawableHotspotChanged(event.getX(), event.getY());
+                        setPressed(true);
                         return true;
                     case MotionEvent.ACTION_MOVE:
-                        float dx = event.getRawX() - downX;
-                        float dy = event.getRawY() - downY;
-                        if (!moving && Math.hypot(dx, dy) > slop) moving = true;
-                        if (moving) place(this, fromX + dx, fromY + dy);
+                        dragTo(event);
                         return true;
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
+                        // The last movement may arrive with UP, especially on a quick swipe.
+                        if (event.getActionMasked() == MotionEvent.ACTION_UP) dragTo(event);
+                        setPressed(false);
                         if (moving) {
                             positions(getContext()).edit()
                                     .putFloat("x", getTranslationX()).putFloat("y", getTranslationY()).apply();
                         } else if (event.getActionMasked() == MotionEvent.ACTION_UP) {
                             performClick();
                         }
-                        touched(this);
+                        touched();
                         return true;
                     default:
                         return true;
                 }
             } catch (Throwable error) {
+                setPressed(false);
                 Safe.log("LIVE record drag", error);
                 return false;
             }
@@ -486,11 +556,9 @@ final class LiveRecord {
         return null;
     }
 
-    private static void copyLink(Activity activity, String url) {
-        ClipboardManager clipboard = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
-        if (clipboard == null) return;
-        clipboard.setPrimaryClip(ClipData.newPlainText("LIVE", url));
-        toast(activity, I18n.get(I18n.S.LIVE_REC_COPIED));
+    static void copyLink(Context context, String url) {
+        boolean copied = ClipboardText.copy(context, "LIVE", url);
+        toast(context, I18n.get(copied ? I18n.S.LIVE_REC_COPIED : I18n.S.COPY_FAILED));
     }
 
     private static synchronized void start(Activity activity, LiveStreams.Option option, String[] host) {
@@ -544,15 +612,17 @@ final class LiveRecord {
         }
     }
 
-    private static void finished(Recorder done, Context app, boolean saved) {
-        synchronized (LiveRecord.class) {
-            if (recorder == done) recorder = null;
-        }
-        MAIN.post(Safe.run("LIVE record finished", () -> {
+    private static void finished(Recorder done, Context app, I18n.S failure) {
+        // Only hold the indicator for fast saves. Storage and failure reporting never wait.
+        long delay = failure == null ? Math.max(0, done.stoppedAt + SAVE_FEEDBACK_MS - SystemClock.elapsedRealtime()) : 0;
+        MAIN.postDelayed(Safe.run("LIVE record finished", () -> {
+            synchronized (LiveRecord.class) {
+                if (recorder == done) recorder = null;
+            }
             refresh();
-            toast(app, saved ? String.format(Locale.ROOT, I18n.get(I18n.S.LIVE_REC_SAVED), done.path)
-                    : I18n.get(I18n.S.LIVE_REC_FAILED));
-        }));
+            toast(app, failure == null ? String.format(Locale.ROOT, I18n.get(I18n.S.LIVE_REC_SAVED), done.path)
+                    : I18n.get(failure));
+        }), delay);
     }
 
     private static void toast(Context context, String message) {
@@ -579,7 +649,6 @@ final class LiveRecord {
         volatile String path = "";
         final long startedAt = SystemClock.elapsedRealtime();
         volatile long stoppedAt;
-        private volatile boolean stopping;
         private volatile HttpURLConnection connection;
 
         Recorder(Activity activity, LiveStreams.Option option, String[] host) {
@@ -592,9 +661,16 @@ final class LiveRecord {
             this.room = roomId(currentRoom(activity));
         }
 
+        private synchronized boolean markStopped() {
+            if (stoppedAt != 0) return false;
+            stoppedAt = SystemClock.elapsedRealtime();
+            // A short recording can be published before the next one-second timer tick.
+            MAIN.post(Safe.run("LIVE record saving", LiveRecord::refresh));
+            return true;
+        }
+
         void stop() {
-            if (stoppedAt == 0) stoppedAt = SystemClock.elapsedRealtime();
-            stopping = true;
+            if (!markStopped()) return;
             HttpURLConnection open = connection;
             // A blocked read ends at once when the connection goes away.
             if (open != null) new Thread(() -> {
@@ -607,6 +683,7 @@ final class LiveRecord {
             Uri row = null;
             long total = 0;
             boolean saved = false;
+            I18n.S failure = I18n.S.LIVE_REC_FAILED;
             long now = System.currentTimeMillis();
             String time = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ROOT).format(new Date(now));
             DownloadName.Info info = new DownloadName.Info(host[0], host[1], "LIVE_" + time, now);
@@ -614,16 +691,31 @@ final class LiveRecord {
                 MediaDownload.Target target = MediaDownload.target(DownloadFormat.Kind.VIDEO, info, now);
                 path = target.path;
                 connection = open(url);
-                if (stopping) throw new IOException("stopped before start");
-                row = MediaDownload.pending(resolver, target, name(info, time, now, "flv"), "video/x-flv");
+                if (stoppedAt != 0) throw new IOException("stopped before start");
+                failure = I18n.S.LIVE_REC_SAVE_FAILED;
+                row = MediaDownload.pending(resolver, target, name(info, time, now, "flv", width, height), "video/x-flv");
                 if (row == null) throw new IOException("MediaStore insert failed");
-                try (InputStream input = connection.getInputStream(); OutputStream output = resolver.openOutputStream(row, "w")) {
+                try (OutputStream output = resolver.openOutputStream(row, "w")) {
                     if (output == null) throw new IOException("MediaStore stream unavailable");
-                    byte[] buffer = new byte[64 * 1024];
-                    try {
-                        for (int read; !stopping && (read = input.read(buffer)) >= 0;) {
-                            if (total == 0 && !flv(buffer, read)) throw new IOException("not an FLV stream");
-                            output.write(buffer, 0, read);
+                    failure = I18n.S.LIVE_REC_FAILED;
+                    try (InputStream input = connection.getInputStream()) {
+                        byte[] buffer = new byte[64 * 1024];
+                        while (stoppedAt == 0) {
+                            int read;
+                            try {
+                                read = total == 0 ? FlvRemux.firstChunk(input, buffer) : input.read(buffer);
+                            } catch (IOException error) {
+                                // Stop disconnects a pending read. Keep the data already written.
+                                if (stoppedAt != 0 && total > 0) break;
+                                throw error;
+                            }
+                            if (read < 0) break;
+                            try {
+                                output.write(buffer, 0, read);
+                            } catch (IOException | SecurityException error) {
+                                failure = I18n.S.LIVE_REC_SAVE_FAILED;
+                                throw error;
+                            }
                             total += read;
                             if (total > MAX_BYTES || SystemClock.elapsedRealtime() - startedAt > MAX_MS) break;
                             // Checked every ~16 MB: a full phone would stop TikTok and the gallery from working.
@@ -632,15 +724,16 @@ final class LiveRecord {
                                 break;
                             }
                         }
-                    } catch (IOException error) {
-                        // Stopping disconnects the stream under the read; what was copied is kept.
-                        if (!stopping || total == 0) throw error;
                     }
+                    failure = I18n.S.LIVE_REC_SAVE_FAILED;
                 }
-                if (stoppedAt == 0) stoppedAt = SystemClock.elapsedRealtime();
+                markStopped();
                 disconnect();
-                if (total < 64 * 1024) throw new IOException("stream ended at once");
-                Uri mp4 = mp4(resolver, row, target, name(info, time, now, "mp4"));
+                if (total < 64 * 1024) {
+                    failure = I18n.S.LIVE_REC_TOO_SHORT;
+                    throw new IOException("stream ended at once");
+                }
+                Uri mp4 = mp4(resolver, row, target, info, time, now, total);
                 if (mp4 != null) {
                     try { resolver.delete(row, null, null); } catch (RuntimeException ignored) { }
                     row = mp4;
@@ -656,11 +749,11 @@ final class LiveRecord {
                 }
                 disconnect();
                 RuntimeLog.log("LIVE record: " + (saved ? "saved " : "dropped ") + total + " bytes");
-                finished(this, app, saved);
+                finished(this, app, saved ? null : failure);
             }
         }
 
-        private String name(DownloadName.Info info, String time, long now, String extension) {
+        private String name(DownloadName.Info info, String time, long now, String extension, int width, int height) {
             String template = Prefs.text(Prefs.DOWNLOAD_NAME);
             if (template.trim().isEmpty()) return "TikTok_LIVE_" + time + "." + extension;
             String quality = width > 0 || height > 0 ? DownloadFormat.resolution(width, height) : "";
@@ -668,16 +761,20 @@ final class LiveRecord {
                     java.util.TimeZone.getDefault());
         }
 
-        private Uri mp4(ContentResolver resolver, Uri flv, MediaDownload.Target target, String name) {
+        private Uri mp4(ContentResolver resolver, Uri flv, MediaDownload.Target target,
+                        DownloadName.Info info, String time, long now, long total) {
             Uri row = null;
             boolean done = false;
             long started = SystemClock.elapsedRealtime();
             try {
+                FlvRemux.Source source = () -> resolver.openInputStream(flv);
+                FlvRemux.Probe probe = FlvRemux.probe(source, width, height);
+                String name = name(info, time, now, "mp4", probe.width, probe.height);
                 row = MediaDownload.pending(resolver, target, name, "video/mp4");
                 if (row == null) return null;
                 try (ParcelFileDescriptor out = resolver.openFileDescriptor(row, "rw")) {
                     if (out == null) return null;
-                    FlvRemux.remux(() -> resolver.openInputStream(flv), out.getFileDescriptor(), width, height);
+                    FlvRemux.remux(source, out.getFileDescriptor(), probe, total);
                 }
                 done = true;
                 RuntimeLog.log("LIVE record: MP4 written in " + (SystemClock.elapsedRealtime() - started) + " ms");
@@ -712,10 +809,6 @@ final class LiveRecord {
             } catch (IllegalArgumentException unavailable) {
                 return false;
             }
-        }
-
-        private static boolean flv(byte[] head, int length) {
-            return length >= 3 && head[0] == 'F' && head[1] == 'L' && head[2] == 'V';
         }
 
         private static HttpURLConnection open(String address) throws IOException {

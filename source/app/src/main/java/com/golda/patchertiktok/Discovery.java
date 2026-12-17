@@ -35,7 +35,7 @@ final class Discovery {
         long version;
         try {
             android.content.pm.PackageInfo packageInfo = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
-            version = android.os.Build.VERSION.SDK_INT >= 28 ? packageInfo.getLongVersionCode() : packageInfo.versionCode;
+            version = androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(packageInfo);
         } catch (Exception error) {
             version = 0;
         }

@@ -1,8 +1,6 @@
 package com.golda.patchertiktok;
 
 import android.app.Activity;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Path;
 import android.graphics.RectF;
@@ -265,14 +263,15 @@ final class RegionCard {
     }
 
     private static void copy(Context context, String value) {
-        ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
-        if (clipboard == null || value == null) return;
-        clipboard.setPrimaryClip(ClipData.newPlainText("TiktokPatchXposed", value));
-        if (Build.VERSION.SDK_INT < 33) Toast.makeText(context, I18n.get(I18n.S.RI_COPIED), Toast.LENGTH_SHORT).show();
+        if (value == null) return;
+        boolean copied = ClipboardText.copy(context, "TiktokPatchXposed", value);
+        if (!copied || Build.VERSION.SDK_INT < 33) {
+            Toast.makeText(context, I18n.get(copied ? I18n.S.RI_COPIED : I18n.S.COPY_FAILED), Toast.LENGTH_SHORT).show();
+        }
     }
 
     private static String country(String code, Locale locale) {
-        String name = new Locale("", code).getDisplayCountry(locale);
+        String name = new Locale.Builder().setRegion(code).build().getDisplayCountry(locale);
         return name == null || name.isEmpty() ? code : name;
     }
 

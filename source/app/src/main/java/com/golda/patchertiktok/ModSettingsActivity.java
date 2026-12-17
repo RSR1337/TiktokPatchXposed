@@ -22,9 +22,11 @@ import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.Window;
-import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -32,6 +34,9 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -103,15 +108,9 @@ public final class ModSettingsActivity extends Activity {
         FrameLayout.LayoutParams barParams = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
         root.addView(restartBar, barParams);
         root.setOnApplyWindowInsetsListener((view, insets) -> {
-            if (Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars()
-                        | WindowInsets.Type.displayCutout());
-                topInset = bars.top;
-                bottomInset = Math.max(bars.bottom, insets.getInsets(WindowInsets.Type.ime()).bottom);
-            } else {
-                topInset = insets.getSystemWindowInsetTop();
-                bottomInset = insets.getSystemWindowInsetBottom();
-            }
+            androidx.core.graphics.Insets bars = Views.bars(view, insets, true);
+            topInset = bars.top;
+            bottomInset = bars.bottom;
             for (int index = 0; index < stack.getChildCount(); index++) applyInsets(stack.getChildAt(index));
             statusScrim.getLayoutParams().height = topInset;
             statusScrim.requestLayout();
@@ -157,39 +156,44 @@ public final class ModSettingsActivity extends Activity {
         super.onStop();
     }
 
-    /** Used when TikTok has not opted into predictive back; otherwise {@link #syncBackCallback()} applies. */
+    /** Legacy hosts dispatch a tracked Back key. Predictive Back uses {@link #syncBackCallback()}. */
     @Override
-    @SuppressWarnings("deprecation")
-    @android.annotation.SuppressLint("GestureBackNavigation")
-    public void onBackPressed() {
+    public boolean onKeyUp(int keyCode, KeyEvent event) {
+        if (keyCode != KeyEvent.KEYCODE_BACK || event.isCanceled() || !event.isTracking()) {
+            return super.onKeyUp(keyCode, event);
+        }
         if (sheet != null) closeSheet();
         else if (pages.size() > 1) pop();
-        else super.onBackPressed();
+        else return super.onKeyUp(keyCode, event);
+        return true;
     }
 
     // ---- window ----------------------------------------------------------------------------
 
-    @SuppressWarnings("deprecation")
     private void setupWindow() {
         Window window = getWindow();
         window.setBackgroundDrawable(new ColorDrawable(palette.background));
-        window.setStatusBarColor(0);
-        window.setNavigationBarColor(0);
-        if (Build.VERSION.SDK_INT >= 29) {
-            window.setStatusBarContrastEnforced(false);
-            window.setNavigationBarContrastEnforced(false);
+        if (Build.VERSION.SDK_INT >= 28) {
+            // Preserve the host activity's display cutout policy in landscape and on rotation.
+            int cutout = window.getAttributes().layoutInDisplayCutoutMode;
+            WindowCompat.enableEdgeToEdge(window);
+            WindowManager.LayoutParams params = window.getAttributes();
+            if (params.layoutInDisplayCutoutMode != cutout) {
+                params.layoutInDisplayCutoutMode = cutout;
+                window.setAttributes(params);
+            }
+        } else {
+            WindowCompat.enableEdgeToEdge(window);
         }
         if (Build.VERSION.SDK_INT >= 30) {
-            window.setDecorFitsSystemWindows(false);
-            int light = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                    | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-            android.view.WindowInsetsController controller = window.getInsetsController();
+            int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            WindowInsetsController controller = window.getInsetsController();
             if (controller != null) controller.setSystemBarsAppearance(palette.dark ? 0 : light, light);
         } else {
-            int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
-            if (!palette.dark) flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-            window.getDecorView().setSystemUiVisibility(flags);
+            WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
+            controller.setAppearanceLightStatusBars(!palette.dark);
+            controller.setAppearanceLightNavigationBars(!palette.dark);
         }
     }
 
@@ -733,7 +737,7 @@ public final class ModSettingsActivity extends Activity {
         Page page = new Page(I18n.get(S.MORE), false);
         LinearLayout about = page.card();
         navigation(about, I18n.get(S.VERSION), BuildConfig.VERSION_NAME, null);
-        navigation(about, I18n.get(S.BACKUP_EXPORT), null, view -> openSheet(exportSheet()));
+        navigation(about, I18n.get(S.BACKUP_EXPORT), null, view -> openSheet(exportSheet(SAVE_BACKUP)));
         navigation(about, I18n.get(S.BACKUP_IMPORT), null, view -> push(importPage(), true));
         navigation(about, I18n.get(S.SOURCE_CODE), null, view -> {
             try {
@@ -744,7 +748,7 @@ public final class ModSettingsActivity extends Activity {
         LinearLayout help = page.card();
         LinearLayout report = row(help);
         texts(report, I18n.get(S.BUG_REPORT), I18n.get(S.BUG_REPORT_DESC));
-        report.setOnClickListener(Safe.click("settings", view -> openSheet(reportSheet())));
+        report.setOnClickListener(Safe.click("settings", view -> openSheet(exportSheet(SAVE_REPORT))));
         navigation(help, I18n.get(S.RESET_ALL), null, view -> openSheet(resetSheet()));
         return page.root;
     }
@@ -795,7 +799,7 @@ public final class ModSettingsActivity extends Activity {
                 items = purge.list();
             } catch (Exception error) {
                 RuntimeLog.log("purge: list failed, " + error);
-                runOnUiThread(Safe.run("purge", () -> status.setText(String.format(locale, I18n.get(S.REPOST_PURGE_STOPPED), 0))));
+                runOnUiThread(Safe.run("purge", () -> status.setText(I18n.get(S.PURGE_LIST_FAILED))));
                 return;
             }
             runOnUiThread(Safe.run("purge", () -> {
@@ -1028,8 +1032,9 @@ public final class ModSettingsActivity extends Activity {
         texts(reset, I18n.get(S.RESET_ALL), null);
         reset.setOnClickListener(Safe.click("settings", view -> {
             closeSheet();
-            Prefs.reset();
-            android.widget.Toast.makeText(this, I18n.get(S.RESET_DONE), android.widget.Toast.LENGTH_SHORT).show();
+            boolean saved = Prefs.reset();
+            if (!saved) RuntimeLog.log("settings reset: write failed");
+            toast(saved ? S.RESET_DONE : S.RESET_FAILED);
         }));
         LinearLayout cancel = row(content);
         texts(cancel, getString(android.R.string.cancel), null);
@@ -1037,50 +1042,37 @@ public final class ModSettingsActivity extends Activity {
         return content;
     }
 
-    /** The bug report: saved as a file (best for issues) or copied. */
-    private View reportSheet() {
+    private View exportSheet(int request) {
+        boolean report = request == SAVE_REPORT;
+        String name = report ? "TiktokPatchXposed-report.txt" : "TiktokPatchXposed-settings.json";
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         LinearLayout save = row(content);
-        texts(save, I18n.get(S.BACKUP_SAVE_FILE), REPORT_FILE);
+        texts(save, I18n.get(S.BACKUP_SAVE_FILE), name);
         save.setOnClickListener(Safe.click("settings", view -> {
-            closeSheet();
-            Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("text/plain").putExtra(Intent.EXTRA_TITLE, REPORT_FILE);
-            try {
-                startActivityForResult(create, SAVE_REPORT);
-            } catch (RuntimeException unavailable) {
-                copyReport();
-            }
+            Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                    .setType(report ? "text/plain" : "application/json").putExtra(Intent.EXTRA_TITLE, name);
+            if (launchPicker(create, request)) closeSheet();
         }));
         LinearLayout copy = row(content);
         texts(copy, I18n.get(S.BACKUP_COPY), null);
         copy.setOnClickListener(Safe.click("settings", view -> {
             closeSheet();
-            copyReport();
+            if (report) copyReport();
+            else copySettings();
         }));
         return content;
     }
 
-    private static final String REPORT_FILE = "TiktokPatchXposed-report.txt";
+    private void toast(S message) {
+        android.widget.Toast.makeText(this, I18n.get(message), android.widget.Toast.LENGTH_SHORT).show();
+    }
 
     private void copyReport() {
         new Thread(Safe.run("settings", () -> {
             String text = BugReport.build(this);
-            runOnUiThread(() -> {
-                android.content.ClipboardManager clipboard = getSystemService(android.content.ClipboardManager.class);
-                boolean done = false;
-                try {
-                    if (clipboard != null) {
-                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("TiktokPatchXposed", text));
-                        done = true;
-                    }
-                } catch (RuntimeException tooLarge) {
-                    // The clipboard refuses very large texts; saving to a file still works.
-                }
-                android.widget.Toast.makeText(this, I18n.get(done ? S.REPORT_COPIED : S.DL_FAILED),
-                        android.widget.Toast.LENGTH_SHORT).show();
-            });
+            runOnUiThread(() -> toast(ClipboardText.copy(this, "TiktokPatchXposed", text)
+                    ? S.REPORT_COPIED : S.REPORT_COPY_FAILED));
         }), "tpx-report").start();
     }
 
@@ -1382,8 +1374,7 @@ public final class ModSettingsActivity extends Activity {
                 @Override public void onInitializeAccessibilityNodeInfo(View view, android.view.accessibility.AccessibilityNodeInfo node) {
                     super.onInitializeAccessibilityNodeInfo(view, node);
                     node.setClassName("android.widget.RadioButton");
-                    node.setCheckable(true);
-                    node.setChecked(selected);
+                    Views.setChecked(node, selected);
                 }
             });
             ImageView mark = new ImageView(this);
@@ -1936,41 +1927,45 @@ public final class ModSettingsActivity extends Activity {
     }
 
     private void pickFont() {
-        Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
-        pick.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"font/ttf", "font/otf", "font/sfnt", "font/collection",
-                "application/x-font-ttf", "application/x-font-otf", "application/font-sfnt", "application/octet-stream"});
+        openDocument(PICK_FONT, "font/ttf", "font/otf", "font/sfnt", "font/collection",
+                "application/x-font-ttf", "application/x-font-otf", "application/font-sfnt", "application/octet-stream");
+    }
+
+    private void openDocument(int request, String... types) {
+        launchPicker(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
+                .putExtra(Intent.EXTRA_MIME_TYPES, types), request);
+    }
+
+    private boolean launchPicker(Intent intent, int request) {
         try {
-            startActivityForResult(pick, PICK_FONT);
+            startActivityForResult(intent.addCategory(Intent.CATEGORY_OPENABLE), request);
+            return true;
         } catch (RuntimeException unavailable) {
-            android.widget.Toast.makeText(this, I18n.get(S.FONT_FAILED), android.widget.Toast.LENGTH_SHORT).show();
+            toast(S.FILE_PICKER_FAILED);
+            return false;
         }
     }
 
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (result != RESULT_OK || data == null || data.getData() == null) return;
-        if (request == SAVE_BACKUP || request == OPEN_BACKUP) {
-            backupFile(request, data.getData());
+        if (result != RESULT_OK) return;
+        if (request != SAVE_BACKUP && request != OPEN_BACKUP && request != SAVE_REPORT && request != PICK_FONT) return;
+        Uri uri = data == null ? null : data.getData();
+        if (uri == null) {
+            toast(S.FILE_PICKER_FAILED);
             return;
         }
-        if (request == SAVE_REPORT) {
-            Uri target = data.getData();
-            new Thread(Safe.run("settings", () -> {
-                boolean done = writeText(target, BugReport.build(this));
-                runOnUiThread(() -> android.widget.Toast.makeText(this, I18n.get(done ? S.REPORT_SAVED : S.DL_FAILED),
-                        android.widget.Toast.LENGTH_SHORT).show());
-            }), "tpx-report").start();
+        if (request != PICK_FONT) {
+            handleDocument(request, uri);
             return;
         }
-        if (request != PICK_FONT) return;
-        Uri uri = data.getData();
         String name = displayName(uri);
         new Thread(Safe.run("settings", () -> {
-            String error = FontSwap.importFont(this, uri);
+            S error = FontSwap.importFont(this, uri);
             runOnUiThread(() -> {
                 if (error != null) {
-                    android.widget.Toast.makeText(this, I18n.get(S.FONT_FAILED), android.widget.Toast.LENGTH_SHORT).show();
+                    toast(error);
                     return;
                 }
                 Prefs.setText(Prefs.FONT_FILE, name);
@@ -2068,7 +2063,6 @@ public final class ModSettingsActivity extends Activity {
         return Integer.parseInt(hex, 16);
     }
 
-    /** Save to a .json file or copy as text. */
     /** A setting's full description, opened from its "i". */
     private View infoSheet(String title, String description) {
         LinearLayout content = new LinearLayout(this);
@@ -2091,63 +2085,30 @@ public final class ModSettingsActivity extends Activity {
         return content;
     }
 
-    private View exportSheet() {
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout save = row(content);
-        texts(save, I18n.get(S.BACKUP_SAVE_FILE), "TiktokPatchXposed-settings.json");
-        save.setOnClickListener(Safe.click("settings", view -> {
-            closeSheet();
-            Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("application/json").putExtra(Intent.EXTRA_TITLE, "TiktokPatchXposed-settings.json");
-            try {
-                startActivityForResult(create, SAVE_BACKUP);
-            } catch (RuntimeException unavailable) {
-                copySettings();
-            }
-        }));
-        LinearLayout copy = row(content);
-        texts(copy, I18n.get(S.BACKUP_COPY), null);
-        copy.setOnClickListener(Safe.click("settings", view -> {
-            closeSheet();
-            copySettings();
-        }));
-        return content;
-    }
-
     private void copySettings() {
-        String json = Prefs.export();
-        android.content.ClipboardManager clipboard = getSystemService(android.content.ClipboardManager.class);
-        if (clipboard != null) clipboard.setPrimaryClip(android.content.ClipData.newPlainText("TiktokPatchXposed", json));
-        android.widget.Toast.makeText(this, I18n.get(S.BACKUP_COPIED), android.widget.Toast.LENGTH_SHORT).show();
+        toast(ClipboardText.copy(this, "TiktokPatchXposed", Prefs.export())
+                ? S.BACKUP_COPIED : S.BACKUP_COPY_FAILED);
     }
 
     private void openBackup() {
-        Intent open = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
-        open.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/json", "text/plain", "application/octet-stream"});
-        try {
-            startActivityForResult(open, OPEN_BACKUP);
-        } catch (RuntimeException unavailable) {
-            android.widget.Toast.makeText(this, I18n.get(S.BACKUP_INVALID), android.widget.Toast.LENGTH_SHORT).show();
-        }
+        openDocument(OPEN_BACKUP, "application/json", "text/plain", "application/octet-stream");
     }
 
-    /** Writes or reads a backup file off the main thread, then reports on it. */
-    private void backupFile(int request, Uri uri) {
+    private void handleDocument(int request, Uri uri) {
         new Thread(Safe.run("settings", () -> {
-            boolean done;
-            if (request == SAVE_BACKUP) {
-                done = writeText(uri, Prefs.export());
+            S message;
+            if (request == SAVE_REPORT) {
+                message = writeText(uri, BugReport.build(this)) ? S.REPORT_SAVED : S.REPORT_SAVE_FAILED;
+            } else if (request == SAVE_BACKUP) {
+                message = writeText(uri, Prefs.export()) ? S.BACKUP_SAVED : S.BACKUP_SAVE_FAILED;
             } else {
-                String text = readText(uri);
-                done = text != null && Prefs.importJson(text);
+                message = readBackup(uri);
             }
             runOnUiThread(() -> {
-                S message = request == SAVE_BACKUP ? (done ? S.BACKUP_SAVED : S.DL_FAILED) : (done ? S.BACKUP_DONE : S.BACKUP_INVALID);
-                android.widget.Toast.makeText(this, I18n.get(message), android.widget.Toast.LENGTH_SHORT).show();
-                if (done && request == OPEN_BACKUP) pop();
+                toast(message);
+                if (message == S.BACKUP_DONE) pop();
             });
-        }), "tpx-backup").start();
+        }), "tpx-document").start();
     }
 
     private boolean writeText(Uri uri, String text) {
@@ -2161,18 +2122,26 @@ public final class ModSettingsActivity extends Activity {
     }
 
     /** At most 1 MB: a backup is a few kilobytes, anything bigger is not one. */
-    private String readText(Uri uri) {
+    private S readBackup(Uri uri) {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
         try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
-            if (in == null) return null;
-            java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+            if (in == null) return S.BACKUP_READ_FAILED;
             byte[] buffer = new byte[8192];
             for (int read; (read = in.read(buffer)) > 0; ) {
+                if (bytes.size() + read > 1 << 20) return S.BACKUP_TOO_LARGE;
                 bytes.write(buffer, 0, read);
-                if (bytes.size() > 1 << 20) return null;
             }
-            return bytes.toString("UTF-8");
         } catch (java.io.IOException | RuntimeException error) {
-            return null;
+            return S.BACKUP_READ_FAILED;
+        }
+        return importBackup(new String(bytes.toByteArray(), java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    static S importBackup(String text) {
+        switch (Prefs.importBackup(text)) {
+            case APPLIED: return S.BACKUP_DONE;
+            case INVALID: return S.BACKUP_INVALID;
+            default: return S.BACKUP_APPLY_FAILED;
         }
     }
 
@@ -2190,19 +2159,15 @@ public final class ModSettingsActivity extends Activity {
         field.setMinLines(4);
         field.setPadding(dp(16), dp(12), dp(16), dp(12));
         card.addView(field, new LinearLayout.LayoutParams(-1, -2));
-        android.content.ClipboardManager clipboard = getSystemService(android.content.ClipboardManager.class);
-        if (clipboard != null && clipboard.getPrimaryClip() != null && clipboard.getPrimaryClip().getItemCount() > 0) {
-            CharSequence pasted = clipboard.getPrimaryClip().getItemAt(0).getText();
-            if (pasted != null && pasted.toString().contains("TiktokPatchXposed")) field.setText(pasted);
-        }
+        CharSequence pasted = ClipboardText.read(this);
+        if (pasted != null && pasted.toString().contains("TiktokPatchXposed")) field.setText(pasted);
         page.content.addView(new View(this), new LinearLayout.LayoutParams(-1, dp(12)));
         LinearLayout actions = page.card();
         navigation(actions, I18n.get(S.BACKUP_OPEN_FILE), null, view -> openBackup());
         navigation(actions, I18n.get(S.BACKUP_APPLY), null, view -> {
-            boolean done = Prefs.importJson(field.getText().toString());
-            android.widget.Toast.makeText(this, I18n.get(done ? S.BACKUP_DONE : S.BACKUP_INVALID),
-                    android.widget.Toast.LENGTH_SHORT).show();
-            if (done) {
+            S message = importBackup(field.getText().toString());
+            toast(message);
+            if (message == S.BACKUP_DONE) {
                 hideKeyboard(view);
                 pop();
             }
@@ -3302,8 +3267,7 @@ public final class ModSettingsActivity extends Activity {
             public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
                 super.onInitializeAccessibilityNodeInfo(host, info);
                 info.setClassName("android.widget.Switch");
-                info.setCheckable(true);
-                info.setChecked(toggle.checked());
+                Views.setChecked(info, toggle.checked());
             }
         });
         return row;

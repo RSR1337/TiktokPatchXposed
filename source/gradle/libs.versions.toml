@@ -5,6 +5,9 @@ junit = "4.13.2"
 json = "20261213"
 robolectric = "4.18.1"
 libxposed = "102.0.0"
+androidxCore = "1.20.0"
+androidxAnnotation = "1.11.0"
+gifdecoder = "5.0.10"
 
 [libraries]
 kotlin-gradle-plugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
@@ -12,6 +15,13 @@ robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "
 json = { group = "org.json", name = "json", version.ref = "json" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 libxposed-api = { group = "io.github.libxposed", name = "api", version.ref = "libxposed" }
+libxposed-annotation = { group = "io.github.libxposed", name = "annotation", version = "1.0.0" }
+annotation-optin = { group = "androidx.annotation", name = "annotation-experimental", version = "1.6.0" }
+test-framework = { group = "org.robolectric", name = "android-all", version = "16-robolectric-13921718-2" }
+androidx-core = { group = "androidx.core", name = "core", version.ref = "androidxCore" }
+androidx-collection = { group = "androidx.collection", name = "collection", version = "1.6.0" }
+androidx-annotation = { group = "androidx.annotation", name = "annotation", version.ref = "androidxAnnotation" }
+gifdecoder = { group = "com.github.bumptech.glide", name = "gifdecoder", version.ref = "gifdecoder" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

@@ -2,10 +2,10 @@ package com.golda.patchertiktok;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.ColorFilter;
 import android.graphics.Paint;
-import android.graphics.PixelFormat;
-import android.graphics.drawable.Drawable;
+import android.graphics.drawable.ShapeDrawable;
+import android.graphics.drawable.shapes.RectShape;
+import android.graphics.drawable.shapes.Shape;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.format.DateFormat;
@@ -152,10 +152,8 @@ final class MessageTime {
     }
 
     /** The time, drawn over the row in the room under the bubble. */
-    private static final class Label extends Drawable {
+    static final class Label extends ShapeDrawable {
         private final ViewGroup row;
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint markPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final int gap;
         private String text;
         private String mark;
@@ -165,17 +163,16 @@ final class MessageTime {
         int applied = -1;
 
         Label(ViewGroup row) {
+            super(new RectShape());
             this.row = row;
             float density = row.getResources().getDisplayMetrics().density;
-            paint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11, row.getResources().getDisplayMetrics()));
-            paint.setColor(0xFF8A8B91);
-            markPaint.setTextSize(paint.getTextSize());
-            markPaint.setColor(UNSENT_COLOR);
+            getPaint().setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11, row.getResources().getDisplayMetrics()));
+            getPaint().setColor(0xFF8A8B91);
             gap = Math.round(2 * density);
         }
 
         int height() {
-            Paint.FontMetricsInt metrics = paint.getFontMetricsInt();
+            Paint.FontMetricsInt metrics = getPaint().getFontMetricsInt();
             return metrics.descent - metrics.ascent + gap * 2;
         }
 
@@ -186,7 +183,7 @@ final class MessageTime {
             row.invalidate();
         }
 
-        @Override public void draw(Canvas canvas) {
+        @Override protected void onDraw(Shape shape, Canvas canvas, Paint paint) {
             if (text == null) return;
             for (int i = 0; bubble == null && i < BUBBLE.length; i++) {
                 int id = Views.hostId(row, BUBBLE[i]);
@@ -214,7 +211,10 @@ final class MessageTime {
             }
             String plain = text.substring(0, text.length() - mark.length());
             canvas.drawText(plain, x, baseline, paint);
-            canvas.drawText(mark, x + paint.measureText(plain), baseline, markPaint);
+            int color = paint.getColor();
+            paint.setColor((color & 0xFF000000) | (UNSENT_COLOR & 0x00FFFFFF));
+            canvas.drawText(mark, x + paint.measureText(plain), baseline, paint);
+            paint.setColor(color);
         }
 
         /** When the bubble's id is renamed: the biggest shown part of the row that does not span all of it. */
@@ -233,17 +233,7 @@ final class MessageTime {
             return best;
         }
 
-        @Override public void setAlpha(int alpha) {
-            paint.setAlpha(alpha);
-            markPaint.setAlpha(alpha);
-        }
-
-        @Override public void setColorFilter(ColorFilter filter) {
-            paint.setColorFilter(filter);
-            markPaint.setColorFilter(filter);
-        }
-
-        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        @Override public ConstantState getConstantState() { return null; }
     }
 
     /** Per row model class: the fields leading to its message, found once (rows bind while scrolling). */

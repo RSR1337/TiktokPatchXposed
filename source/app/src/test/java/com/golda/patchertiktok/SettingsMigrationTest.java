@@ -1,5 +1,8 @@
 package com.golda.patchertiktok;
 
+import static com.golda.patchertiktok.Prefs.ImportResult.APPLIED;
+import static com.golda.patchertiktok.Prefs.ImportResult.FAILED;
+import static com.golda.patchertiktok.Prefs.ImportResult.INVALID;
 import static org.junit.Assert.*;
 
 import android.content.SharedPreferences;
@@ -12,6 +15,7 @@ import org.junit.Test;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -21,6 +25,7 @@ import java.util.Map;
 public class SettingsMigrationTest {
     private final Map<String, Object> data = new HashMap<>();
     private final Map<String, Object> prior = new HashMap<>();
+    private final ArrayList<Runnable> restoreMaps = new ArrayList<>();
     private SharedPreferences store;
     private int writes;
     private boolean commitSucceeds = true;
@@ -35,7 +40,8 @@ public class SettingsMigrationTest {
         for (String name : new String[]{"preferences", "startSnapshot", "region", "oldVideoDays",
                 "oldVideoHours", "rules", "FLAGS", "TEXTS", "NUMBERS"}) {
             Object value = field(name).get(null);
-            prior.put(name, value instanceof Map ? new HashMap<>((Map<?, ?>) value) : value);
+            if (value instanceof Map) remember((Map<?, ?>) value);
+            else prior.put(name, value);
         }
         store = (SharedPreferences) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[]{SharedPreferences.class}, (proxy, method, args) -> {
@@ -53,16 +59,18 @@ public class SettingsMigrationTest {
         field("startSnapshot").set(null, Prefs.snapshot());
     }
 
-    @After @SuppressWarnings("unchecked") public void detach() throws Exception {
+    private <K, V> void remember(Map<K, V> target) {
+        Map<K, V> saved = new HashMap<>(target);
+        restoreMaps.add(() -> {
+            target.clear();
+            target.putAll(saved);
+        });
+    }
+
+    @After public void detach() throws Exception {
+        for (Runnable restore : restoreMaps) restore.run();
         for (Map.Entry<String, Object> entry : prior.entrySet()) {
-            Field field = field(entry.getKey());
-            if (entry.getValue() instanceof Map) {
-                Map<Object, Object> target = (Map<Object, Object>) field.get(null);
-                target.clear();
-                target.putAll((Map<?, ?>) entry.getValue());
-            } else {
-                field.set(null, entry.getValue());
-            }
+            field(entry.getKey()).set(null, entry.getValue());
         }
     }
 
@@ -143,7 +151,7 @@ public class SettingsMigrationTest {
         assertFalse(Prefs.switches().containsKey(Prefs.NO_DOUBLE_TAP_LIKE));
         assertFalse(Prefs.switches().containsKey(Prefs.DOUBLE_TAP_ACTION));
         for (String key : Prefs.EXTRA_GROUPS) {
-            assertTrue(Prefs.importJson(backup().put(key, false).put(Prefs.EXTRA_FEATURES, true).toString()));
+            assertEquals(APPLIED, Prefs.importBackup(backup().put(key, false).put(Prefs.EXTRA_FEATURES, true).toString()));
             for (String other : Prefs.EXTRA_GROUPS) assertEquals(other, !other.equals(key), Prefs.on(other));
         }
         Prefs.reset();
@@ -158,11 +166,11 @@ public class SettingsMigrationTest {
         for (boolean legacy : new boolean[]{true, false}) {
             JSONObject old = backup().put(Prefs.EXTRA_FEATURES, legacy).put(Prefs.NO_DOUBLE_TAP_LIKE, legacy);
             old.remove("version");
-            assertTrue(Prefs.importJson("\uFEFF" + old));
+            assertEquals(APPLIED, Prefs.importBackup("\uFEFF" + old));
             for (String key : Prefs.EXTRA_GROUPS) assertEquals(key, legacy, Prefs.on(key));
             assertEquals(legacy ? "none" : "like", Prefs.doubleTapAction());
             old.put(Prefs.EXTRA_FEED_DATE, !legacy).put(Prefs.DOUBLE_TAP_ACTION, "comments");
-            assertTrue(Prefs.importJson(old.toString()));
+            assertEquals(APPLIED, Prefs.importBackup(old.toString()));
             for (String key : Prefs.EXTRA_GROUPS) {
                 assertEquals(key, key.equals(Prefs.EXTRA_FEED_DATE) ? !legacy : legacy, Prefs.on(key));
             }
@@ -177,12 +185,12 @@ public class SettingsMigrationTest {
                 .put(Prefs.SMART_FILL, true).put(Prefs.HIDE_TAB_INBOX, true).put(Prefs.READ_ALL, true)
                 .put(Prefs.STARTUP_TAB, 2).put(Prefs.QUALITY_WIFI, 4).put(Prefs.PREFER_60FPS, true)
                 .put(Prefs.UNFOLLOW_ALERTS, true).put(Prefs.AUTO_STREAK, false);
-        assertTrue(Prefs.importJson(previous.toString()));
+        assertEquals(APPLIED, Prefs.importBackup(previous.toString()));
         assertEquals("none", Prefs.doubleTapAction());
         Prefs.setDoubleTapAction("comments");
         String exported = Prefs.export();
         Prefs.reset();
-        assertTrue(Prefs.importJson(exported));
+        assertEquals(APPLIED, Prefs.importBackup(exported));
         assertEquals("comments", Prefs.doubleTapAction());
         for (String key : Prefs.EXTRA_GROUPS) assertFalse(key, Prefs.on(key));
         for (String key : new String[]{Prefs.SPEED_3X, Prefs.DOUBLE_TAP_SEEK, Prefs.SMART_FILL,
@@ -196,7 +204,7 @@ public class SettingsMigrationTest {
     }
 
     @Test public void exportRoundTripsAndPartialImportIsIsolated() throws Exception {
-        assertTrue(Prefs.importJson(backup().put(Prefs.EXTRA_GESTURES, false).put(Prefs.DOUBLE_TAP_ACTION, "comments")
+        assertEquals(APPLIED, Prefs.importBackup(backup().put(Prefs.EXTRA_GESTURES, false).put(Prefs.DOUBLE_TAP_ACTION, "comments")
                 .put(Prefs.FILTER_MIN_LIKES, 500).put(Prefs.OLD_VIDEO_DAYS, 45).put("future", true).toString()));
         assertEquals(500L, data.get(Prefs.FILTER_MIN_LIKES));
         assertEquals(45, data.get(Prefs.OLD_VIDEO_DAYS));
@@ -208,10 +216,10 @@ public class SettingsMigrationTest {
         assertFalse(exported.has(Prefs.NO_DOUBLE_TAP_LIKE));
         assertEquals("comments", exported.getString(Prefs.DOUBLE_TAP_ACTION));
         Prefs.reset();
-        assertTrue(Prefs.importJson(exported.toString()));
+        assertEquals(APPLIED, Prefs.importBackup(exported.toString()));
         assertFalse(Prefs.on(Prefs.EXTRA_GESTURES));
         assertEquals("comments", Prefs.doubleTapAction());
-        assertTrue(Prefs.importJson(backup().put(Prefs.EXTRA_CHAT_ARCHIVE, false).toString()));
+        assertEquals(APPLIED, Prefs.importBackup(backup().put(Prefs.EXTRA_CHAT_ARCHIVE, false).toString()));
         assertFalse(Prefs.on(Prefs.EXTRA_CHAT_ARCHIVE));
         assertFalse(Prefs.on(Prefs.EXTRA_GESTURES));
         assertEquals("comments", Prefs.doubleTapAction());
@@ -222,12 +230,12 @@ public class SettingsMigrationTest {
                 Prefs.DOUBLE_TAP_ACTION, Prefs.OLD_VIDEO_DAYS, Prefs.FILTER_MIN_LIKES}) {
             for (Object bad : new Object[]{"false", JSONObject.NULL, new JSONObject()}) {
                 JSONObject input = backup().put(Prefs.EXTRA_CHAT_ARCHIVE, false).put(key, bad);
-                assertFalse(input.toString(), Prefs.importJson(input.toString()));
+                assertEquals(input.toString(), INVALID, Prefs.importBackup(input.toString()));
             }
         }
         for (Object bad : new Object[]{"", "LIKE", "none ", "unknown", true, 1}) {
             JSONObject input = backup().put(Prefs.EXTRA_CHAT_ARCHIVE, false).put(Prefs.DOUBLE_TAP_ACTION, bad);
-            assertFalse(input.toString(), Prefs.importJson(input.toString()));
+            assertEquals(input.toString(), INVALID, Prefs.importBackup(input.toString()));
         }
         for (String bad : new String[]{null, "", "null", "[]", "{}", backup().toString(),
                 backup().put("version", 2).put(Prefs.EXTRA_GESTURES, false).toString(),
@@ -238,35 +246,35 @@ public class SettingsMigrationTest {
                 backup().put(Prefs.OLD_VIDEO_HOURS, 2147483648L).toString(),
                 backup().put(Prefs.SPEEDS, 5).toString(),
                 backup().put(Prefs.FILTER_MIN_VIEWS, 1.75).toString()}) {
-            assertFalse(bad, Prefs.importJson(bad));
+            assertEquals(bad, INVALID, Prefs.importBackup(bad));
         }
         assertEquals(0, writes);
         assertTrue(Prefs.on(Prefs.EXTRA_CHAT_ARCHIVE));
     }
 
     @Test public void importNormalizesBothRegionsAndPreservesExplicitOff() throws Exception {
-        assertTrue(Prefs.importJson(backup().put(Prefs.REGION, " DE ").put(Prefs.FEED_REGION, " Us ")
+        assertEquals(APPLIED, Prefs.importBackup(backup().put(Prefs.REGION, " DE ").put(Prefs.FEED_REGION, " Us ")
                 .put(Prefs.FEED_REGION_OWN, true).toString()));
         assertEquals("de", Prefs.region());
         assertEquals("us", Prefs.feedRegion());
         assertEquals("de", data.get(Prefs.REGION));
         assertEquals("us", data.get(Prefs.FEED_REGION));
-        assertTrue(Prefs.importJson(backup().put(Prefs.REGION, "").toString()));
+        assertEquals(APPLIED, Prefs.importBackup(backup().put(Prefs.REGION, "").toString()));
         assertEquals("", Prefs.region());
         assertEquals("us", Prefs.feedRegion());
-        assertTrue(Prefs.importJson(backup().put(Prefs.FEED_REGION, "  ").toString()));
+        assertEquals(APPLIED, Prefs.importBackup(backup().put(Prefs.FEED_REGION, "  ").toString()));
         assertEquals("", Prefs.feedRegion());
         assertEquals("", data.get(Prefs.FEED_REGION));
     }
 
     @Test public void unknownRegionRejectsTheWholeDocumentBeforeCommit() throws Exception {
-        assertTrue(Prefs.importJson(backup().put(Prefs.REGION, "fr").put(Prefs.FEED_REGION, "gb")
+        assertEquals(APPLIED, Prefs.importBackup(backup().put(Prefs.REGION, "fr").put(Prefs.FEED_REGION, "gb")
                 .put(Prefs.FEED_REGION_OWN, true).toString()));
         int committed = writes;
         Map<String, Object> initial = new HashMap<>(data);
         for (String region : new String[]{Prefs.REGION, Prefs.FEED_REGION}) {
             for (String invalid : new String[]{"zz", " deX ", "001"}) {
-                assertFalse(Prefs.importJson(backup().put(Prefs.EXTRA_FEATURES, false)
+                assertEquals(INVALID, Prefs.importBackup(backup().put(Prefs.EXTRA_FEATURES, false)
                         .put(Prefs.DOUBLE_TAP_ACTION, "comments").put(region, invalid).toString()));
                 assertEquals(committed, writes);
                 assertEquals(initial, data);
@@ -277,13 +285,21 @@ public class SettingsMigrationTest {
     }
 
     @Test public void oldStoriesAndExplicitHighlightsStillImportAndFailedWritesAreReported() throws Exception {
-        assertTrue(Prefs.importJson(backup().put(Prefs.GHOST_STORIES, true).toString()));
+        assertEquals(APPLIED, Prefs.importBackup(backup().put(Prefs.GHOST_STORIES, true).toString()));
         assertTrue(Prefs.on(Prefs.GHOST_HIGHLIGHTS));
-        assertTrue(Prefs.importJson(backup().put(Prefs.GHOST_STORIES, true).put(Prefs.GHOST_HIGHLIGHTS, false).toString()));
+        assertEquals(APPLIED, Prefs.importBackup(backup().put(Prefs.GHOST_STORIES, true).put(Prefs.GHOST_HIGHLIGHTS, false).toString()));
         assertFalse(Prefs.on(Prefs.GHOST_HIGHLIGHTS));
         commitSucceeds = false;
-        assertFalse(Prefs.importJson(backup().put(Prefs.EXTRA_CHAT_ARCHIVE, false).toString()));
+        assertEquals(FAILED,
+                Prefs.importBackup(backup().put(Prefs.EXTRA_CHAT_ARCHIVE, false).toString()));
+        assertEquals(INVALID, Prefs.importBackup("not a backup"));
         assertEquals(data.get(Prefs.EXTRA_CHAT_ARCHIVE), Prefs.on(Prefs.EXTRA_CHAT_ARCHIVE));
+    }
+
+    @Test public void resetReportsWhetherDefaultsWereSaved() {
+        assertTrue(Prefs.reset());
+        commitSucceeds = false;
+        assertFalse(Prefs.reset());
     }
 
     @Test public void aGestureChangeIsImmediateAndNeverRequiresRestart() throws Exception {

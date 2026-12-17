@@ -58,11 +58,11 @@ final class AppRestart {
             }
             Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
             if (launch != null) {
-                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        | Intent.FLAG_ACTIVITY_NO_ANIMATION);
                 startActivity(launch);
             }
             finish();
-            overridePendingTransition(0, 0);
             handler.postDelayed(() -> Process.killProcess(Process.myPid()), 500);
         }
 

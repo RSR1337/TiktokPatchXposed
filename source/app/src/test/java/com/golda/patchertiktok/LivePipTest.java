@@ -11,7 +11,7 @@ import org.junit.Test;
 
 public class LivePipTest {
     private static class BaseProperty {
-        @SuppressWarnings("unused")
+        // Read reflectively by the property lookup.
         final String repo = "live_sdk_core";
         final String key;
 

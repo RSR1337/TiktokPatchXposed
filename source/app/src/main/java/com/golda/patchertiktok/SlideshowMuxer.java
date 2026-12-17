@@ -7,7 +7,6 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ImageDecoder;
 import android.graphics.Matrix;
-import android.graphics.Movie;
 import android.graphics.Paint;
 import android.media.Image;
 import android.media.MediaCodec;
@@ -100,6 +99,15 @@ final class SlideshowMuxer {
             ends[i] = Math.round((double) (i + 1) * totalUs / photoCount);
         }
         return ends;
+    }
+
+    /** Distribute whole frames over [start, end). Rounding a 12 fps step down adds a duplicate at the next slide. */
+    static long[] frameTimesUs(long start, long end, int fps) {
+        long duration = end - start;
+        int frames = Math.max(1, (int) Math.round(duration * fps / 1_000_000d));
+        long[] times = new long[frames];
+        for (int i = 0; i < frames; i++) times[i] = start + duration * i / frames;
+        return times;
     }
 
     /** Converts ARGB_8888 pixels to BT.601 studio-range planar YUV420 buffers. */
@@ -532,37 +540,22 @@ final class SlideshowMuxer {
         format.setInteger(MediaFormat.KEY_BIT_RATE, 128_000);
         format.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC);
         format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 64 * 1024);
-        MediaCodec encoder = MediaCodec.createEncoderByType(AUDIO_MIME);
-        encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
-        encoder.start();
-        return encoder;
+        return configureEncoder(MediaCodec.createEncoderByType(AUDIO_MIME), format);
     }
 
     private static void encodeAndMux(List<File> imageFiles, long[] slideEndsUs, PreparedAudio audio,
             int width, int height, File outMp4, DownloadNotice.Session notice, AtomicBoolean cancel)
             throws IOException {
-        @SuppressWarnings("deprecation")
-        Movie[] movies = new Movie[imageFiles.size()];
+        boolean[] gif = new boolean[imageFiles.size()];
         boolean hasAnimated = false;
-        for (int i = 0; i < imageFiles.size(); i++) {
-            @SuppressWarnings("deprecation")
-            Movie movie = Movie.decodeFile(imageFiles.get(i).getAbsolutePath());
-            if (movie != null && movie.duration() > 0 && movie.width() > 0 && movie.height() > 0) {
-                movies[i] = movie;
-                hasAnimated = true;
-            }
+        for (int i = 0; i < gif.length; i++) {
+            gif[i] = GifSlide.isGif(imageFiles.get(i));
+            hasAnimated |= gif[i];
         }
         int fps = hasAnimated ? ANIMATED_FPS : STATIC_FPS;
-        long frameStepUs = 1_000_000L / fps;
-
-        int[] encoderChoice = chooseVideoEncoder();
-        String codecName = encoderChoice == null ? null : encoderName(encoderChoice[0]);
-        int colorFormat = encoderChoice == null
-                ? MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible
-                : encoderChoice[1];
 
         MediaFormat videoFormat = MediaFormat.createVideoFormat(VIDEO_MIME, width, height);
-        videoFormat.setInteger(MediaFormat.KEY_COLOR_FORMAT, colorFormat);
+        videoFormat.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible);
         videoFormat.setInteger(MediaFormat.KEY_BIT_RATE, Math.max(width, height) > 1280 ? 4_000_000 : 2_500_000);
         videoFormat.setInteger(MediaFormat.KEY_FRAME_RATE, fps);
         videoFormat.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
@@ -572,9 +565,7 @@ final class SlideshowMuxer {
         Bitmap canvasBitmap = null;
         boolean muxerStarted = false;
         try {
-            encoder = codecName != null ? MediaCodec.createByCodecName(codecName) : MediaCodec.createEncoderByType(VIDEO_MIME);
-            encoder.configure(videoFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
-            encoder.start();
+            encoder = startVideoEncoder(videoFormat);
 
             muxer = new MediaMuxer(outMp4.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
             int[] tracks = {-1, -1}; // [videoTrack, audioTrack]
@@ -590,45 +581,47 @@ final class SlideshowMuxer {
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
 
             long slideStartUs = 0;
-            long lastQueuedPts = -1;
             long totalUsTarget = Math.max(1L, slideEndsUs[slideEndsUs.length - 1]);
             for (int i = 0; i < imageFiles.size(); i++) {
                 checkCancelled(cancel);
                 long slideEndUs = slideEndsUs[i];
-                @SuppressWarnings("deprecation")
-                Movie movie = movies[i];
-                if (movie == null) {
-                    renderSlide(imageFiles.get(i), canvas, canvasBitmap, paint, width, height, argb, yBuf, uBuf, vBuf);
+                File file = imageFiles.get(i);
+                // Decode only the current animation. Static slides reuse their YUV planes.
+                try (GifSlide animation = gif[i] ? GifSlide.open(file, width, height) : null) {
+                    if (animation == null) {
+                        Bitmap still = decodeScaledBitmap(file, width, height);
+                        if (still == null) throw new IOException("Failed to decode image");
+                        try {
+                            renderSlide(still, canvas, canvasBitmap, paint, width, height, argb, yBuf, uBuf, vBuf);
+                        } finally {
+                            still.recycle();
+                        }
+                    }
+                    requestSyncFrame(encoder);
+                    for (long pts : frameTimesUs(slideStartUs, slideEndUs, fps)) {
+                        checkCancelled(cancel);
+                        if (animation != null && animation.advanceTo((pts - slideStartUs) / 1_000L)) {
+                            renderSlide(animation.frame(), canvas, canvasBitmap, paint, width, height, argb, yBuf, uBuf, vBuf);
+                        }
+                        queueFrame(encoder, yBuf, uBuf, vBuf, width, height, pts);
+                        drainVideoEncoder(encoder, muxer, audio, tracks, started, info, false);
+                        if (notice != null) {
+                            int pct = 45 + Math.min(48, Math.round((pts * 48f) / totalUsTarget));
+                            notice.progress(pct, pct + "%");
+                        }
+                    }
                 }
-                requestSyncFrame(encoder);
-                long pts = Math.max(slideStartUs, lastQueuedPts + 1);
-                do {
-                    checkCancelled(cancel);
-                    if (movie != null) {
-                        int animTimeMs = (int) (((pts - slideStartUs) / 1_000L) % movie.duration());
-                        renderMovieFrame(movie, animTimeMs, canvas, canvasBitmap, width, height, argb, yBuf, uBuf, vBuf);
-                    }
-                    queueFrame(encoder, yBuf, uBuf, vBuf, width, height, colorFormat, pts);
-                    lastQueuedPts = pts;
-                    drainVideoEncoder(encoder, muxer, audio, tracks, started, info, false);
-                    if (notice != null) {
-                        int pct = 45 + Math.min(48, Math.round((pts * 48f) / totalUsTarget));
-                        notice.progress(pct, pct + "%");
-                    }
-                    pts += frameStepUs;
-                } while (pts < slideEndUs);
                 slideStartUs = slideEndUs;
             }
 
             // Final end-of-stream frame at exact total duration.
-            long totalUs = Math.max(slideEndsUs[slideEndsUs.length - 1], lastQueuedPts + 1);
-            queueEndOfStream(encoder, totalUs);
+            queueEndOfStream(encoder, totalUsTarget);
             drainVideoEncoder(encoder, muxer, audio, tracks, started, info, true);
             muxerStarted = started[0];
             if (!muxerStarted) throw new IOException("Video muxer did not start");
 
             if (audio != null && tracks[1] >= 0) {
-                writeAudioTrack(audio, muxer, tracks[1], totalUs, cancel);
+                writeAudioTrack(audio, muxer, tracks[1], totalUsTarget, cancel);
             }
             muxer.stop();
             muxerStarted = false;
@@ -639,43 +632,18 @@ final class SlideshowMuxer {
         }
     }
 
-    @SuppressWarnings("deprecation")
-    private static void renderMovieFrame(Movie movie, int timeMs, Canvas canvas, Bitmap canvasBitmap,
+    private static void renderSlide(Bitmap source, Canvas canvas, Bitmap canvasBitmap, Paint paint,
             int targetW, int targetH, int[] argb, byte[] yOut, byte[] uOut, byte[] vOut) {
-        movie.setTime(Math.max(0, timeMs));
         canvas.drawColor(Color.BLACK);
-        int mw = Math.max(1, movie.width());
-        int mh = Math.max(1, movie.height());
-        float scale = Math.min((float) targetW / mw, (float) targetH / mh);
-        float dx = (targetW - mw * scale) / 2f;
-        float dy = (targetH - mh * scale) / 2f;
-        canvas.save();
-        canvas.translate(dx, dy);
-        canvas.scale(scale, scale);
-        movie.draw(canvas, 0f, 0f);
-        canvas.restore();
+        float scale = Math.min((float) targetW / source.getWidth(), (float) targetH / source.getHeight());
+        float dx = (targetW - source.getWidth() * scale) / 2f;
+        float dy = (targetH - source.getHeight() * scale) / 2f;
+        Matrix matrix = new Matrix();
+        matrix.setScale(scale, scale);
+        matrix.postTranslate(dx, dy);
+        canvas.drawBitmap(source, matrix, paint);
         canvasBitmap.getPixels(argb, 0, targetW, 0, 0, targetW, targetH);
         rgbToYuv420(argb, targetW, targetH, yOut, uOut, vOut);
-    }
-
-    private static void renderSlide(File imageFile, Canvas canvas, Bitmap canvasBitmap, Paint paint,
-            int targetW, int targetH, int[] argb, byte[] yOut, byte[] uOut, byte[] vOut) throws IOException {
-        Bitmap source = decodeScaledBitmap(imageFile, targetW, targetH);
-        if (source == null) throw new IOException("Failed to decode image");
-        try {
-            canvas.drawColor(Color.BLACK);
-            float scale = Math.min((float) targetW / source.getWidth(), (float) targetH / source.getHeight());
-            float dx = (targetW - source.getWidth() * scale) / 2f;
-            float dy = (targetH - source.getHeight() * scale) / 2f;
-            Matrix matrix = new Matrix();
-            matrix.setScale(scale, scale);
-            matrix.postTranslate(dx, dy);
-            canvas.drawBitmap(source, matrix, paint);
-            canvasBitmap.getPixels(argb, 0, targetW, 0, 0, targetW, targetH);
-            rgbToYuv420(argb, targetW, targetH, yOut, uOut, vOut);
-        } finally {
-            source.recycle();
-        }
     }
 
     private static Bitmap decodeScaledBitmap(File file, int reqW, int reqH) {
@@ -709,6 +677,48 @@ final class SlideshowMuxer {
         return null;
     }
 
+    /** Prefer hardware, trying the next encoder if configuration fails. */
+    private static MediaCodec startVideoEncoder(MediaFormat format) throws IOException {
+        List<MediaCodecInfo> encoders = new ArrayList<>();
+        for (MediaCodecInfo info : new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
+            if (!info.isEncoder()) continue;
+            for (String type : info.getSupportedTypes()) {
+                if (!VIDEO_MIME.equalsIgnoreCase(type)) continue;
+                if (info.getCapabilitiesForType(type).isFormatSupported(format)) encoders.add(info);
+                break;
+            }
+        }
+        encoders.sort(java.util.Comparator.comparing(SlideshowMuxer::isSoftwareOnly));
+        IOException failure = null;
+        for (MediaCodecInfo info : encoders) {
+            try {
+                return configureEncoder(MediaCodec.createByCodecName(info.getName()), format);
+            } catch (IOException | IllegalArgumentException | IllegalStateException rejected) {
+                failure = new IOException("Cannot start " + info.getName(), rejected);
+            }
+        }
+        if (failure != null) throw failure;
+        // Some device codec lists report incomplete capabilities. Let Android try its default.
+        return configureEncoder(MediaCodec.createEncoderByType(VIDEO_MIME), format);
+    }
+
+    private static MediaCodec configureEncoder(MediaCodec encoder, MediaFormat format) {
+        try {
+            encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+            encoder.start();
+            return encoder;
+        } catch (RuntimeException rejected) {
+            releaseCodec(encoder);
+            throw rejected;
+        }
+    }
+
+    private static boolean isSoftwareOnly(MediaCodecInfo info) {
+        if (Build.VERSION.SDK_INT >= 29) return info.isSoftwareOnly();
+        String name = info.getName().toLowerCase(Locale.ROOT);
+        return name.startsWith("omx.google.") || name.startsWith("c2.android.");
+    }
+
     private static void requestSyncFrame(MediaCodec encoder) {
         try {
             Bundle params = new Bundle();
@@ -720,7 +730,7 @@ final class SlideshowMuxer {
     }
 
     private static void queueFrame(MediaCodec encoder, byte[] y, byte[] u, byte[] v, int width, int height,
-            int colorFormat, long ptsUs) {
+            long ptsUs) throws IOException {
         while (true) {
             int idx = encoder.dequeueInputBuffer(CODEC_TIMEOUT_US);
             if (idx < 0) continue;
@@ -740,21 +750,11 @@ final class SlideshowMuxer {
                 }
             } else {
                 ByteBuffer buf = encoder.getInputBuffer(idx);
-                if (buf != null) {
-                    buf.clear();
-                    if (colorFormat == MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420SemiPlanar) {
-                        buf.put(y);
-                        for (int i = 0; i < u.length; i++) {
-                            buf.put(u[i]);
-                            buf.put(v[i]);
-                        }
-                    } else {
-                        buf.put(y);
-                        buf.put(u);
-                        buf.put(v);
-                    }
-                    frameBytes = buf.position();
-                }
+                if (buf == null || buf.capacity() < frameBytes) throw new IOException("Missing video input buffer");
+                buf.clear();
+                buf.put(y);
+                buf.put(u);
+                buf.put(v);
             }
             encoder.queueInputBuffer(idx, 0, frameBytes, ptsUs, 0);
             return;
@@ -771,16 +771,18 @@ final class SlideshowMuxer {
     }
 
     private static void writePlane(Image.Plane plane, byte[] src, int width, int height) {
-        ByteBuffer buf = plane.getBuffer();
-        int rowStride = plane.getRowStride();
-        int pixelStride = plane.getPixelStride();
+        writePlane(plane.getBuffer(), plane.getRowStride(), plane.getPixelStride(), src, width, height);
+    }
+
+    /** A shared chroma buffer may start at either the U or the V byte. */
+    static void writePlane(ByteBuffer buf, int rowStride, int pixelStride, byte[] src, int width, int height) {
+        int offset = buf.position();
         if (pixelStride == 1 && rowStride == width) {
-            buf.position(0);
             buf.put(src, 0, width * height);
             return;
         }
         for (int row = 0; row < height; row++) {
-            int dstRow = row * rowStride;
+            int dstRow = offset + row * rowStride;
             int srcRow = row * width;
             if (pixelStride == 1) {
                 buf.position(dstRow);
@@ -885,50 +887,6 @@ final class SlideshowMuxer {
             throw new IOException("Cannot mux encrypted or incomplete audio samples");
         }
         return (flags & MediaExtractor.SAMPLE_FLAG_SYNC) != 0;
-    }
-
-    private static int[] chooseVideoEncoder() {
-        MediaCodecInfo[] infos = new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos();
-        int fallbackIndex = -1;
-        int fallbackColor = 0;
-        for (int i = 0; i < infos.length; i++) {
-            MediaCodecInfo info = infos[i];
-            if (!info.isEncoder() || !supportsType(info, VIDEO_MIME)) continue;
-            int color = pickColorFormat(info.getCapabilitiesForType(VIDEO_MIME));
-            if (color == 0) continue;
-            if (!isSoftwareOnly(info)) return new int[]{i, color};
-            if (fallbackIndex < 0) {
-                fallbackIndex = i;
-                fallbackColor = color;
-            }
-        }
-        return fallbackIndex >= 0 ? new int[]{fallbackIndex, fallbackColor} : null;
-    }
-
-    private static String encoderName(int index) {
-        return new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()[index].getName();
-    }
-
-    private static boolean supportsType(MediaCodecInfo info, String mime) {
-        for (String type : info.getSupportedTypes()) {
-            if (mime.equalsIgnoreCase(type)) return true;
-        }
-        return false;
-    }
-
-    private static boolean isSoftwareOnly(MediaCodecInfo info) {
-        String name = info.getName().toLowerCase(java.util.Locale.ROOT);
-        return name.startsWith("omx.google.") || name.startsWith("c2.android.");
-    }
-
-    private static int pickColorFormat(MediaCodecInfo.CodecCapabilities caps) {
-        int fallback = 0;
-        for (int fmt : caps.colorFormats) {
-            if (fmt == MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible) return fmt;
-            if (fmt == MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420SemiPlanar) fallback = fmt;
-            else if (fallback == 0 && fmt == MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Planar) fallback = fmt;
-        }
-        return fallback;
     }
 
     private static void releaseCodec(MediaCodec codec) {

@@ -53,7 +53,7 @@ final class CommentTranslatePolicy {
             String canonical = code.equals("in") ? "id" : code.equals("iw") ? "he"
                     : code.equals("ji") ? "yi" : code;
             values.put(code, canonical);
-            try { values.put(new Locale(code).getISO3Language(), canonical); }
+            try { values.put(Locale.forLanguageTag(code).getISO3Language(), canonical); }
             catch (java.util.MissingResourceException ignored) { }
         }
         values.put("in", "id");

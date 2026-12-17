@@ -7,11 +7,26 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
+
 /** Small view lookups shared by the features that add to TikTok's own screens. */
 final class Views {
     private static final String RECYCLER = "androidx.recyclerview.widget.RecyclerView";
 
     private Views() { }
+
+    static androidx.core.graphics.Insets bars(View view, android.view.WindowInsets insets, boolean includeKeyboard) {
+        int types = WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout();
+        if (includeKeyboard) types |= WindowInsetsCompat.Type.ime();
+        return WindowInsetsCompat.toWindowInsetsCompat(insets, view).getInsets(types);
+    }
+
+    static void setChecked(android.view.accessibility.AccessibilityNodeInfo node, boolean checked) {
+        node.setCheckable(true);
+        AccessibilityNodeInfoCompat.wrap(node).setChecked(checked
+                ? AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE : AccessibilityNodeInfoCompat.CHECKED_STATE_FALSE);
+    }
 
     // The host APK supplies these names and changes their numeric IDs between builds.
     @android.annotation.SuppressLint("DiscouragedApi")

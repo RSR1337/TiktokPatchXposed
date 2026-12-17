@@ -68,14 +68,26 @@ final class FlvRemux {
 
     private FlvRemux() { }
 
-    private static final class Probe {
+    static final class Probe {
         VideoConfig video;
         AudioConfig audio;
         int width;
         int height;
+
+        void readDimensions(byte[] data, int size) {
+            if (width != 0) return;
+            // The LIVE quality menu can advertise 1080p for an actual 640x1280 stream.
+            // Only take a complete pair from the same metadata tag. MP4 stores 16-bit dimensions.
+            double w = metaNumber(data, size, "width");
+            double h = metaNumber(data, size, "height");
+            if (w > 0 && h > 0 && w <= 65535 && h <= 65535 && w == (int) w && h == (int) h) {
+                width = (int) w;
+                height = (int) h;
+            }
+        }
     }
 
-    private static Probe probe(Source source) throws IOException {
+    static Probe probe(Source source, int advertisedWidth, int advertisedHeight) throws IOException {
         Probe probe = new Probe();
         boolean hasVideo = false;
         boolean hasAudio = false;
@@ -84,8 +96,7 @@ final class FlvRemux {
         try (Reader reader = new Reader(source.open())) {
             for (int seen = 0; seen < SCAN_TAGS && reader.next(tag); seen++) {
                 if (tag.type == 18) {
-                    if (probe.width == 0) probe.width = (int) metaNumber(tag.data, tag.size, "width");
-                    if (probe.height == 0) probe.height = (int) metaNumber(tag.data, tag.size, "height");
+                    probe.readDimensions(tag.data, tag.size);
                 } else if (tag.type == 9 && parseVideo(tag.data, tag.size, video)) {
                     hasVideo = true;
                     if (video.mime == null) throw new IOException("unsupported video codec");
@@ -102,21 +113,16 @@ final class FlvRemux {
         if (hasVideo && probe.video == null) throw new IOException("no video configuration");
         if (hasAudio && probe.audio == null) throw new IOException("no audio configuration");
         if (probe.video == null && probe.audio == null) throw new IOException("no media");
+        if (probe.video != null && probe.width == 0) {
+            probe.width = advertisedWidth;
+            probe.height = advertisedHeight;
+        }
         return probe;
     }
 
-    static void remux(Source source, FileDescriptor out, int width, int height) throws IOException {
-        Probe probe = probe(source);
+    static void remux(Source source, FileDescriptor out, Probe probe, long bytes) throws IOException {
         VideoConfig videoConfig = probe.video;
         AudioConfig audioConfig = probe.audio;
-        if (width <= 0 || height <= 0) {
-            width = probe.width;
-            height = probe.height;
-        }
-        if (width <= 0 || height <= 0) {
-            width = 720;
-            height = 1280;
-        }
 
         Video video = new Video();
         Tag tag = new Tag();
@@ -126,7 +132,9 @@ final class FlvRemux {
             int videoTrack = -1;
             int audioTrack = -1;
             if (videoConfig != null) {
-                MediaFormat format = MediaFormat.createVideoFormat(videoConfig.mime, width, height);
+                boolean sized = probe.width > 0 && probe.height > 0;
+                MediaFormat format = MediaFormat.createVideoFormat(videoConfig.mime,
+                        sized ? probe.width : 720, sized ? probe.height : 1280);
                 format.setByteBuffer("csd-0", ByteBuffer.wrap(videoConfig.csd0));
                 if (videoConfig.csd1 != null) format.setByteBuffer("csd-1", ByteBuffer.wrap(videoConfig.csd1));
                 videoTrack = muxer.addTrack(format);
@@ -146,8 +154,16 @@ final class FlvRemux {
             long lastAudio = Long.MIN_VALUE;
             int written = 0;
             try (Reader reader = new Reader(source.open())) {
-                while (reader.next(tag)) {
+                long videoEnd = Long.MAX_VALUE;
+                boolean checkTail = videoTrack >= 0 && audioTrack >= 0;
+                while (true) {
+                    if (checkTail && bytes - reader.position <= Reader.TAIL_BYTES) {
+                        videoEnd = reader.videoEnd(audioConfig.sampleRate);
+                        checkTail = false;
+                    }
+                    if (!reader.next(tag)) break;
                     if (tag.type == 9 && videoTrack >= 0) {
+                        if (reader.position > videoEnd) continue;
                         if (!parseVideo(tag.data, tag.size, video) || video.config || !videoConfig.mime.equals(video.mime)) continue;
                         if (base < 0 && !video.key) continue;
                         if (base < 0) base = tag.timestamp;
@@ -337,19 +353,84 @@ final class FlvRemux {
         return (value & 0x800000) != 0 ? value - 0x1000000 : value;
     }
 
+    /** A network read may return only part of the signature. Keep every byte for the recording. */
+    static int firstChunk(InputStream in, byte[] buffer) throws IOException {
+        int size = 0;
+        while (size < 3) {
+            int count = in.read(buffer, size, buffer.length - size);
+            if (count <= 0) throw new IOException("short FLV header");
+            size += count;
+        }
+        requireSignature(buffer);
+        return size;
+    }
+
+    private static void requireSignature(byte[] head) throws IOException {
+        if (head[0] != 'F' || head[1] != 'L' || head[2] != 'V') throw new IOException("not an FLV file");
+    }
+
     static final class Reader implements Closeable {
+        private static final int TAIL_BYTES = 192 * 1024;
         private final InputStream in;
         private final byte[] header = new byte[11];
+        private long position;
 
         Reader(InputStream raw) throws IOException {
             if (raw == null) throw new IOException("no input");
             in = new BufferedInputStream(raw, 256 * 1024);
             byte[] head = new byte[9];
             if (!fill(head, 9)) throw new IOException("short FLV header");
-            if (head[0] != 'F' || head[1] != 'L' || head[2] != 'V') throw new IOException("not an FLV file");
+            requireSignature(head);
             long offset = ((head[5] & 0xFFL) << 24) | ((head[6] & 0xFF) << 16) | ((head[7] & 0xFF) << 8) | (head[8] & 0xFF);
             if (offset < 9 || offset > 1 << 20) throw new IOException("bad FLV header");
             skipFully((int) offset - 9 + 4);
+            position = offset + 4;
+        }
+
+        /**
+         * Stopping between reordered frames can leave pictures beyond the last AAC sample.
+         * Inspect only the buffered tail. Keep the whole decode prefix through the last picture
+         * with audio, including any future reference frames needed by earlier B-frames.
+         */
+        long videoEnd(int sampleRate) throws IOException {
+            long start = position;
+            in.mark(TAIL_BYTES + 1);
+            Tag tag = new Tag();
+            Video video = new Video();
+            long audioEnd = -1;
+            long[] pts = new long[8];
+            long[] ends = new long[pts.length];
+            int frames = 0;
+            while (next(tag)) {
+                if (tag.type == 8 && tag.size > 2 && tag.data[1] == 1) {
+                    audioEnd = tag.timestamp + (1024L * 1000 + sampleRate - 1) / sampleRate;
+                } else if (tag.type == 9 && parseVideo(tag.data, tag.size, video) && !video.config) {
+                    int slot = frames++ % pts.length;
+                    pts[slot] = tag.timestamp + video.cts;
+                    ends[slot] = position;
+                }
+            }
+            in.reset();
+            position = start;
+            if (audioEnd < 0) return Long.MAX_VALUE;
+            long cut = Long.MAX_VALUE;
+            long earliestDiscarded = Long.MAX_VALUE;
+            int first = Math.max(0, frames - pts.length);
+            for (int i = frames - 1; i >= first; i--) {
+                int slot = i % pts.length;
+                if (cut != Long.MAX_VALUE) {
+                    // Never drop a B-frame displayed before a retained reference picture.
+                    if (pts[slot] >= earliestDiscarded) return Long.MAX_VALUE;
+                } else if (pts[slot] <= audioEnd) {
+                    cut = ends[slot];
+                } else if (pts[slot] > audioEnd + 500) {
+                    // The stream may have intentionally stopped sending audio.
+                    return Long.MAX_VALUE;
+                } else {
+                    earliestDiscarded = Math.min(earliestDiscarded, pts[slot]);
+                }
+            }
+            return cut;
         }
 
         boolean next(Tag tag) throws IOException {
@@ -359,6 +440,7 @@ final class FlvRemux {
             if (tag.data.length < size) tag.data = new byte[size];
             if (!fill(tag.data, size)) return false;
             skipFully(4);
+            position += size + 15L;
             tag.type = header[0] & 0x1F;
             tag.timestamp = time;
             tag.size = size;

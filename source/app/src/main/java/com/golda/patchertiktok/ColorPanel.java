@@ -137,14 +137,16 @@ final class ColorPanel extends View {
     @Override public boolean onTouchEvent(MotionEvent event) {
         float x = event.getX();
         float y = event.getY();
-        switch (event.getActionMasked()) {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            float slop = 16 * density;
+            if (y <= square.bottom + slop / 2) dragging = 1;
+            else if (y >= strip.top - slop) dragging = 2;
+            else return false;
+            getParent().requestDisallowInterceptTouchEvent(true);
+        }
+        switch (action) {
             case MotionEvent.ACTION_DOWN:
-                float slop = 16 * density;
-                if (y <= square.bottom + slop / 2) dragging = 1;
-                else if (y >= strip.top - slop) dragging = 2;
-                else return false;
-                getParent().requestDisallowInterceptTouchEvent(true);
-                // Fall through: a tap moves the knob too.
             case MotionEvent.ACTION_MOVE:
                 if (dragging == 1) {
                     hsv[1] = MIN_SATURATION + clamp((x - square.left) / square.width()) * (1f - MIN_SATURATION);

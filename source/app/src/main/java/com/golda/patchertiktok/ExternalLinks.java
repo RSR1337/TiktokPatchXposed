@@ -172,21 +172,19 @@ final class ExternalLinks {
             if (recent != null) return recent;
         }
         for (String key : new String[]{"url", "sparkInsureUrl"}) {
-            Object value = extras.get(key);
-            url = value instanceof String ? browserUrl((String) value) : null;
+            url = browserUrl(extras.getString(key));
             if (url != null) return url;
         }
         for (String key : new String[]{"SparkContextContainerId", "ContainerId"}) {
-            Object id = extras.get(key);
-            if (spark == null || !(id instanceof String)) continue;
-            url = spark.url((String) id);
+            String id = extras.getString(key);
+            if (spark == null || id == null) continue;
+            url = spark.url(id);
             if (url != null) return url;
         }
         // Unknown extra keys are accepted only when they identify one unambiguous destination.
         String found = null;
         for (String key : extras.keySet()) {
-            Object value = extras.get(key);
-            url = value instanceof String ? browserUrl((String) value) : null;
+            url = browserUrl(extras.getString(key));
             if (url == null) continue;
             if (found != null && !found.equals(url)) return null;
             found = url;

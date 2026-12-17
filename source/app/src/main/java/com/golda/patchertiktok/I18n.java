@@ -105,7 +105,12 @@ final class I18n {
         EXTRA_GESTURES, EXTRA_GESTURES_DESC, EXTRA_FAVORITES, EXTRA_FAVORITES_DESC,
         EXTRA_COMMENT_MEDIA, EXTRA_COMMENT_MEDIA_DESC, EXTRA_COMMENT_TOOLS, EXTRA_CHAT_ARCHIVE,
         EXTRA_BACKGROUND_PLAY, EXTRA_AUTO_SCROLL, EXTRA_AUTO_SCROLL_DESC, EXTRA_FEED_DATE,
-        ACCOUNT_TOOLS, REPOST_PURGE_HINT, BLOCK_HOLD_REPOST, BLOCK_HOLD_REPOST_DESC
+        ACCOUNT_TOOLS, REPOST_PURGE_HINT, BLOCK_HOLD_REPOST, BLOCK_HOLD_REPOST_DESC,
+        REPORT_COPY_FAILED, REPORT_SAVE_FAILED, BACKUP_COPY_FAILED, BACKUP_SAVE_FAILED,
+        FILE_PICKER_FAILED, BACKUP_READ_FAILED, BACKUP_TOO_LARGE, BACKUP_APPLY_FAILED,
+        FONT_READ_FAILED, FONT_TOO_LARGE, FONT_SAVE_FAILED,
+        COPY_FAILED, PURGE_LIST_FAILED, READ_ALL_UNAVAILABLE,
+        LIVE_REC_SAVE_FAILED, LIVE_REC_TOO_SHORT, RESET_FAILED
     }
 
     private static final Map<String, String[]> TABLES = new HashMap<>();
@@ -161,7 +166,7 @@ final class I18n {
                 "Hide videos I've seen", "The module remembers videos you watched for a few seconds and leaves them out of For You when TikTok sends them again. The list stays on your phone, up to 10,000 videos per account",
                 "Reset all settings", "Reset all settings?", "Every switch, filter, region and color goes back to its default. Export the settings first to keep a copy.", "Settings reset", "Keep unsent messages", "When someone unsends a chat message, it stays on your phone marked “Unsent”. Only messages your phone already received can be kept", "Unsent", "No like on double tap", "Double-tapping a video no longer likes it; the heart button still does", "Account creation date", "On profiles, the exact date and time the account was made, under the name. Very old musical.ly accounts don't have one", "Created %s",
                 "Hide highlight views", "Authors won't see you among the viewers of their profile highlights",
-                "Record LIVEs", "A REC button in LIVE rooms records the stream in the quality you choose into Movies/TikTok (MP4), or copies its link", "Record this LIVE", "Choose a quality", "Copy stream link", "Best quality, to open in a player like VLC", "No stream found yet. Wait for the LIVE to start playing, then tap REC again", "Recording started. Tap ■ to stop", "LIVE recording saved to %s", "Couldn’t record this LIVE", "Stream link copied",
+                "Record LIVEs", "A REC button in LIVE rooms records the stream in the quality you choose into Movies/TikTok (MP4), or copies its link", "Record this LIVE", "Actual resolution may vary by stream", "Copy stream link", "Best quality, to open in a player like VLC", "No stream found yet. Wait for the LIVE to start playing, then tap REC again", "Recording started. Tap ■ to stop", "LIVE recording saved to %s", "Couldn’t record this LIVE", "Stream link copied",
                 "Countries", "Hide countries", "The country TikTok assigned to the account, the one the flag shows; not always where the person lives. Videos without a country stay.",
                 "No comment length limit", "Write comments longer than TikTok allows. TikTok's server may still refuse a very long one", "Hide suggested people in Inbox", "The block of people TikTok suggests under your chats",
                 "Remove all reposts", "Counting your reposts…", "%d reposts will be taken back. This can't be undone.", "Removed %1$d of %2$d", "You have no reposts", "Stopped: removed %d",
@@ -207,7 +212,12 @@ final class I18n {
                 "Press and hold", "Speed up, lock the speed or open quick actions.", "More ways to save", "Save comments to Favorites and hold the bookmark for more options.",
                 "Media comments", "Voice, Live Photos and camera replies.", "Comment sorting and reactions", "Chat archive",
                 "Background playback", "TikTok auto scroll", "Show TikTok’s own auto scroll option in the video menu.", "Date in the feed",
-                "Manage account", "Review the count before confirming. This can’t be undone.", "Block repost on hold", "Holding the heart won’t open the repost menu. You can still repost from Share."
+                "Manage account", "Review the count before confirming. This can’t be undone.", "Block repost on hold", "Holding the heart won’t open the repost menu. You can still repost from Share.",
+                "Couldn’t copy the report. Try saving it to a file.", "Couldn’t save the report. Try another folder.", "Couldn’t copy settings. Try saving them to a file.", "Couldn’t save the backup. Try another folder.",
+                "Couldn’t open the file picker.", "Couldn’t read the backup. Check file access.", "Choose a backup no larger than 1 MB.", "Couldn’t save the imported settings.",
+                "Couldn’t read the font file.", "Choose a font no larger than 20 MB.", "Couldn’t save the font. Check free space.",
+                "Couldn’t copy to the clipboard.", "Couldn’t load the list. Nothing was removed.", "Can’t mark all chats as read right now. Reopen your inbox.",
+                "Couldn’t save the recording. Check free space.", "The recording is too short to save.", "Couldn’t save the reset. Check free space."
         });
         TABLES.put("ru", new String[]{
                 "TiktokPatchXposed", "Лента",
@@ -259,7 +269,7 @@ final class I18n {
                 "Скрывать уже просмотренные", "Модуль запоминает видео, которые вы смотрели хотя бы пару секунд, и убирает их из «Рекомендаций», если TikTok пришлёт снова. Список хранится только на телефоне, до 10 000 видео на аккаунт",
                 "Сбросить все настройки", "Сбросить все настройки?", "Все переключатели, фильтры, регион и цвета вернутся к значениям по умолчанию. Чтобы сохранить копию, сначала экспортируйте настройки.", "Настройки сброшены", "Сохранять удалённые сообщения", "Если собеседник отменит отправку сообщения, оно останется у вас с пометкой «Удалено». Сохраняются только сообщения, которые уже пришли на телефон", "Удалено", "Без лайка двойным касанием", "Двойное касание видео больше не ставит лайк; кнопка с сердцем работает как обычно", "Дата создания аккаунта", "В профилях под именем — точные дата и время создания аккаунта. У очень старых аккаунтов musical.ly её нет", "Создан %s",
                 "Скрыть просмотр подборок", "Автор не увидит вас среди зрителей подборок в своём профиле",
-                "Запись LIVE", "Кнопка REC в эфире записывает трансляцию в выбранном качестве в Movies/TikTok (MP4) или копирует ссылку на поток", "Записать этот LIVE", "Выберите качество", "Копировать ссылку на поток", "Лучшее качество — для плеера вроде VLC", "Поток пока не найден. Дождитесь, пока эфир начнёт воспроизводиться, и снова нажмите REC", "Запись началась. Нажмите ■, чтобы остановить", "Запись эфира сохранена в %s", "Не удалось записать этот эфир", "Ссылка на поток скопирована",
+                "Запись LIVE", "Кнопка REC в эфире записывает трансляцию в выбранном качестве в Movies/TikTok (MP4) или копирует ссылку на поток", "Записать этот LIVE", "Разрешение зависит от трансляции", "Копировать ссылку на поток", "Лучшее качество — для плеера вроде VLC", "Поток пока не найден. Дождитесь, пока эфир начнёт воспроизводиться, и снова нажмите REC", "Запись началась. Нажмите ■, чтобы остановить", "Запись эфира сохранена в %s", "Не удалось записать этот эфир", "Ссылка на поток скопирована",
                 "Страны", "Скрывать страны", "Страна, которую TikTok присвоил аккаунту, как у флага. Человек может жить в другом месте. Видео без страны остаются.",
                 "Без лимита длины комментария", "Можно писать комментарии длиннее, чем разрешает TikTok. Сервер TikTok может не принять очень длинный", "Скрыть рекомендации людей во «Входящих»", "Блок людей, которых TikTok предлагает под чатами",
                 "Удалить все репосты", "Считаем ваши репосты…", "Будет удалено репостов: %d. Отменить это нельзя.", "Удалено %1$d из %2$d", "Репостов нет", "Остановлено, удалено: %d",
@@ -305,7 +315,12 @@ final class I18n {
                 "Жесты при удержании", "Ускорение видео, фиксация скорости и быстрые действия.", "Избранное", "Сохраняйте комментарии и удерживайте закладку, чтобы открыть меню.",
                 "Медиа в комментариях", "Голосовые сообщения, живые фото и ответы с камеры.", "Сортировка комментариев и реакции", "Архив чатов",
                 "Фоновое воспроизведение", "Автопрокрутка TikTok", "Показывать встроенную автопрокрутку в меню видео.", "Дата публикации в ленте",
-                "Управление аккаунтом", "Сначала покажем количество репостов и попросим подтверждение. Отменить удаление нельзя.", "Не репостить при удержании", "Удержание сердечка не откроет меню репоста. Репост через «Поделиться» останется доступен."
+                "Управление аккаунтом", "Сначала покажем количество репостов и попросим подтверждение. Отменить удаление нельзя.", "Не репостить при удержании", "Удержание сердечка не откроет меню репоста. Репост через «Поделиться» останется доступен.",
+                "Не удалось скопировать отчёт. Сохраните его в файл.", "Не удалось сохранить отчёт. Выберите другую папку.", "Не удалось скопировать настройки. Сохраните их в файл.", "Не удалось сохранить резервную копию. Выберите другую папку.",
+                "Не удалось открыть окно выбора файла.", "Не удалось прочитать резервную копию. Проверьте доступ к файлу.", "Выберите резервную копию размером до 1 МБ.", "Не удалось сохранить импортированные настройки.",
+                "Не удалось прочитать файл шрифта.", "Выберите шрифт размером до 20 МБ.", "Не удалось сохранить шрифт. Проверьте свободное место.",
+                "Не удалось скопировать в буфер обмена.", "Не удалось загрузить список. Ничего не удалено.", "Не удалось отметить все чаты прочитанными. Снова откройте входящие.",
+                "Не удалось сохранить запись. Проверьте свободное место.", "Запись слишком короткая для сохранения.", "Не удалось сохранить сброс настроек. Проверьте свободное место."
         });
         TABLES.put("uk", new String[]{
                 "TiktokPatchXposed", "Стрічка",
@@ -357,7 +372,7 @@ final class I18n {
                 "Приховувати переглянуті", "Модуль запам’ятовує відео, які ви дивилися хоча б кілька секунд, і прибирає їх із «Рекомендацій», якщо TikTok надішле знову. Список зберігається лише на телефоні, до 10 000 відео на акаунт",
                 "Скинути всі налаштування", "Скинути всі налаштування?", "Усі перемикачі, фільтри, регіон і кольори повернуться до типових значень. Щоб зберегти копію, спершу експортуйте налаштування.", "Налаштування скинуто", "Зберігати видалені повідомлення", "Якщо співрозмовник скасує надсилання повідомлення, воно залишиться у вас з позначкою «Видалено». Зберігаються лише повідомлення, які вже надійшли на телефон", "Видалено", "Без лайка подвійним дотиком", "Подвійний дотик до відео більше не ставить лайк; кнопка із серцем працює як звичайно", "Дата створення акаунта", "У профілях під іменем — точні дата й час створення акаунта. Дуже старі акаунти musical.ly її не мають", "Створено %s",
                 "Приховати перегляд добірок", "Автор не побачить вас серед глядачів добірок у своєму профілі",
-                "Запис LIVE", "Кнопка REC в ефірі записує трансляцію у вибраній якості в Movies/TikTok (MP4) або копіює посилання на потік", "Записати цей LIVE", "Виберіть якість", "Копіювати посилання на потік", "Найкраща якість — для плеєра на кшталт VLC", "Потік ще не знайдено. Зачекайте, поки ефір почне відтворюватися, і знову натисніть REC", "Запис почався. Натисніть ■, щоб зупинити", "Запис ефіру збережено в %s", "Не вдалося записати цей ефір", "Посилання на потік скопійовано",
+                "Запис LIVE", "Кнопка REC в ефірі записує трансляцію у вибраній якості в Movies/TikTok (MP4) або копіює посилання на потік", "Записати цей LIVE", "Роздільна здатність залежить від трансляції", "Копіювати посилання на потік", "Найкраща якість — для плеєра на кшталт VLC", "Потік ще не знайдено. Зачекайте, поки ефір почне відтворюватися, і знову натисніть REC", "Запис почався. Натисніть ■, щоб зупинити", "Запис ефіру збережено в %s", "Не вдалося записати цей ефір", "Посилання на потік скопійовано",
                 "Країни", "Приховувати країни", "Країна, яку TikTok присвоїв акаунту, як у прапорця. Людина може жити деінде. Відео без країни залишаються.",
                 "Без ліміту довжини коментаря", "Можна писати коментарі довші, ніж дозволяє TikTok. Сервер TikTok може не прийняти дуже довгий", "Сховати рекомендації людей у «Вхідних»", "Блок людей, яких TikTok пропонує під чатами",
                 "Видалити всі репости", "Рахуємо ваші репости…", "Буде видалено репостів: %d. Скасувати це не можна.", "Видалено %1$d з %2$d", "Репостів немає", "Зупинено, видалено: %d",
@@ -403,7 +418,12 @@ final class I18n {
                 "Жести під час утримання", "Прискорення відео, фіксація швидкості та швидкі дії.", "Обране", "Зберігайте коментарі й утримуйте закладку, щоб відкрити меню.",
                 "Медіа в коментарях", "Голосові повідомлення, живі фото та відповіді з камери.", "Сортування коментарів і реакції", "Архів чатів",
                 "Фонове відтворення", "Автопрокрутка TikTok", "Показувати вбудовану автопрокрутку в меню відео.", "Дата публікації у стрічці",
-                "Керування акаунтом", "Спершу покажемо кількість репостів і попросимо підтвердження. Видалення незворотне.", "Вимкнути репост утриманням", "Утримання сердечка не відкриє меню репосту. Репост через «Поділитися» залишиться доступним."
+                "Керування акаунтом", "Спершу покажемо кількість репостів і попросимо підтвердження. Видалення незворотне.", "Вимкнути репост утриманням", "Утримання сердечка не відкриє меню репосту. Репост через «Поділитися» залишиться доступним.",
+                "Не вдалося скопіювати звіт. Збережіть його у файл.", "Не вдалося зберегти звіт. Виберіть іншу папку.", "Не вдалося скопіювати налаштування. Збережіть їх у файл.", "Не вдалося зберегти резервну копію. Виберіть іншу папку.",
+                "Не вдалося відкрити вікно вибору файлу.", "Не вдалося прочитати резервну копію. Перевірте доступ до файлу.", "Виберіть резервну копію розміром до 1 МБ.", "Не вдалося зберегти імпортовані налаштування.",
+                "Не вдалося прочитати файл шрифту.", "Виберіть шрифт розміром до 20 МБ.", "Не вдалося зберегти шрифт. Перевірте вільне місце.",
+                "Не вдалося скопіювати в буфер обміну.", "Не вдалося завантажити список. Нічого не видалено.", "Не вдалося позначити всі чати прочитаними. Знову відкрийте вхідні.",
+                "Не вдалося зберегти запис. Перевірте вільне місце.", "Запис закороткий для збереження.", "Не вдалося зберегти скинуті налаштування. Перевірте вільне місце."
         });
         TABLES.put("de", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -455,7 +475,7 @@ final class I18n {
                 "Gesehene Videos ausblenden", "Das Modul merkt sich Videos, die du ein paar Sekunden angesehen hast, und lässt sie in „Für dich“ weg, wenn TikTok sie erneut schickt. Die Liste bleibt auf dem Handy, bis zu 10.000 Videos pro Konto",
                 "Alle Einstellungen zurücksetzen", "Alle Einstellungen zurücksetzen?", "Alle Schalter, Filter, die Region und Farben kehren zum Standard zurück. Exportiere die Einstellungen vorher, um eine Kopie zu behalten.", "Einstellungen zurückgesetzt", "Zurückgezogene Nachrichten behalten", "Zieht jemand eine Chatnachricht zurück, bleibt sie bei dir mit „Zurückgezogen“ markiert. Nur Nachrichten, die schon auf deinem Handy angekommen sind", "Zurückgezogen", "Kein Like per Doppeltippen", "Doppeltippen auf ein Video gibt kein Like mehr; das Herz funktioniert wie gewohnt", "Erstellungsdatum des Kontos", "Auf Profilen unter dem Namen: genaues Datum und Uhrzeit, wann das Konto erstellt wurde. Sehr alte musical.ly-Konten haben keins", "Erstellt %s",
                 "Highlight-Aufrufe verbergen", "Der Autor sieht dich nicht unter den Zuschauern seiner Profil-Highlights",
-                "LIVEs aufnehmen", "Eine REC-Taste in LIVE-Räumen nimmt den Stream in der gewählten Qualität in Movies/TikTok auf (MP4) oder kopiert seinen Link", "Dieses LIVE aufnehmen", "Qualität wählen", "Stream-Link kopieren", "Beste Qualität, zum Öffnen in einem Player wie VLC", "Noch kein Stream gefunden. Warte, bis das LIVE abgespielt wird, und tippe dann erneut auf REC", "Aufnahme gestartet. Zum Beenden auf ■ tippen", "LIVE-Aufnahme in %s gespeichert", "Dieses LIVE konnte nicht aufgenommen werden", "Stream-Link kopiert",
+                "LIVEs aufnehmen", "Eine REC-Taste in LIVE-Räumen nimmt den Stream in der gewählten Qualität in Movies/TikTok auf (MP4) oder kopiert seinen Link", "Dieses LIVE aufnehmen", "Die Auflösung kann je nach LIVE variieren", "Stream-Link kopieren", "Beste Qualität, zum Öffnen in einem Player wie VLC", "Noch kein Stream gefunden. Warte, bis das LIVE abgespielt wird, und tippe dann erneut auf REC", "Aufnahme gestartet. Zum Beenden auf ■ tippen", "LIVE-Aufnahme in %s gespeichert", "Dieses LIVE konnte nicht aufgenommen werden", "Stream-Link kopiert",
                 "Länder", "Länder ausblenden", "Das Land, das TikTok dem Konto zugewiesen hat, wie bei der Flagge. Die Person kann anderswo leben. Videos ohne Land bleiben.",
                 "Keine Längenbegrenzung für Kommentare", "Schreibe längere Kommentare, als TikTok erlaubt. TikToks Server kann sehr lange trotzdem ablehnen", "Personenvorschläge im Eingang ausblenden", "Der Block mit Personen, die TikTok unter deinen Chats vorschlägt",
                 "Alle Reposts entfernen", "Deine Reposts werden gezählt…", "%d Reposts werden zurückgenommen. Das lässt sich nicht rückgängig machen.", "%1$d von %2$d entfernt", "Du hast keine Reposts", "Gestoppt: %d entfernt",
@@ -501,7 +521,12 @@ final class I18n {
                 "Gedrückt halten", "Tempo erhöhen, Geschwindigkeit fixieren und Schnellaktionen öffnen.", "Favoriten", "Kommentare speichern und das Lesezeichen für weitere Optionen gedrückt halten.",
                 "Medien in Kommentaren", "Sprachnachrichten, Live Photos und Antworten per Kamera.", "Kommentare sortieren und reagieren", "Chatarchiv",
                 "Hintergrundwiedergabe", "Auto-Scroll von TikTok", "TikToks eigene Auto-Scroll-Option im Videomenü anzeigen.", "Veröffentlichungsdatum im Feed",
-                "Konto verwalten", "Vor der Bestätigung wird die Anzahl der Reposts angezeigt. Das Löschen ist endgültig.", "Reposts durch Halten sperren", "Halten der Herztaste öffnet kein Repost-Menü. Reposts sind weiter über „Teilen“ möglich."
+                "Konto verwalten", "Vor der Bestätigung wird die Anzahl der Reposts angezeigt. Das Löschen ist endgültig.", "Reposts durch Halten sperren", "Halten der Herztaste öffnet kein Repost-Menü. Reposts sind weiter über „Teilen“ möglich.",
+                "Bericht konnte nicht kopiert werden. Speichere ihn als Datei.", "Bericht konnte nicht gespeichert werden. Wähle einen anderen Ordner.", "Einstellungen konnten nicht kopiert werden. Speichere sie als Datei.", "Sicherung konnte nicht gespeichert werden. Wähle einen anderen Ordner.",
+                "Dateiauswahl konnte nicht geöffnet werden.", "Sicherung konnte nicht gelesen werden. Prüfe den Dateizugriff.", "Wähle eine Sicherung mit höchstens 1 MB.", "Importierte Einstellungen konnten nicht gespeichert werden.",
+                "Schriftdatei konnte nicht gelesen werden.", "Wähle eine Schrift mit höchstens 20 MB.", "Schrift konnte nicht gespeichert werden. Prüfe den freien Speicher.",
+                "Kopieren in die Zwischenablage fehlgeschlagen.", "Liste konnte nicht geladen werden. Nichts wurde entfernt.", "Chats konnten nicht als gelesen markiert werden. Öffne den Posteingang erneut.",
+                "Aufnahme konnte nicht gespeichert werden. Prüfe den freien Speicher.", "Die Aufnahme ist zu kurz zum Speichern.", "Zurücksetzen konnte nicht gespeichert werden. Prüfe den freien Speicher."
         });
         TABLES.put("es", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -553,7 +578,7 @@ final class I18n {
                 "Ocultar vídeos ya vistos", "El módulo recuerda los vídeos que viste unos segundos y los quita de Para ti si TikTok los vuelve a enviar. La lista se queda en tu teléfono, hasta 10 000 vídeos por cuenta",
                 "Restablecer todos los ajustes", "¿Restablecer todos los ajustes?", "Todos los interruptores, filtros, la región y los colores vuelven a sus valores predeterminados. Exporta los ajustes antes si quieres guardar una copia.", "Ajustes restablecidos", "Conservar mensajes anulados", "Si alguien anula el envío de un mensaje en un chat, se queda en tu teléfono marcado como «Anulado». Solo se conservan los mensajes que ya llegaron a tu teléfono", "Anulado", "Sin me gusta con doble toque", "Tocar dos veces un vídeo ya no da me gusta; el botón del corazón funciona como siempre", "Fecha de creación de la cuenta", "En los perfiles, bajo el nombre: la fecha y hora exactas en que se creó la cuenta. Las cuentas muy antiguas de musical.ly no la tienen", "Creada %s",
                 "Ocultar vistas de destacados", "El autor no te verá entre los espectadores de los destacados de su perfil",
-                "Grabar LIVE", "Un botón REC en los LIVE graba la transmisión en la calidad que elijas en Movies/TikTok (MP4) o copia su enlace", "Grabar este LIVE", "Elige una calidad", "Copiar enlace del stream", "Mejor calidad, para abrir en un reproductor como VLC", "Aún no se encontró la transmisión. Espera a que el LIVE empiece a reproducirse y toca REC otra vez", "Grabación iniciada. Toca ■ para detenerla", "Grabación del LIVE guardada en %s", "No se pudo grabar este LIVE", "Enlace del stream copiado",
+                "Grabar LIVE", "Un botón REC en los LIVE graba la transmisión en la calidad que elijas en Movies/TikTok (MP4) o copia su enlace", "Grabar este LIVE", "La resolución puede variar según el LIVE", "Copiar enlace del stream", "Mejor calidad, para abrir en un reproductor como VLC", "Aún no se encontró la transmisión. Espera a que el LIVE empiece a reproducirse y toca REC otra vez", "Grabación iniciada. Toca ■ para detenerla", "Grabación del LIVE guardada en %s", "No se pudo grabar este LIVE", "Enlace del stream copiado",
                 "Países", "Ocultar países", "El país que TikTok asignó a la cuenta, el de la bandera. La persona puede vivir en otro lugar. Los videos sin país se quedan.",
                 "Sin límite de longitud en comentarios", "Escribe comentarios más largos de lo que permite TikTok. El servidor de TikTok puede rechazar uno muy largo", "Ocultar personas sugeridas en Bandeja", "El bloque de personas que TikTok sugiere bajo tus chats",
                 "Eliminar todos los reposts", "Contando tus reposts…", "Se quitarán %d reposts. Esto no se puede deshacer.", "Eliminados %1$d de %2$d", "No tienes reposts", "Detenido: %d eliminados",
@@ -599,7 +624,12 @@ final class I18n {
                 "Mantener pulsado", "Acelera el vídeo, fija la velocidad o abre las acciones rápidas.", "Favoritos", "Guarda comentarios y mantén pulsado el marcador para ver más opciones.",
                 "Multimedia en comentarios", "Mensajes de voz, Live Photos y respuestas con la cámara.", "Ordenar comentarios y reaccionar", "Archivo de chats",
                 "Reproducción en segundo plano", "Desplazamiento de TikTok", "Mostrar el desplazamiento automático de TikTok en el menú del vídeo.", "Fecha de publicación en el feed",
-                "Gestionar cuenta", "Verás cuántas publicaciones has compartido antes de confirmar. La eliminación es irreversible.", "Evitar republicar al mantener pulsado", "Mantener pulsado el corazón no abre el menú de republicación. Puedes seguir usando Compartir."
+                "Gestionar cuenta", "Verás cuántas publicaciones has compartido antes de confirmar. La eliminación es irreversible.", "Evitar republicar al mantener pulsado", "Mantener pulsado el corazón no abre el menú de republicación. Puedes seguir usando Compartir.",
+                "No se pudo copiar el informe. Guárdalo en un archivo.", "No se pudo guardar el informe. Prueba con otra carpeta.", "No se pudieron copiar los ajustes. Guárdalos en un archivo.", "No se pudo guardar la copia de seguridad. Prueba con otra carpeta.",
+                "No se pudo abrir el selector de archivos.", "No se pudo leer la copia de seguridad. Comprueba el acceso al archivo.", "Elige una copia de seguridad de hasta 1 MB.", "No se pudieron guardar los ajustes importados.",
+                "No se pudo leer el archivo de fuente.", "Elige una fuente de hasta 20 MB.", "No se pudo guardar la fuente. Comprueba el espacio libre.",
+                "No se pudo copiar al portapapeles.", "No se pudo cargar la lista. No se eliminó nada.", "No se pudieron marcar los chats como leídos. Vuelve a abrir la bandeja de entrada.",
+                "No se pudo guardar la grabación. Comprueba el espacio libre.", "La grabación es demasiado corta para guardarla.", "No se pudo guardar el restablecimiento. Comprueba el espacio libre."
         });
         TABLES.put("pt", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -651,7 +681,7 @@ final class I18n {
                 "Ocultar vídeos já vistos", "O módulo lembra os vídeos que você viu por alguns segundos e os tira do Para Você quando o TikTok os envia de novo. A lista fica no seu celular, até 10 000 vídeos por conta",
                 "Redefinir todas as configurações", "Redefinir todas as configurações?", "Todos os interruptores, filtros, a região e as cores voltam ao padrão. Exporte as configurações antes para guardar uma cópia.", "Configurações redefinidas", "Manter mensagens anuladas", "Quando alguém anula o envio de uma mensagem no chat, ela fica no seu telefone marcada como “Anulada”. Só ficam as mensagens que já chegaram ao telefone", "Anulada", "Sem curtida com toque duplo", "Tocar duas vezes no vídeo não curte mais; o botão de coração funciona normalmente", "Data de criação da conta", "Nos perfis, abaixo do nome: data e hora exatas em que a conta foi criada. Contas muito antigas do musical.ly não têm", "Criada %s",
                 "Ocultar visualizações de destaques", "O autor não verá você entre os espectadores dos destaques do perfil",
-                "Gravar LIVEs", "Um botão REC nas LIVEs grava a transmissão na qualidade que você escolher em Movies/TikTok (MP4) ou copia o link", "Gravar esta LIVE", "Escolha a qualidade", "Copiar link da transmissão", "Melhor qualidade, para abrir num player como o VLC", "Nenhuma transmissão encontrada ainda. Espere a LIVE começar a tocar e toque em REC de novo", "Gravação iniciada. Toque em ■ para parar", "Gravação da LIVE salva em %s", "Não foi possível gravar esta LIVE", "Link da transmissão copiado",
+                "Gravar LIVEs", "Um botão REC nas LIVEs grava a transmissão na qualidade que você escolher em Movies/TikTok (MP4) ou copia o link", "Gravar esta LIVE", "A resolução pode variar conforme a LIVE", "Copiar link da transmissão", "Melhor qualidade, para abrir num player como o VLC", "Nenhuma transmissão encontrada ainda. Espere a LIVE começar a tocar e toque em REC de novo", "Gravação iniciada. Toque em ■ para parar", "Gravação da LIVE salva em %s", "Não foi possível gravar esta LIVE", "Link da transmissão copiado",
                 "Países", "Ocultar países", "O país que o TikTok atribuiu à conta, o da bandeira. A pessoa pode morar em outro lugar. Vídeos sem país continuam.",
                 "Sem limite de tamanho nos comentários", "Escreva comentários maiores do que o TikTok permite. O servidor do TikTok ainda pode recusar um muito longo", "Ocultar pessoas sugeridas na Caixa de entrada", "O bloco de pessoas que o TikTok sugere abaixo das conversas",
                 "Remover todos os reposts", "Contando seus reposts…", "%d reposts serão removidos. Isso não pode ser desfeito.", "Removidos %1$d de %2$d", "Você não tem reposts", "Parado: %d removidos",
@@ -697,7 +727,12 @@ final class I18n {
                 "Manter pressionado", "Acelere o vídeo, fixe a velocidade ou abra as ações rápidas.", "Favoritos", "Salve comentários e mantenha o marcador pressionado para ver mais opções.",
                 "Mídia nos comentários", "Mensagens de voz, Live Photos e respostas com a câmera.", "Ordenação e reações nos comentários", "Arquivo de conversas",
                 "Reprodução em segundo plano", "Rolagem automática do TikTok", "Mostrar a rolagem automática do TikTok no menu do vídeo.", "Data da publicação no feed",
-                "Gerenciar conta", "Você verá o total de republicações antes de confirmar. Não é possível desfazer a exclusão.", "Bloquear republicação ao pressionar", "Manter o coração pressionado não abre o menu de republicação. Você ainda pode usar Compartilhar."
+                "Gerenciar conta", "Você verá o total de republicações antes de confirmar. Não é possível desfazer a exclusão.", "Bloquear republicação ao pressionar", "Manter o coração pressionado não abre o menu de republicação. Você ainda pode usar Compartilhar.",
+                "Não foi possível copiar o relatório. Salve-o em um arquivo.", "Não foi possível salvar o relatório. Tente outra pasta.", "Não foi possível copiar as configurações. Salve-as em um arquivo.", "Não foi possível salvar o backup. Tente outra pasta.",
+                "Não foi possível abrir o seletor de arquivos.", "Não foi possível ler o backup. Verifique o acesso ao arquivo.", "Escolha um backup de até 1 MB.", "Não foi possível salvar as configurações importadas.",
+                "Não foi possível ler o arquivo da fonte.", "Escolha uma fonte de até 20 MB.", "Não foi possível salvar a fonte. Verifique o espaço livre.",
+                "Não foi possível copiar para a área de transferência.", "Não foi possível carregar a lista. Nada foi removido.", "Não foi possível marcar os chats como lidos. Reabra a caixa de entrada.",
+                "Não foi possível salvar a gravação. Verifique o espaço livre.", "A gravação é curta demais para ser salva.", "Não foi possível salvar a redefinição. Verifique o espaço livre."
         });
         TABLES.put("fr", new String[]{
                 "TiktokPatchXposed", "Fil",
@@ -749,7 +784,7 @@ final class I18n {
                 "Masquer les vidéos déjà vues", "Le module retient les vidéos regardées quelques secondes et les retire de Pour toi si TikTok les renvoie. La liste reste sur votre téléphone, jusqu’à 10 000 vidéos par compte",
                 "Réinitialiser tous les réglages", "Réinitialiser tous les réglages ?", "Tous les interrupteurs, filtres, la région et les couleurs reviennent à leurs valeurs par défaut. Exportez d’abord les réglages pour en garder une copie.", "Réglages réinitialisés", "Garder les messages retirés", "Quand quelqu’un retire un message dans un chat, il reste sur votre téléphone marqué « Retiré ». Seuls les messages déjà reçus sur le téléphone sont gardés", "Retiré", "Pas de j’aime au double appui", "Appuyer deux fois sur une vidéo ne met plus de j’aime ; le bouton cœur fonctionne comme d’habitude", "Date de création du compte", "Sur les profils, sous le nom : la date et l’heure exactes de création du compte. Les très anciens comptes musical.ly ne l’ont pas", "Créé le %s",
                 "Masquer les vues de highlights", "L'auteur ne vous verra pas parmi les spectateurs des highlights de son profil",
-                "Enregistrer les LIVE", "Un bouton REC dans les LIVE enregistre le flux dans la qualité choisie dans Movies/TikTok (MP4) ou copie son lien", "Enregistrer ce LIVE", "Choisissez une qualité", "Copier le lien du flux", "Meilleure qualité, à ouvrir dans un lecteur comme VLC", "Aucun flux trouvé pour l’instant. Attendez que le LIVE démarre, puis touchez REC à nouveau", "Enregistrement lancé. Touchez ■ pour l’arrêter", "Enregistrement du LIVE sauvegardé dans %s", "Impossible d’enregistrer ce LIVE", "Lien du flux copié",
+                "Enregistrer les LIVE", "Un bouton REC dans les LIVE enregistre le flux dans la qualité choisie dans Movies/TikTok (MP4) ou copie son lien", "Enregistrer ce LIVE", "La résolution peut varier selon le LIVE", "Copier le lien du flux", "Meilleure qualité, à ouvrir dans un lecteur comme VLC", "Aucun flux trouvé pour l’instant. Attendez que le LIVE démarre, puis touchez REC à nouveau", "Enregistrement lancé. Touchez ■ pour l’arrêter", "Enregistrement du LIVE sauvegardé dans %s", "Impossible d’enregistrer ce LIVE", "Lien du flux copié",
                 "Pays", "Masquer des pays", "Le pays que TikTok a attribué au compte, celui du drapeau. La personne peut vivre ailleurs. Les vidéos sans pays restent.",
                 "Pas de limite de longueur des commentaires", "Écrivez des commentaires plus longs que ce que TikTok autorise. Le serveur de TikTok peut refuser un texte très long", "Masquer les personnes suggérées dans la boîte de réception", "Le bloc de personnes que TikTok suggère sous vos discussions",
                 "Supprimer tous les reposts", "Comptage de vos reposts…", "%d reposts seront retirés. Cette action est irréversible.", "%1$d sur %2$d supprimés", "Vous n'avez aucun repost", "Arrêté : %d supprimés",
@@ -795,7 +830,12 @@ final class I18n {
                 "Appui prolongé", "Accélérer la vidéo, verrouiller la vitesse ou ouvrir les actions rapides.", "Favoris", "Enregistrez des commentaires et appuyez longuement sur le signet pour voir les options.",
                 "Médias dans les commentaires", "Messages vocaux, Live Photos et réponses avec la caméra.", "Tri et réactions dans les commentaires", "Discussions archivées",
                 "Lecture en arrière-plan", "Défilement auto de TikTok", "Afficher le défilement automatique de TikTok dans le menu de la vidéo.", "Date de publication dans le fil",
-                "Gérer le compte", "Le nombre de republications s’affiche avant la confirmation. La suppression est définitive.", "Bloquer la republication par appui long", "Un appui long sur le cœur n’ouvre plus le menu de republication. L’option reste disponible dans Partager."
+                "Gérer le compte", "Le nombre de republications s’affiche avant la confirmation. La suppression est définitive.", "Bloquer la republication par appui long", "Un appui long sur le cœur n’ouvre plus le menu de republication. L’option reste disponible dans Partager.",
+                "Impossible de copier le rapport. Enregistrez-le dans un fichier.", "Impossible d’enregistrer le rapport. Essayez un autre dossier.", "Impossible de copier les réglages. Enregistrez-les dans un fichier.", "Impossible d’enregistrer la sauvegarde. Essayez un autre dossier.",
+                "Impossible d’ouvrir le sélecteur de fichiers.", "Sauvegarde illisible. Vérifiez l’accès au fichier.", "Choisissez une sauvegarde de 1 Mo maximum.", "Impossible d’enregistrer les réglages importés.",
+                "Impossible de lire le fichier de police.", "Choisissez une police de 20 Mo maximum.", "Impossible d’enregistrer la police. Vérifiez l’espace libre.",
+                "Impossible de copier dans le presse-papiers.", "Impossible de charger la liste. Rien n’a été supprimé.", "Impossible de marquer les discussions comme lues. Rouvrez la boîte de réception.",
+                "Impossible d’enregistrer la vidéo. Vérifiez l’espace libre.", "L’enregistrement est trop court pour être sauvegardé.", "Impossible d’enregistrer la réinitialisation. Vérifiez l’espace libre."
         });
         TABLES.put("it", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -847,7 +887,7 @@ final class I18n {
                 "Nascondi video già visti", "Il modulo ricorda i video guardati per qualche secondo e li toglie da Per te se TikTok li rimanda. L’elenco resta sul telefono, fino a 10.000 video per account",
                 "Ripristina tutte le impostazioni", "Ripristinare tutte le impostazioni?", "Tutti gli interruttori, i filtri, la regione e i colori tornano ai valori predefiniti. Esporta prima le impostazioni per conservarne una copia.", "Impostazioni ripristinate", "Conserva i messaggi annullati", "Se qualcuno annulla l’invio di un messaggio in chat, resta sul tuo telefono segnato come «Annullato». Restano solo i messaggi già arrivati sul telefono", "Annullato", "Niente Mi piace con doppio tocco", "Toccare due volte un video non mette più Mi piace; il pulsante del cuore funziona come sempre", "Data di creazione dell’account", "Nei profili, sotto il nome: data e ora esatte in cui è stato creato l’account. I vecchissimi account musical.ly non ce l’hanno", "Creato il %s",
                 "Nascondi visualizzazioni delle evidenze", "L'autore non ti vedrà tra gli spettatori delle evidenze del profilo",
-                "Registra i LIVE", "Un pulsante REC nei LIVE registra la diretta nella qualità scelta in Movies/TikTok (MP4) o ne copia il link", "Registra questo LIVE", "Scegli la qualità", "Copia link dello stream", "Qualità migliore, da aprire in un lettore come VLC", "Nessuno stream trovato. Attendi che il LIVE inizi a riprodursi, poi tocca di nuovo REC", "Registrazione avviata. Tocca ■ per fermarla", "Registrazione del LIVE salvata in %s", "Impossibile registrare questo LIVE", "Link dello stream copiato",
+                "Registra i LIVE", "Un pulsante REC nei LIVE registra la diretta nella qualità scelta in Movies/TikTok (MP4) o ne copia il link", "Registra questo LIVE", "La risoluzione può variare in base alla LIVE", "Copia link dello stream", "Qualità migliore, da aprire in un lettore come VLC", "Nessuno stream trovato. Attendi che il LIVE inizi a riprodursi, poi tocca di nuovo REC", "Registrazione avviata. Tocca ■ per fermarla", "Registrazione del LIVE salvata in %s", "Impossibile registrare questo LIVE", "Link dello stream copiato",
                 "Paesi", "Nascondi paesi", "Il paese che TikTok ha assegnato all'account, quello della bandiera. La persona può vivere altrove. I video senza paese restano.",
                 "Nessun limite di lunghezza dei commenti", "Scrivi commenti più lunghi di quanto consente TikTok. Il server di TikTok può comunque rifiutarne uno molto lungo", "Nascondi persone suggerite in Posta", "Il blocco di persone che TikTok suggerisce sotto le chat",
                 "Rimuovi tutti i repost", "Conteggio dei tuoi repost…", "Verranno rimossi %d repost. Non si può annullare.", "Rimossi %1$d di %2$d", "Non hai repost", "Interrotto: %d rimossi",
@@ -893,7 +933,12 @@ final class I18n {
                 "Pressione prolungata", "Accelera il video, blocca la velocità o apri le azioni rapide.", "Preferiti", "Salva i commenti e tieni premuto il segnalibro per altre opzioni.",
                 "Contenuti multimediali nei commenti", "Messaggi vocali, Live Photo e risposte con la fotocamera.", "Ordine e reazioni nei commenti", "Archivio delle chat",
                 "Riproduzione in background", "Scorrimento automatico di TikTok", "Mostra lo scorrimento automatico di TikTok nel menu del video.", "Data di pubblicazione nel feed",
-                "Gestisci account", "Vedrai il numero di repost prima di confermare. L’eliminazione è definitiva.", "Blocca i repost con pressione prolungata", "Tenendo premuto il cuore non si apre il menu dei repost. Puoi ancora ripubblicare da Condividi."
+                "Gestisci account", "Vedrai il numero di repost prima di confermare. L’eliminazione è definitiva.", "Blocca i repost con pressione prolungata", "Tenendo premuto il cuore non si apre il menu dei repost. Puoi ancora ripubblicare da Condividi.",
+                "Impossibile copiare il rapporto. Salvalo in un file.", "Impossibile salvare il rapporto. Prova un’altra cartella.", "Impossibile copiare le impostazioni. Salvale in un file.", "Impossibile salvare il backup. Prova un’altra cartella.",
+                "Impossibile aprire il selettore di file.", "Impossibile leggere il backup. Verifica l’accesso al file.", "Scegli un backup di massimo 1 MB.", "Impossibile salvare le impostazioni importate.",
+                "Impossibile leggere il file del carattere.", "Scegli un carattere di massimo 20 MB.", "Impossibile salvare il carattere. Verifica lo spazio libero.",
+                "Impossibile copiare negli appunti.", "Impossibile caricare l’elenco. Nessun elemento rimosso.", "Impossibile segnare le chat come lette. Riapri la posta in arrivo.",
+                "Impossibile salvare la registrazione. Verifica lo spazio libero.", "La registrazione è troppo breve per essere salvata.", "Impossibile salvare il ripristino. Verifica lo spazio libero."
         });
         TABLES.put("pl", new String[]{
                 "TiktokPatchXposed", "Kanał",
@@ -945,7 +990,7 @@ final class I18n {
                 "Ukrywaj obejrzane filmy", "Moduł zapamiętuje filmy oglądane choć kilka sekund i usuwa je z „Dla Ciebie”, gdy TikTok przyśle je ponownie. Lista zostaje w telefonie, do 10 000 filmów na konto",
                 "Przywróć wszystkie ustawienia", "Przywrócić wszystkie ustawienia?", "Wszystkie przełączniki, filtry, region i kolory wrócą do domyślnych. Aby zachować kopię, najpierw wyeksportuj ustawienia.", "Ustawienia przywrócone", "Zachowuj cofnięte wiadomości", "Gdy ktoś cofnie wysłanie wiadomości w czacie, zostanie ona u ciebie z oznaczeniem „Cofnięta”. Zachowywane są tylko wiadomości, które już dotarły na telefon", "Cofnięta", "Bez polubienia podwójnym stuknięciem", "Podwójne stuknięcie w film już go nie polubi; przycisk serca działa jak zwykle", "Data utworzenia konta", "Na profilach pod nazwą: dokładna data i godzina utworzenia konta. Bardzo stare konta musical.ly jej nie mają", "Utworzono %s",
                 "Ukryj wyświetlenia wyróżnień", "Autor nie zobaczy cię wśród widzów wyróżnień w swoim profilu",
-                "Nagrywanie LIVE", "Przycisk REC w transmisjach LIVE nagrywa strumień w wybranej jakości do Movies/TikTok (MP4) albo kopiuje jego link", "Nagraj tę transmisję LIVE", "Wybierz jakość", "Kopiuj link do strumienia", "Najlepsza jakość, do otwarcia w odtwarzaczu takim jak VLC", "Nie znaleziono jeszcze strumienia. Poczekaj, aż LIVE zacznie się odtwarzać, i ponownie dotknij REC", "Nagrywanie rozpoczęte. Dotknij ■, aby zatrzymać", "Nagranie LIVE zapisano w %s", "Nie udało się nagrać tej transmisji LIVE", "Skopiowano link do strumienia",
+                "Nagrywanie LIVE", "Przycisk REC w transmisjach LIVE nagrywa strumień w wybranej jakości do Movies/TikTok (MP4) albo kopiuje jego link", "Nagraj tę transmisję LIVE", "Rozdzielczość zależy od transmisji", "Kopiuj link do strumienia", "Najlepsza jakość, do otwarcia w odtwarzaczu takim jak VLC", "Nie znaleziono jeszcze strumienia. Poczekaj, aż LIVE zacznie się odtwarzać, i ponownie dotknij REC", "Nagrywanie rozpoczęte. Dotknij ■, aby zatrzymać", "Nagranie LIVE zapisano w %s", "Nie udało się nagrać tej transmisji LIVE", "Skopiowano link do strumienia",
                 "Kraje", "Ukrywaj kraje", "Kraj przypisany do konta przez TikToka, ten z flagi. Osoba może mieszkać gdzie indziej. Filmy bez kraju zostają.",
                 "Bez limitu długości komentarza", "Pisz komentarze dłuższe, niż pozwala TikTok. Serwer TikToka może odrzucić bardzo długi", "Ukryj proponowane osoby w Skrzynce", "Blok osób, które TikTok proponuje pod czatami",
                 "Usuń wszystkie reposty", "Liczenie repostów…", "Reposty do usunięcia: %d. Tego nie można cofnąć.", "Usunięto %1$d z %2$d", "Nie masz repostów", "Zatrzymano, usunięto: %d",
@@ -991,7 +1036,12 @@ final class I18n {
                 "Przytrzymanie", "Przyspiesz film, zablokuj prędkość lub otwórz szybkie akcje.", "Ulubione", "Zapisuj komentarze i przytrzymaj zakładkę, aby wyświetlić opcje.",
                 "Multimedia w komentarzach", "Wiadomości głosowe, Live Photos i odpowiedzi z aparatu.", "Sortowanie komentarzy i reakcje", "Archiwum czatów",
                 "Odtwarzanie w tle", "Autoprzewijanie TikToka", "Pokaż opcję automatycznego przewijania TikToka w menu filmu.", "Data publikacji w kanale",
-                "Zarządzaj kontem", "Przed potwierdzeniem zobaczysz liczbę repostów. Usunięcia nie można cofnąć.", "Blokuj repost po przytrzymaniu", "Przytrzymanie serca nie otworzy menu repostu. Nadal możesz użyć opcji Udostępnij."
+                "Zarządzaj kontem", "Przed potwierdzeniem zobaczysz liczbę repostów. Usunięcia nie można cofnąć.", "Blokuj repost po przytrzymaniu", "Przytrzymanie serca nie otworzy menu repostu. Nadal możesz użyć opcji Udostępnij.",
+                "Nie udało się skopiować raportu. Zapisz go w pliku.", "Nie udało się zapisać raportu. Wybierz inny folder.", "Nie udało się skopiować ustawień. Zapisz je w pliku.", "Nie udało się zapisać kopii zapasowej. Wybierz inny folder.",
+                "Nie udało się otworzyć okna wyboru pliku.", "Nie udało się odczytać kopii. Sprawdź dostęp do pliku.", "Wybierz kopię zapasową o rozmiarze do 1 MB.", "Nie udało się zapisać zaimportowanych ustawień.",
+                "Nie udało się odczytać pliku czcionki.", "Wybierz czcionkę o rozmiarze do 20 MB.", "Nie udało się zapisać czcionki. Sprawdź wolne miejsce.",
+                "Nie udało się skopiować do schowka.", "Nie udało się wczytać listy. Nic nie usunięto.", "Nie udało się oznaczyć czatów jako przeczytane. Otwórz ponownie skrzynkę odbiorczą.",
+                "Nie udało się zapisać nagrania. Sprawdź wolne miejsce.", "Nagranie jest za krótkie, by je zapisać.", "Nie udało się zapisać ustawień domyślnych. Sprawdź wolne miejsce."
         });
         TABLES.put("tr", new String[]{
                 "TiktokPatchXposed", "Akış",
@@ -1043,7 +1093,7 @@ final class I18n {
                 "İzlenen videoları gizle", "Modül birkaç saniye izlediğiniz videoları hatırlar ve TikTok yeniden gönderdiğinde Sana Özel’den çıkarır. Liste telefonunuzda kalır, hesap başına 10.000 videoya kadar",
                 "Tüm ayarları sıfırla", "Tüm ayarlar sıfırlansın mı?", "Tüm anahtarlar, filtreler, bölge ve renkler varsayılana döner. Bir kopya saklamak için önce ayarları dışa aktarın.", "Ayarlar sıfırlandı", "Geri alınan mesajları sakla", "Biri sohbette bir mesajı geri aldığında mesaj telefonunda “Geri alındı” işaretiyle kalır. Yalnızca telefonuna zaten ulaşmış mesajlar saklanır", "Geri alındı", "Çift dokunmayla beğeni yok", "Videoya çift dokunmak artık onu beğenmez; kalp düğmesi her zamanki gibi çalışır", "Hesap oluşturma tarihi", "Profillerde adın altında hesabın oluşturulduğu tam tarih ve saat. Çok eski musical.ly hesaplarında yoktur", "Oluşturuldu: %s",
                 "Öne çıkan görüntülemelerini gizle", "Profil sahibi seni öne çıkanları izleyenler arasında görmez",
-                "LIVE kaydet", "LIVE odalarındaki REC düğmesi yayını seçtiğin kalitede Movies/TikTok klasörüne (MP4) kaydeder veya bağlantısını kopyalar", "Bu LIVE'ı kaydet", "Kalite seç", "Yayın bağlantısını kopyala", "En iyi kalite, VLC gibi bir oynatıcıda açmak için", "Henüz yayın bulunamadı. LIVE oynamaya başlayınca REC'e tekrar dokun", "Kayıt başladı. Durdurmak için ■ simgesine dokun", "LIVE kaydı %s klasörüne kaydedildi", "Bu LIVE kaydedilemedi", "Yayın bağlantısı kopyalandı",
+                "LIVE kaydet", "LIVE odalarındaki REC düğmesi yayını seçtiğin kalitede Movies/TikTok klasörüne (MP4) kaydeder veya bağlantısını kopyalar", "Bu LIVE'ı kaydet", "Çözünürlük yayına göre değişebilir", "Yayın bağlantısını kopyala", "En iyi kalite, VLC gibi bir oynatıcıda açmak için", "Henüz yayın bulunamadı. LIVE oynamaya başlayınca REC'e tekrar dokun", "Kayıt başladı. Durdurmak için ■ simgesine dokun", "LIVE kaydı %s klasörüne kaydedildi", "Bu LIVE kaydedilemedi", "Yayın bağlantısı kopyalandı",
                 "Ülkeler", "Ülkeleri gizle", "TikTok'un hesaba atadığı ülke, bayrakta görünen. Kişi başka bir yerde yaşıyor olabilir. Ülkesi olmayan videolar kalır.",
                 "Yorum uzunluğu sınırı yok", "TikTok'un izin verdiğinden uzun yorumlar yazın. TikTok sunucusu çok uzun bir yorumu yine de reddedebilir", "Gelen Kutusu'nda önerilen kişileri gizle", "TikTok'un sohbetlerinizin altında önerdiği kişiler bloğu",
                 "Tüm yeniden paylaşımları kaldır", "Yeniden paylaşımlarınız sayılıyor…", "%d yeniden paylaşım kaldırılacak. Bu geri alınamaz.", "%2$d içinden %1$d kaldırıldı", "Yeniden paylaşımınız yok", "Durduruldu: %d kaldırıldı",
@@ -1089,7 +1139,12 @@ final class I18n {
                 "Basılı tutma", "Videoyu hızlandırın, hızı sabitleyin veya hızlı işlemleri açın.", "Favoriler", "Yorumları kaydedin ve diğer seçenekler için yer işaretini basılı tutun.",
                 "Yorumlarda medya", "Sesli mesajlar, Live Photo ve kamerayla yanıtlar.", "Yorum sıralaması ve tepkiler", "Sohbet arşivi",
                 "Arka planda oynatma", "TikTok otomatik kaydırma", "Video menüsünde TikTok’un otomatik kaydırma seçeneğini göster.", "Akışta paylaşım tarihi",
-                "Hesabı yönet", "Onaylamadan önce yeniden paylaşımların sayısını görürsünüz. Silme işlemi geri alınamaz.", "Basılı tutarak yeniden paylaşmayı engelle", "Kalbi basılı tutunca yeniden paylaşım menüsü açılmaz. Paylaş menüsünden yeniden paylaşabilirsiniz."
+                "Hesabı yönet", "Onaylamadan önce yeniden paylaşımların sayısını görürsünüz. Silme işlemi geri alınamaz.", "Basılı tutarak yeniden paylaşmayı engelle", "Kalbi basılı tutunca yeniden paylaşım menüsü açılmaz. Paylaş menüsünden yeniden paylaşabilirsiniz.",
+                "Rapor kopyalanamadı. Dosyaya kaydetmeyi dene.", "Rapor kaydedilemedi. Başka bir klasör dene.", "Ayarlar kopyalanamadı. Dosyaya kaydetmeyi dene.", "Yedek kaydedilemedi. Başka bir klasör dene.",
+                "Dosya seçici açılamadı.", "Yedek okunamadı. Dosya erişimini kontrol et.", "En fazla 1 MB boyutunda bir yedek seç.", "İçe aktarılan ayarlar kaydedilemedi.",
+                "Yazı tipi dosyası okunamadı.", "En fazla 20 MB boyutunda bir yazı tipi seç.", "Yazı tipi kaydedilemedi. Boş alanı kontrol et.",
+                "Panoya kopyalanamadı.", "Liste yüklenemedi. Hiçbir şey kaldırılmadı.", "Sohbetler okundu olarak işaretlenemedi. Gelen kutusunu yeniden aç.",
+                "Kayıt kaydedilemedi. Boş alanı kontrol et.", "Kayıt kaydedilemeyecek kadar kısa.", "Varsayılan ayarlar kaydedilemedi. Boş alanı kontrol et."
         });
         TABLES.put("id", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -1141,7 +1196,7 @@ final class I18n {
                 "Sembunyikan video yang sudah ditonton", "Modul mengingat video yang Anda tonton beberapa detik dan menghapusnya dari Untukmu jika TikTok mengirimnya lagi. Daftar tetap di ponsel, hingga 10.000 video per akun",
                 "Setel ulang semua pengaturan", "Setel ulang semua pengaturan?", "Semua sakelar, filter, wilayah, dan warna kembali ke bawaan. Ekspor pengaturan terlebih dahulu untuk menyimpan salinan.", "Pengaturan disetel ulang", "Simpan pesan yang ditarik", "Saat seseorang menarik pesan di chat, pesan tetap ada di ponselmu dengan tanda “Ditarik”. Hanya pesan yang sudah sampai di ponsel yang bisa disimpan", "Ditarik", "Tanpa suka dengan ketuk dua kali", "Mengetuk dua kali video tidak lagi menyukainya; tombol hati tetap berfungsi seperti biasa", "Tanggal pembuatan akun", "Di profil, di bawah nama: tanggal dan waktu tepat akun dibuat. Akun musical.ly yang sangat lama tidak memilikinya", "Dibuat %s",
                 "Sembunyikan tontonan sorotan", "Pembuat tidak akan melihatmu di antara penonton sorotan profilnya",
-                "Rekam LIVE", "Tombol REC di ruang LIVE merekam siaran dengan kualitas pilihanmu ke Movies/TikTok (MP4) atau menyalin tautannya", "Rekam LIVE ini", "Pilih kualitas", "Salin tautan siaran", "Kualitas terbaik, untuk dibuka di pemutar seperti VLC", "Siaran belum ditemukan. Tunggu sampai LIVE mulai diputar, lalu ketuk REC lagi", "Perekaman dimulai. Ketuk ■ untuk berhenti", "Rekaman LIVE disimpan ke %s", "Tidak dapat merekam LIVE ini", "Tautan siaran disalin",
+                "Rekam LIVE", "Tombol REC di ruang LIVE merekam siaran dengan kualitas pilihanmu ke Movies/TikTok (MP4) atau menyalin tautannya", "Rekam LIVE ini", "Resolusi dapat berbeda menurut siaran", "Salin tautan siaran", "Kualitas terbaik, untuk dibuka di pemutar seperti VLC", "Siaran belum ditemukan. Tunggu sampai LIVE mulai diputar, lalu ketuk REC lagi", "Perekaman dimulai. Ketuk ■ untuk berhenti", "Rekaman LIVE disimpan ke %s", "Tidak dapat merekam LIVE ini", "Tautan siaran disalin",
                 "Negara", "Sembunyikan negara", "Negara yang ditetapkan TikTok untuk akun, seperti pada bendera. Orangnya bisa tinggal di tempat lain. Video tanpa negara tetap tampil.",
                 "Tanpa batas panjang komentar", "Tulis komentar lebih panjang dari batas TikTok. Server TikTok mungkin tetap menolak komentar yang sangat panjang", "Sembunyikan saran orang di Kotak Masuk", "Blok orang yang disarankan TikTok di bawah obrolan Anda",
                 "Hapus semua repost", "Menghitung repost Anda…", "%d repost akan dihapus. Ini tidak dapat dibatalkan.", "Dihapus %1$d dari %2$d", "Anda tidak punya repost", "Dihentikan: %d dihapus",
@@ -1187,7 +1242,12 @@ final class I18n {
                 "Tekan dan tahan", "Percepat video, kunci kecepatan, atau buka tindakan cepat.", "Favorit", "Simpan komentar dan tahan penanda untuk melihat opsi lainnya.",
                 "Media dalam komentar", "Pesan suara, Live Photo, dan balasan lewat kamera.", "Urutan dan reaksi komentar", "Arsip obrolan",
                 "Pemutaran di latar belakang", "Gulir otomatis TikTok", "Tampilkan opsi gulir otomatis bawaan TikTok di menu video.", "Tanggal postingan di beranda",
-                "Kelola akun", "Jumlah posting ulang akan ditampilkan sebelum konfirmasi. Penghapusan tidak dapat dibatalkan.", "Cegah posting ulang saat ditahan", "Menahan tombol hati tidak akan membuka menu posting ulang. Anda tetap bisa memposting ulang dari Bagikan."
+                "Kelola akun", "Jumlah posting ulang akan ditampilkan sebelum konfirmasi. Penghapusan tidak dapat dibatalkan.", "Cegah posting ulang saat ditahan", "Menahan tombol hati tidak akan membuka menu posting ulang. Anda tetap bisa memposting ulang dari Bagikan.",
+                "Laporan gagal disalin. Coba simpan ke file.", "Laporan gagal disimpan. Coba folder lain.", "Pengaturan gagal disalin. Coba simpan ke file.", "Cadangan gagal disimpan. Coba folder lain.",
+                "Pemilih file tidak dapat dibuka.", "Cadangan tidak dapat dibaca. Periksa akses file.", "Pilih cadangan berukuran maksimal 1 MB.", "Pengaturan yang diimpor gagal disimpan.",
+                "File font tidak dapat dibaca.", "Pilih font berukuran maksimal 20 MB.", "Font gagal disimpan. Periksa ruang penyimpanan.",
+                "Gagal menyalin ke papan klip.", "Daftar gagal dimuat. Tidak ada yang dihapus.", "Obrolan gagal ditandai sudah dibaca. Buka kembali kotak masuk.",
+                "Rekaman gagal disimpan. Periksa ruang penyimpanan.", "Rekaman terlalu singkat untuk disimpan.", "Pengaturan awal gagal disimpan. Periksa ruang penyimpanan."
         });
         TABLES.put("ar", new String[]{
                 "TiktokPatchXposed", "الموجز", "حظر الإعلانات", "الإعلانات في الموجز وعند بدء التشغيل وقوائم الفيديو الأخرى", "إخفاء البث المباشر",
@@ -1268,7 +1328,7 @@ final class I18n {
                 "إخفاء الفيديوهات التي شاهدتها", "تتذكر الوحدة الفيديوهات التي شاهدتها بضع ثوانٍ وتُخفيها من «لك» إذا أرسلها TikTok مجددًا. تبقى القائمة على هاتفك، حتى 10000 فيديو لكل حساب",
                 "إعادة تعيين جميع الإعدادات", "إعادة تعيين جميع الإعدادات؟", "ستعود كل المفاتيح والفلاتر والمنطقة والألوان إلى قيمها الافتراضية. صدّر الإعدادات أولًا للاحتفاظ بنسخة.", "تمت إعادة تعيين الإعدادات", "الاحتفاظ بالرسائل المحذوفة", "عندما يلغي شخص إرسال رسالة في الدردشة، تبقى على هاتفك مع علامة «محذوفة». يمكن الاحتفاظ فقط بالرسائل التي وصلت إلى هاتفك قبل حذفها", "محذوفة", "بدون إعجاب بالنقر المزدوج", "النقر المزدوج على الفيديو لم يعد يضع إعجابًا؛ زر القلب يعمل كالمعتاد", "تاريخ إنشاء الحساب", "في الملفات الشخصية: تاريخ ووقت إنشاء الحساب بالضبط تحت الاسم. لا يتوفر لحسابات musical.ly القديمة جدًا", "أُنشئ في %s",
                 "إخفاء مشاهدات القصص المميزة", "لن يظهر اسمك لصاحب الملف الشخصي ضمن مشاهدي قصصه المميزة",
-                "تسجيل البث المباشر", "زر REC داخل البث المباشر يسجّل البث بالجودة التي تختارها في Movies/TikTok (MP4) أو ينسخ رابطه", "تسجيل هذا البث", "اختر الجودة", "نسخ رابط البث", "أفضل جودة، لفتحه في مشغّل مثل VLC", "لم يُعثر على البث بعد. انتظر حتى يبدأ تشغيل البث ثم اضغط REC مجدداً", "بدأ التسجيل. اضغط ■ لإيقافه", "تم حفظ تسجيل البث في %s", "تعذّر تسجيل هذا البث", "تم نسخ رابط البث",
+                "تسجيل البث المباشر", "زر REC داخل البث المباشر يسجّل البث بالجودة التي تختارها في Movies/TikTok (MP4) أو ينسخ رابطه", "تسجيل هذا البث", "قد تختلف الدقة الفعلية حسب البث", "نسخ رابط البث", "أفضل جودة، لفتحه في مشغّل مثل VLC", "لم يُعثر على البث بعد. انتظر حتى يبدأ تشغيل البث ثم اضغط REC مجدداً", "بدأ التسجيل. اضغط ■ لإيقافه", "تم حفظ تسجيل البث في %s", "تعذّر تسجيل هذا البث", "تم نسخ رابط البث",
                 "الدول", "إخفاء الدول", "الدولة التي حددها TikTok للحساب، كما يظهر في العلم. قد يعيش الشخص في مكان آخر. تبقى الفيديوهات التي بلا دولة.",
                 "بدون حد لطول التعليق", "اكتب تعليقات أطول مما يسمح به TikTok. قد يرفض خادم TikTok التعليق الطويل جدًا", "إخفاء الأشخاص المقترحين في البريد الوارد", "قسم الأشخاص الذين يقترحهم TikTok أسفل محادثاتك",
                 "إزالة كل إعادات النشر", "جارٍ عدّ إعادات النشر…", "ستتم إزالة %d من إعادات النشر. لا يمكن التراجع عن ذلك.", "تمت إزالة %1$d من %2$d", "لا توجد لديك إعادات نشر", "توقف: تمت إزالة %d",
@@ -1314,7 +1374,12 @@ final class I18n {
                 "الضغط المطوّل", "تسريع الفيديو أو تثبيت السرعة أو فتح الإجراءات السريعة.", "المفضلة", "احفظ التعليقات واضغط مطوّلًا على إشارة الحفظ لعرض خيارات أخرى.",
                 "الوسائط في التعليقات", "رسائل صوتية وصور حية وردود بالكاميرا.", "ترتيب التعليقات والتفاعلات", "أرشيف الدردشات",
                 "التشغيل في الخلفية", "التمرير التلقائي في TikTok", "إظهار خيار التمرير التلقائي المدمج في قائمة الفيديو.", "تاريخ النشر في صفحة الفيديوهات",
-                "إدارة الحساب", "سيظهر عدد إعادات النشر قبل التأكيد. لا يمكن التراجع عن الحذف.", "منع إعادة النشر بالضغط المطوّل", "لن يفتح الضغط المطوّل على القلب قائمة إعادة النشر. يمكنك إعادة النشر من قائمة المشاركة."
+                "إدارة الحساب", "سيظهر عدد إعادات النشر قبل التأكيد. لا يمكن التراجع عن الحذف.", "منع إعادة النشر بالضغط المطوّل", "لن يفتح الضغط المطوّل على القلب قائمة إعادة النشر. يمكنك إعادة النشر من قائمة المشاركة.",
+                "تعذّر نسخ التقرير. جرّب حفظه في ملف.", "تعذّر حفظ التقرير. جرّب مجلدًا آخر.", "تعذّر نسخ الإعدادات. جرّب حفظها في ملف.", "تعذّر حفظ النسخة الاحتياطية. جرّب مجلدًا آخر.",
+                "تعذّر فتح منتقي الملفات.", "تعذّرت قراءة النسخة الاحتياطية. تحقّق من إمكانية فتح الملف.", "اختر نسخة احتياطية لا يتجاوز حجمها ١ ميغابايت.", "تعذّر حفظ الإعدادات المستوردة.",
+                "تعذّرت قراءة ملف الخط.", "اختر خطًا لا يتجاوز حجمه ٢٠ ميغابايت.", "تعذّر حفظ الخط. تحقّق من المساحة المتاحة.",
+                "تعذّر النسخ إلى الحافظة.", "تعذّر تحميل القائمة. لم يُحذف شيء.", "تعذّر تحديد الكل كمقروء. أعد فتح البريد الوارد.",
+                "تعذّر حفظ التسجيل. تحقّق من المساحة المتاحة.", "التسجيل أقصر من أن يُحفظ.", "تعذّر حفظ الإعدادات الافتراضية. تحقّق من المساحة المتاحة."
         });
         TABLES.put("zh", new String[]{
                 "TiktokPatchXposed", "推荐", "屏蔽广告", "推荐流、启动时和其他视频列表中的广告", "隐藏直播", "推荐流中的直播和 LIVE 按钮", "隐藏“你可能认识的人”", "根据你的通讯录推荐的视频",
@@ -1369,7 +1434,7 @@ final class I18n {
                 "隐藏已看过的视频", "模块会记住你看过几秒的视频，TikTok 再次推送时从“为你推荐”中移除。列表只保存在手机上，每个账号最多 10000 个视频",
                 "重置所有设置", "重置所有设置？", "所有开关、过滤、地区和颜色都将恢复默认。如需保留副本，请先导出设置。", "设置已重置", "保留撤回的消息", "对方在聊天中撤回消息后，消息仍留在你的手机上，并标为“已撤回”。只能保留已经收到的消息", "已撤回", "双击不点赞", "双击视频不再点赞；红心按钮照常使用", "账号创建日期", "在主页名字下方显示账号创建的确切日期和时间。很早的 musical.ly 账号没有此信息", "创建于 %s",
                 "隐藏主页精选浏览记录", "作者不会在主页精选的观看者中看到你",
-                "录制直播", "直播间里的 REC 按钮按所选画质把直播录制到 Movies/TikTok（MP4），或复制直播流链接", "录制这场直播", "选择画质", "复制直播流链接", "最佳画质，可在 VLC 等播放器中打开", "尚未找到直播流。请等直播开始播放后再点 REC", "已开始录制。点 ■ 停止", "直播录像已保存到 %s", "无法录制这场直播", "已复制直播流链接",
+                "录制直播", "直播间里的 REC 按钮按所选画质把直播录制到 Movies/TikTok（MP4），或复制直播流链接", "录制这场直播", "实际分辨率可能因直播而异", "复制直播流链接", "最佳画质，可在 VLC 等播放器中打开", "尚未找到直播流。请等直播开始播放后再点 REC", "已开始录制。点 ■ 停止", "直播录像已保存到 %s", "无法录制这场直播", "已复制直播流链接",
                 "国家/地区", "隐藏国家/地区", "TikTok 为账号指定的国家/地区，与旗帜显示的一致，不一定是其实际居住地。没有国家/地区的视频会保留。",
                 "取消评论长度限制", "可以写超过 TikTok 限制的评论。TikTok 服务器仍可能拒绝过长的评论", "隐藏收件箱中的推荐用户", "TikTok 在聊天下方推荐的用户区块",
                 "移除所有转发", "正在统计你的转发…", "将移除 %d 条转发。此操作无法撤销。", "已移除 %1$d / %2$d", "你没有转发", "已停止：移除了 %d 条",
@@ -1415,7 +1480,12 @@ final class I18n {
                 "长按手势", "加速播放、锁定速度或打开快捷操作。", "收藏选项", "收藏评论，或长按收藏按钮查看更多选项。",
                 "多媒体评论", "支持语音消息、实况照片和拍摄回复。", "评论排序和互动", "聊天归档",
                 "后台播放", "TikTok 自动滚动", "在视频菜单中显示 TikTok 自带的自动滚动选项。", "在动态中显示发布日期",
-                "账号管理", "确认前会先显示转发数量。删除后无法撤销。", "禁止长按转发", "长按爱心不会打开转发菜单。仍可通过“分享”转发。"
+                "账号管理", "确认前会先显示转发数量。删除后无法撤销。", "禁止长按转发", "长按爱心不会打开转发菜单。仍可通过“分享”转发。",
+                "无法复制报告，请尝试保存为文件。", "无法保存报告，请换个文件夹。", "无法复制设置，请尝试保存为文件。", "无法保存备份，请换个文件夹。",
+                "无法打开文件选择器。", "无法读取备份，请检查文件访问权限。", "请选择不超过 1 MB 的备份。", "无法保存导入的设置。",
+                "无法读取字体文件。", "请选择不超过 20 MB 的字体。", "无法保存字体，请检查剩余空间。",
+                "无法复制到剪贴板。", "无法加载列表，未移除任何内容。", "无法将全部聊天标为已读，请重新打开收件箱。",
+                "无法保存录制内容，请检查剩余空间。", "录制内容太短，无法保存。", "无法保存重置后的设置，请检查剩余空间。"
         });
     }
 

@@ -32,7 +32,7 @@ final class BugReport {
         out.append("Module: ").append(BuildConfig.VERSION_NAME).append(" (").append(BuildConfig.VERSION_CODE).append(")\n");
         try {
             PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
-            long code = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+            long code = androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(info);
             out.append("TikTok: ").append(context.getPackageName()).append(' ').append(info.versionName)
                     .append(" (").append(code).append(")\n");
         } catch (Exception error) {

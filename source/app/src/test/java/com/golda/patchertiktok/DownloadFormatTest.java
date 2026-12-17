@@ -30,7 +30,7 @@ public class DownloadFormatTest {
     @Test public void labelDecimalDoesNotDependOnDeviceLocale() {
         Locale original = Locale.getDefault();
         try {
-            Locale.setDefault(new Locale("ru"));
+            Locale.setDefault(Locale.forLanguageTag("ru"));
             assertEquals("720p / 1.3 MB", DownloadFormat.qualityLabel(1280, 720, 1_250_000, false));
         } finally {
             Locale.setDefault(original);

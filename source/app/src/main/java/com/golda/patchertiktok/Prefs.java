@@ -442,32 +442,34 @@ final class Prefs {
         }
     }
 
+    enum ImportResult { APPLIED, INVALID, FAILED }
+
     /** Applies a backup from {@link #export()}. Unknown keys are ignored. */
-    static synchronized boolean importJson(String text) {
+    static synchronized ImportResult importBackup(String text) {
         SharedPreferences current = preferences;
-        if (current == null) return false;
+        if (current == null) return ImportResult.FAILED;
         org.json.JSONObject json = SettingsMigration.backup(text);
-        if (json == null) return false;
+        if (json == null) return ImportResult.INVALID;
         // An editor is private until commit. Never commit a partial or incorrectly typed backup.
         SharedPreferences.Editor editor = current.edit();
         boolean recognized = false;
         for (String key : DEFAULTS.keySet()) {
             if (!json.has(key)) continue;
             Object value = json.opt(key);
-            if (!(value instanceof Boolean)) return false;
+            if (!(value instanceof Boolean)) return ImportResult.INVALID;
             editor.putBoolean(key, (Boolean) value);
             recognized = true;
         }
         for (String key : TEXT_KEYS) {
             if (!json.has(key)) continue;
             Object value = json.opt(key);
-            if (!(value instanceof String)) return false;
+            if (!(value instanceof String)) return ImportResult.INVALID;
             String textValue = (String) value;
             if (REGION.equals(key) || FEED_REGION.equals(key)) {
                 String code = textValue.trim();
                 textValue = Regions.normalize(code);
                 // Empty means off. An unknown code must not silently turn an existing region off.
-                if (!code.isEmpty() && textValue.isEmpty()) return false;
+                if (!code.isEmpty() && textValue.isEmpty()) return ImportResult.INVALID;
             }
             editor.putString(key, textValue);
             recognized = true;
@@ -475,25 +477,21 @@ final class Prefs {
         for (String key : LONG_KEYS) {
             if (!json.has(key)) continue;
             Object value = json.opt(key);
-            if (!(value instanceof Integer || value instanceof Long) || ((Number) value).longValue() < 0) return false;
+            if (!(value instanceof Integer || value instanceof Long) || ((Number) value).longValue() < 0) return ImportResult.INVALID;
             editor.putLong(key, ((Number) value).longValue());
             recognized = true;
         }
         for (String key : new String[]{OLD_VIDEO_DAYS, OLD_VIDEO_HOURS}) {
             if (!json.has(key)) continue;
             Object value = json.opt(key);
-            if (!(value instanceof Integer || value instanceof Long)) return false;
+            if (!(value instanceof Integer || value instanceof Long)) return ImportResult.INVALID;
             long number = ((Number) value).longValue();
-            if (number < (OLD_VIDEO_DAYS.equals(key) ? 1 : 0) || number > Integer.MAX_VALUE) return false;
+            if (number < (OLD_VIDEO_DAYS.equals(key) ? 1 : 0) || number > Integer.MAX_VALUE) return ImportResult.INVALID;
             editor.putInt(key, (int) number);
             recognized = true;
         }
-        if (!recognized) return false;
-        boolean saved = editor.commit();
-        // Android may have updated its in-memory copy even if writing to disk failed.
-        read(current);
-        notifyChanged();
-        return saved;
+        if (!recognized) return ImportResult.INVALID;
+        return commitAndReload(current, editor) ? ImportResult.APPLIED : ImportResult.FAILED;
     }
 
     /** True when a setting that is applied only at startup differs from the running process. */
@@ -569,19 +567,24 @@ final class Prefs {
      * Every setting back to its default; the random device id stays, so TikTok does not see a new
      * device. Idea by RSR1337 (PR #14).
      */
-    static synchronized void reset() {
+    static synchronized boolean reset() {
         SharedPreferences current = preferences;
-        if (current == null) return;
+        if (current == null) return false;
         SharedPreferences.Editor editor = current.edit();
         for (String key : DEFAULTS.keySet()) editor.remove(key);
         for (String key : TEXT_KEYS) editor.remove(key);
         for (String key : LONG_KEYS) editor.remove(key);
         editor.remove(EXTRA_FEATURES).remove(NO_DOUBLE_TAP_LIKE);
         editor.remove(OLD_VIDEO_DAYS).remove(OLD_VIDEO_HOURS).remove(FONT_SOURCE).remove(FONT_FILE);
-        if (!editor.commit()) RuntimeLog.log("settings reset: write failed");
+        return commitAndReload(current, editor);
+    }
+
+    private static boolean commitAndReload(SharedPreferences current, SharedPreferences.Editor editor) {
+        boolean saved = editor.commit();
+        // Android may have updated its in-memory copy even if writing to disk failed.
         read(current);
-        rebuildRules();
         notifyChanged();
+        return saved;
     }
 
     /** Every switch and whether it is on, for bug reports. */

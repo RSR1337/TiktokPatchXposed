@@ -10,6 +10,7 @@ import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Build;
 import android.os.SystemClock;
@@ -134,7 +135,7 @@ final class DownloadNotice {
             PendingIntent cancelPending = PendingIntent.getBroadcast(context, id, cancelIntent,
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             Notification.Action cancelAction = new Notification.Action.Builder(
-                    android.R.drawable.ic_menu_close_clear_cancel,
+                    Icon.createWithResource(context, android.R.drawable.ic_menu_close_clear_cancel),
                     I18n.get(I18n.S.DL_CANCEL_ACTION),
                     cancelPending).build();
             Notification.Builder builder = new Notification.Builder(context, CHANNEL_ID)
@@ -184,7 +185,7 @@ final class DownloadNotice {
                 PendingIntent sharePending = PendingIntent.getActivity(context, id + SHARE_REQUEST_OFFSET,
                         chooser, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
                 builder.addAction(new Notification.Action.Builder(
-                        android.R.drawable.ic_menu_share,
+                        Icon.createWithResource(context, android.R.drawable.ic_menu_share),
                         I18n.get(I18n.S.DL_SHARE_ACTION),
                         sharePending).build());
             }

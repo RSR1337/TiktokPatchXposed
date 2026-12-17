@@ -156,40 +156,53 @@ final class FontSwap {
      * Copies a picked font into TikTok's private files, so the original can be deleted. Returns
      * null when it worked, or a short reason.
      */
-    static String importFont(Context context, Uri uri) {
+    static I18n.S importFont(Context context, Uri uri) {
         File target = file(context);
         File dir = target.getParentFile();
-        if (dir != null && !dir.isDirectory() && !dir.mkdirs()) return "storage";
-        File temp = new File(dir, "font.tmp");
-        try (InputStream in = context.getContentResolver().openInputStream(uri);
-             OutputStream out = new FileOutputStream(temp)) {
-            if (in == null) return "read";
-            byte[] buffer = new byte[64 * 1024];
-            long total = 0;
-            for (int read; (read = in.read(buffer)) > 0; ) {
-                total += read;
-                if (total > MAX_SIZE) return "size";
-                out.write(buffer, 0, read);
-            }
-        } catch (IOException | SecurityException error) {
-            temp.delete();
-            return "read";
-        }
-        if (!looksLikeFont(temp)) {
-            temp.delete();
-            return "format";
-        }
+        File temp = null;
         try {
-            Typeface.createFromFile(temp);
-        } catch (RuntimeException broken) {
-            temp.delete();
-            return "format";
+            if (dir != null && !dir.isDirectory() && !dir.mkdirs()) return I18n.S.FONT_SAVE_FAILED;
+            temp = File.createTempFile("font", ".tmp", dir);
+            I18n.S error = copyFont(context, uri, temp);
+            if (error != null) return error;
+            if (!looksLikeFont(temp)) return I18n.S.FONT_FAILED;
+            try {
+                Typeface.createFromFile(temp);
+            } catch (RuntimeException broken) {
+                return I18n.S.FONT_FAILED;
+            }
+            return temp.renameTo(target) ? null : I18n.S.FONT_SAVE_FAILED;
+        } catch (IOException | SecurityException denied) {
+            return I18n.S.FONT_SAVE_FAILED;
+        } finally {
+            if (temp != null) temp.delete();
         }
-        if (!temp.renameTo(target)) {
-            temp.delete();
-            return "storage";
+    }
+
+    private static I18n.S copyFont(Context context, Uri uri, File temp) {
+        try (InputStream in = context.getContentResolver().openInputStream(uri)) {
+            if (in == null) return I18n.S.FONT_READ_FAILED;
+            try (OutputStream out = new FileOutputStream(temp)) {
+                byte[] buffer = new byte[64 * 1024];
+                long total = 0;
+                while (true) {
+                    int read;
+                    try {
+                        read = in.read(buffer);
+                    } catch (IOException error) {
+                        return I18n.S.FONT_READ_FAILED;
+                    }
+                    if (read < 0) return null;
+                    total += read;
+                    if (total > MAX_SIZE) return I18n.S.FONT_TOO_LARGE;
+                    out.write(buffer, 0, read);
+                }
+            } catch (IOException | SecurityException error) {
+                return I18n.S.FONT_SAVE_FAILED;
+            }
+        } catch (IOException | RuntimeException error) {
+            return I18n.S.FONT_READ_FAILED;
         }
-        return null;
     }
 
     /** TrueType, OpenType or a font collection, by the first four bytes. */

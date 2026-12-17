@@ -42,7 +42,10 @@ final class AvatarDownload {
 
     private static void attach(Activity activity, Class<?> user, Class<?> avatarView) {
         Object owner = fieldOf(activity, user);
-        if (owner == null) owner = activity.getIntent().getSerializableExtra("user_key");
+        if (owner == null) {
+            owner = androidx.core.content.IntentCompat.getSerializableExtra(activity.getIntent(),
+                    "user_key", java.io.Serializable.class);
+        }
         View photo = avatarView == null ? null : (View) fieldOf(activity, avatarView);
         if (owner == null || photo == null) return;
         Object person = owner;

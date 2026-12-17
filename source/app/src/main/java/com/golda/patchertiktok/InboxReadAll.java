@@ -78,7 +78,7 @@ final class InboxReadAll {
     static void request(View anchor) {
         if (!Prefs.on(Prefs.READ_ALL)) return;
         if (allChats == null) {
-            toast(anchor, I18n.get(I18n.S.READ_ALL_FAILED));
+            toast(anchor, I18n.get(I18n.S.READ_ALL_UNAVAILABLE));
             return;
         }
         if (RUNNING.compareAndSet(false, true)) {
@@ -138,7 +138,7 @@ final class InboxReadAll {
         android.app.Activity activity = Views.activity(tab.getContext());
         if (!tab.isAttachedToWindow() || activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         if (batch == null || (batch.unread > 0 && batch.bulk == null)) {
-            toast(tab, I18n.get(I18n.S.READ_ALL_FAILED));
+            toast(tab, I18n.get(I18n.S.READ_ALL_UNAVAILABLE));
             return;
         }
         if (batch.unread == 0) {

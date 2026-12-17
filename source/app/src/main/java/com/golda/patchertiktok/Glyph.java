@@ -1,43 +1,40 @@
 package com.golda.patchertiktok;
 
 import android.graphics.Canvas;
-import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.PixelFormat;
-import android.graphics.Rect;
-import android.graphics.drawable.Drawable;
+import android.graphics.drawable.ShapeDrawable;
+import android.graphics.drawable.shapes.RectShape;
+import android.graphics.drawable.shapes.Shape;
 
 /** Small stroke icons drawn in code, sized on a 24-unit grid like TikTok's icons. */
-final class Glyph extends Drawable {
+final class Glyph extends ShapeDrawable {
     enum Kind { BACK, CHEVRON, CHECK, SEARCH, FEED, PLAY, PALETTE, DOWNLOAD, COMMENT, GLOBE, GHOST, FLAME, ACCOUNT, INFO, NOTE, IMAGE, SCROLL, FLASK, PERSON, TEXT }
 
     private final Kind kind;
-    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
-    private final int size;
 
     Glyph(Kind kind, int color, int sizePx) {
+        super(new RectShape());
         this.kind = kind;
-        this.size = sizePx;
+        setIntrinsicWidth(sizePx);
+        setIntrinsicHeight(sizePx);
+        Paint paint = getPaint();
         paint.setColor(color);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeCap(Paint.Cap.ROUND);
         paint.setStrokeJoin(Paint.Join.ROUND);
     }
 
-    @Override public int getIntrinsicWidth() { return size; }
-
-    @Override public int getIntrinsicHeight() { return size; }
+    // ShapeDrawable's constant state cannot recreate the icon kind or its drawing code.
+    @Override public ConstantState getConstantState() { return null; }
 
     @Override public boolean isAutoMirrored() { return kind == Kind.BACK || kind == Kind.CHEVRON; }
 
     @Override
-    public void draw(Canvas canvas) {
-        Rect bounds = getBounds();
-        float unit = Math.min(bounds.width(), bounds.height()) / 24f;
-        canvas.save();
-        canvas.translate(bounds.left + (bounds.width() - 24 * unit) / 2f, bounds.top + (bounds.height() - 24 * unit) / 2f);
+    protected void onDraw(Shape shape, Canvas canvas, Paint paint) {
+        float unit = Math.min(shape.getWidth(), shape.getHeight()) / 24f;
+        canvas.translate((shape.getWidth() - 24 * unit) / 2f, (shape.getHeight() - 24 * unit) / 2f);
         canvas.scale(unit, unit);
         path.reset();
         switch (kind) {
@@ -224,12 +221,5 @@ final class Glyph extends Drawable {
                 break;
         }
         canvas.drawPath(path, paint);
-        canvas.restore();
     }
-
-    @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
-
-    @Override public void setColorFilter(ColorFilter filter) { paint.setColorFilter(filter); }
-
-    @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
 }

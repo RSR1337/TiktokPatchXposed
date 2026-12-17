@@ -5,6 +5,7 @@ import android.media.MediaExtractor;
 import org.junit.Test;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -12,6 +13,47 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class SlideshowMuxerTest {
+    @Test public void animatedSlidesDoNotRepeatTimestampsAtOneSecondBoundaries() {
+        long previousTick = -1;
+        for (long start = 0; start < 4_000_000; start += 1_000_000) {
+            long[] times = SlideshowMuxer.frameTimesUs(start, start + 1_000_000, 12);
+            assertEquals(12, times.length);
+            assertEquals(start, times[0]);
+            for (long pts : times) {
+                long tick = Math.round(pts * 90_000d / 1_000_000);
+                if (previousTick >= 0) assertEquals(7500L, tick - previousTick);
+                previousTick = tick;
+            }
+        }
+    }
+
+    @Test public void fractionalSlideDurationLeavesRoomForTheNextFrame() {
+        long[] times = SlideshowMuxer.frameTimesUs(333_333, 1_333_334, 12);
+        assertEquals(12, times.length);
+        assertEquals(333_333L, times[0]);
+        assertTrue(1_333_334 - times[11] >= 83_333);
+        assertArrayEquals(new long[]{0L, 250_000L}, SlideshowMuxer.frameTimesUs(0, 500_000, 4));
+    }
+
+    @Test public void planarRowsRespectBufferOffsetAndPadding() {
+        byte[] target = new byte[7];
+        ByteBuffer plane = ByteBuffer.wrap(target, 1, 6);
+        SlideshowMuxer.writePlane(plane, 3, 1, new byte[]{1, 2, 3, 4}, 2, 2);
+        assertArrayEquals(new byte[]{0, 1, 2, 0, 3, 4, 0}, target);
+    }
+
+    @Test public void sharedChromaPlanesPreserveUvAndVuLayouts() {
+        for (int uOffset : new int[]{0, 1}) {
+            byte[] target = new byte[10];
+            ByteBuffer u = ByteBuffer.wrap(target, uOffset, target.length - uOffset);
+            ByteBuffer v = ByteBuffer.wrap(target, 1 - uOffset, target.length - 1 + uOffset);
+            SlideshowMuxer.writePlane(u, 6, 2, new byte[]{1, 2, 3, 4}, 2, 2);
+            SlideshowMuxer.writePlane(v, 6, 2, new byte[]{5, 6, 7, 8}, 2, 2);
+            assertArrayEquals(uOffset == 0 ? new byte[]{1, 5, 2, 6, 0, 0, 3, 7, 4, 8}
+                    : new byte[]{5, 1, 6, 2, 0, 0, 7, 3, 8, 4}, target);
+        }
+    }
+
     @Test public void onlySyncSamplesAreMarkedAsKeyFrames() throws IOException {
         assertTrue(SlideshowMuxer.audioSyncSample(MediaExtractor.SAMPLE_FLAG_SYNC));
         assertFalse(SlideshowMuxer.audioSyncSample(0));

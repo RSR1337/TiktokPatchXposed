@@ -163,7 +163,7 @@ final class SmartFill {
             // The regular viewport can extend behind the status bar.
             tabs = null;
             WindowInsets insets = feed.getRootWindowInsets();
-            int inset = insets == null ? 0 : Math.max(0, insets.getSystemWindowInsetTop() - top);
+            int inset = insets == null ? 0 : Math.max(0, Views.bars(feed, insets, false).top - top);
             top += inset;
             height = feed.getHeight() - inset;
             scale = SmartFillPolicy.scale(w, h, width, height);

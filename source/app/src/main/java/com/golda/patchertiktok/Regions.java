@@ -23,7 +23,7 @@ final class Regions {
 
         String mnc() { return operator.substring(3); }
 
-        String name(Locale locale) { return new Locale("", iso).getDisplayCountry(locale); }
+        String name(Locale locale) { return new Locale.Builder().setRegion(iso).build().getDisplayCountry(locale); }
     }
 
     // iso:mccmnc:carrier
