@@ -163,10 +163,12 @@ final class UnsentMessages {
         return false;
     }
 
-    private static boolean mine(Object message) {
+    static boolean mine(Object message) {
+        if (message == null) return false;
         Object sender = Reflect.call(message, "getSender");
+        if (sender == null) return false;
         String own = ownId();
-        return sender != null && own != null && own.equals(String.valueOf(sender));
+        return own != null && own.equals(String.valueOf(sender));
     }
 
     /** The signed-in account id, read from TikTok's user service at most every 30 seconds. */

@@ -137,6 +137,8 @@ final class DownloadFormat {
             if (matches(head, length, 0, "fLaC")) return new Format("audio/flac", "flac");
             if (matches(head, length, 0, "RIFF") && matches(head, length, 8, "WAVE"))
                 return new Format("audio/wav", "wav");
+            if (matches(head, length, 0, "#!AMR-WB\n")) return new Format("audio/amr-wb", "awb");
+            if (matches(head, length, 0, "#!AMR\n")) return new Format("audio/amr", "amr");
         }
         return null;
     }

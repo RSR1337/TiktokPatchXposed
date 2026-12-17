@@ -77,6 +77,8 @@ public class DownloadFormatTest {
         assertFormat(DownloadFormat.Kind.AUDIO, "ID3".getBytes(StandardCharsets.US_ASCII), "audio/mpeg", "mp3");
         assertFormat(DownloadFormat.Kind.AUDIO, new byte[]{(byte) 255, (byte) 241}, "audio/aac", "aac");
         assertFormat(DownloadFormat.Kind.AUDIO, "OggS".getBytes(StandardCharsets.US_ASCII), "audio/ogg", "ogg");
+        assertFormat(DownloadFormat.Kind.AUDIO, "#!AMR\n".getBytes(StandardCharsets.US_ASCII), "audio/amr", "amr");
+        assertFormat(DownloadFormat.Kind.AUDIO, "#!AMR-WB\n".getBytes(StandardCharsets.US_ASCII), "audio/amr-wb", "awb");
         assertFormat(DownloadFormat.Kind.AUDIO, "0000ftypM4A ".getBytes(StandardCharsets.US_ASCII), "audio/mp4", "m4a");
         assertFormat(DownloadFormat.Kind.VIDEO, "0000ftypisom".getBytes(StandardCharsets.US_ASCII), "video/mp4", "mp4");
     }

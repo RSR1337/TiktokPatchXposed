@@ -2,6 +2,7 @@ package com.golda.patchertiktok;
 
 import android.app.Activity;
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -9,6 +10,8 @@ import android.os.Looper;
 import android.widget.Toast;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -474,6 +477,125 @@ public final class DownloadsPlus {
 
     static boolean save(Context context, DownloadName.Info info, List<DownloadModels.Item> items) {
         return !items.isEmpty() && download(context, info, "media:" + info.id, items);
+    }
+
+    /** Saves a chat photo, video or voice message (local cache, plaintext URL, or AES-encrypted URL). */
+    static boolean saveChatMedia(Context context, ChatMedia.Result media, Bitmap fallbackPhoto) {
+        if (context == null || media == null || media.isEmpty()) return false;
+        String tag = media.kind == DownloadFormat.Kind.VIDEO ? "video"
+                : media.kind == DownloadFormat.Kind.AUDIO ? "voice" : "photo";
+        String id = "chat_" + tag + "_" + (media.messageId.isEmpty() ? System.currentTimeMillis() : media.messageId);
+        DownloadName.Info info = new DownloadName.Info(null, null, id, media.createdMillis);
+        String key = "chat:" + id;
+        if (ACTIVE.contains(key)) {
+            toast(context.getApplicationContext(), I18n.get(I18n.S.DL_BUSY));
+            return false;
+        }
+        String label = jobLabel(info, media.kind);
+        List<ChatMedia.Asset> assets = new ArrayList<>(media.assets);
+        ACTIVE.add(key);
+        boolean queued = submitWorker(context, key, I18n.S.DL_STARTED, (app, batch, now) -> {
+            DownloadNotice.Session notice = DownloadNotice.start(app, label, I18n.get(I18n.S.DL_STARTED));
+            int saved = 0;
+            boolean cancelled = false;
+            Uri lastUri = null;
+            String lastMime = null;
+            try {
+                for (int i = 0; i < assets.size() && !notice.isCancelled(); i++) {
+                    MediaDownload.SaveResult res = saveChatAsset(app, assets.get(i), info, batch, i + 1, assets.size(),
+                            now, notice, i == 0 ? fallbackPhoto : null);
+                    if (res.cancelled) { cancelled = true; break; }
+                    if (res.ok) {
+                        saved++;
+                        if (res.uri != null) { lastUri = res.uri; lastMime = res.mime; }
+                    }
+                }
+                if (notice.isCancelled()) cancelled = true;
+            } catch (Throwable error) {
+                RuntimeLog.log("chat media save failed: " + error);
+            } finally {
+                ACTIVE.remove(key);
+                if (saved > 0) DownloadHistory.record(info.id);
+                finishJobNotice(app, notice, label, media.kind, info, now, saved, assets.size(), cancelled, lastUri, lastMime);
+            }
+        });
+        if (!queued) ACTIVE.remove(key);
+        return queued;
+    }
+
+    private static MediaDownload.SaveResult saveChatAsset(Context app, ChatMedia.Asset asset, DownloadName.Info info,
+            String batch, int index, int total, long now, DownloadNotice.Session notice, Bitmap fallbackPhoto) {
+        if (asset.isLocal()) {
+            DownloadFormat.Format fmt = MediaDownload.sniffFile(asset.localFile, asset.kind);
+            if (fmt != null) {
+                MediaDownload.SaveResult r = publishPreparedFile(app, asset.localFile, asset.kind, fmt, info, batch, index, total, now, notice);
+                if (r.ok || r.cancelled) return r;
+            }
+        }
+        if (!asset.urls.isEmpty() && !asset.isEncrypted()) {
+            DownloadModels.Item item = asset.toDownloadItem();
+            MediaDownload.SaveResult r = asset.kind == DownloadFormat.Kind.AUDIO && Prefs.on(Prefs.AUDIO_M4A)
+                    ? fetchAndConvertToM4a(app, item, true, info, batch, now, notice)
+                    : MediaDownload.saveWithResult(app, item, info, batch, index, total, now,
+                            (done, exp) -> notice.progress(exp > 0 ? Math.round((done * 100f) / exp) : -1,
+                                    exp > 0 ? Math.round((done * 100f) / exp) + "%" : DownloadFormat.size(done, false)),
+                            notice.cancelled);
+            if (r.ok || r.cancelled) return r;
+        }
+        File workDir = new File(app.getCacheDir(), "tpx_chat_" + batch + '_' + index);
+        try {
+            if (!asset.urls.isEmpty() && asset.isEncrypted() && (workDir.isDirectory() || workDir.mkdirs())) {
+                File raw = new File(workDir, "raw"), dec = new File(workDir, "dec");
+                for (String url : asset.urls) {
+                    if (notice.isCancelled()) return new MediaDownload.SaveResult(false, null, null, true);
+                    raw.delete(); dec.delete();
+                    try {
+                        if (!MediaDownload.downloadRawToFile(asset.kind, url, raw,
+                                (done, exp) -> notice.progress(exp > 0 ? Math.round((done * 75f) / exp) : -1,
+                                        exp > 0 ? Math.round((done * 75f) / exp) + "%" : DownloadFormat.size(done, false)),
+                                notice.cancelled)) continue;
+                        DownloadFormat.Format fmt = ChatMedia.decrypt(raw, dec, asset.kind, asset.decryptKey);
+                        if (fmt != null) return publishPreparedFile(app, dec, asset.kind, fmt, info, batch, index, total, now, notice);
+                    } catch (MediaDownload.CancelledException c) {
+                        return new MediaDownload.SaveResult(false, null, null, true);
+                    } catch (Exception ignored) { }
+                }
+            }
+            if (asset.kind == DownloadFormat.Kind.PHOTO && fallbackPhoto != null && !fallbackPhoto.isRecycled()
+                    && (workDir.isDirectory() || workDir.mkdirs())) {
+                File png = new File(workDir, "photo.png");
+                try (OutputStream out = new FileOutputStream(png)) {
+                    if (fallbackPhoto.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                        return MediaDownload.saveFileWithResult(app, png, DownloadFormat.Kind.PHOTO,
+                                "image/png", "png", "", info, batch, index, total, now, null, notice.cancelled);
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            SlideshowMuxer.deleteTree(workDir);
+        }
+        return new MediaDownload.SaveResult(false, null, null, notice.isCancelled());
+    }
+
+    private static MediaDownload.SaveResult publishPreparedFile(Context app, File file, DownloadFormat.Kind kind,
+            DownloadFormat.Format fmt, DownloadName.Info info, String batch, int index, int total,
+            long now, DownloadNotice.Session notice) {
+        if (kind == DownloadFormat.Kind.AUDIO && Prefs.on(Prefs.AUDIO_M4A) && !"m4a".equals(fmt.extension)) {
+            File workDir = new File(app.getCacheDir(), "tpx_chat_m4a_" + batch + '_' + index);
+            try {
+                File m4a = new File(workDir, "voice.m4a");
+                if ((workDir.isDirectory() || workDir.mkdirs()) && SlideshowMuxer.extractOrConvertToM4a(file, m4a, notice.cancelled)) {
+                    return MediaDownload.saveFileWithResult(app, m4a, DownloadFormat.Kind.AUDIO,
+                            "audio/mp4", "m4a", "", info, batch, index, total, now, null, notice.cancelled);
+                }
+            } finally {
+                SlideshowMuxer.deleteTree(workDir);
+            }
+            if (notice.isCancelled()) return new MediaDownload.SaveResult(false, null, null, true);
+        }
+        return MediaDownload.saveFileWithResult(app, file, kind, fmt.mime, fmt.extension,
+                "", info, batch, index, total, now, null, notice.cancelled);
     }
 
     static DownloadName.Info info(Object post, String id) {

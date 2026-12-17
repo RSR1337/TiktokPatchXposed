@@ -110,7 +110,8 @@ final class I18n {
         FILE_PICKER_FAILED, BACKUP_READ_FAILED, BACKUP_TOO_LARGE, BACKUP_APPLY_FAILED,
         FONT_READ_FAILED, FONT_TOO_LARGE, FONT_SAVE_FAILED,
         COPY_FAILED, PURGE_LIST_FAILED, READ_ALL_UNAVAILABLE,
-        LIVE_REC_SAVE_FAILED, LIVE_REC_TOO_SHORT, RESET_FAILED
+        LIVE_REC_SAVE_FAILED, LIVE_REC_TOO_SHORT, RESET_FAILED,
+        CHAT_MEDIA, CHAT_MEDIA_DESC, CM_SAVE_VIDEO, CM_SAVE_VOICE
     }
 
     private static final Map<String, String[]> TABLES = new HashMap<>();
@@ -217,7 +218,8 @@ final class I18n {
                 "Couldn’t open the file picker.", "Couldn’t read the backup. Check file access.", "Choose a backup no larger than 1 MB.", "Couldn’t save the imported settings.",
                 "Couldn’t read the font file.", "Choose a font no larger than 20 MB.", "Couldn’t save the font. Check free space.",
                 "Couldn’t copy to the clipboard.", "Couldn’t load the list. Nothing was removed.", "Can’t mark all chats as read right now. Reopen your inbox.",
-                "Couldn’t save the recording. Check free space.", "The recording is too short to save.", "Couldn’t save the reset. Check free space."
+                "Couldn’t save the recording. Check free space.", "The recording is too short to save.", "Couldn’t save the reset. Check free space.",
+                "Save chat media", "Hold a photo, video or voice message in a chat to save it.", "Save video", "Save voice"
         });
         TABLES.put("ru", new String[]{
                 "TiktokPatchXposed", "Лента",
@@ -320,7 +322,8 @@ final class I18n {
                 "Не удалось открыть окно выбора файла.", "Не удалось прочитать резервную копию. Проверьте доступ к файлу.", "Выберите резервную копию размером до 1 МБ.", "Не удалось сохранить импортированные настройки.",
                 "Не удалось прочитать файл шрифта.", "Выберите шрифт размером до 20 МБ.", "Не удалось сохранить шрифт. Проверьте свободное место.",
                 "Не удалось скопировать в буфер обмена.", "Не удалось загрузить список. Ничего не удалено.", "Не удалось отметить все чаты прочитанными. Снова откройте входящие.",
-                "Не удалось сохранить запись. Проверьте свободное место.", "Запись слишком короткая для сохранения.", "Не удалось сохранить сброс настроек. Проверьте свободное место."
+                "Не удалось сохранить запись. Проверьте свободное место.", "Запись слишком короткая для сохранения.", "Не удалось сохранить сброс настроек. Проверьте свободное место.",
+                "Медиа из чатов", "Зажмите фото, видео или голосовое в чате, чтобы сохранить.", "Сохранить видео", "Скачать аудио"
         });
         TABLES.put("uk", new String[]{
                 "TiktokPatchXposed", "Стрічка",
@@ -423,7 +426,8 @@ final class I18n {
                 "Не вдалося відкрити вікно вибору файлу.", "Не вдалося прочитати резервну копію. Перевірте доступ до файлу.", "Виберіть резервну копію розміром до 1 МБ.", "Не вдалося зберегти імпортовані налаштування.",
                 "Не вдалося прочитати файл шрифту.", "Виберіть шрифт розміром до 20 МБ.", "Не вдалося зберегти шрифт. Перевірте вільне місце.",
                 "Не вдалося скопіювати в буфер обміну.", "Не вдалося завантажити список. Нічого не видалено.", "Не вдалося позначити всі чати прочитаними. Знову відкрийте вхідні.",
-                "Не вдалося зберегти запис. Перевірте вільне місце.", "Запис закороткий для збереження.", "Не вдалося зберегти скинуті налаштування. Перевірте вільне місце."
+                "Не вдалося зберегти запис. Перевірте вільне місце.", "Запис закороткий для збереження.", "Не вдалося зберегти скинуті налаштування. Перевірте вільне місце.",
+                "Медіа з чатів", "Затисніть фото, відео або голосове в чаті, щоб зберегти.", "Зберегти відео", "Зберегти аудіо"
         });
         TABLES.put("de", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -526,7 +530,8 @@ final class I18n {
                 "Dateiauswahl konnte nicht geöffnet werden.", "Sicherung konnte nicht gelesen werden. Prüfe den Dateizugriff.", "Wähle eine Sicherung mit höchstens 1 MB.", "Importierte Einstellungen konnten nicht gespeichert werden.",
                 "Schriftdatei konnte nicht gelesen werden.", "Wähle eine Schrift mit höchstens 20 MB.", "Schrift konnte nicht gespeichert werden. Prüfe den freien Speicher.",
                 "Kopieren in die Zwischenablage fehlgeschlagen.", "Liste konnte nicht geladen werden. Nichts wurde entfernt.", "Chats konnten nicht als gelesen markiert werden. Öffne den Posteingang erneut.",
-                "Aufnahme konnte nicht gespeichert werden. Prüfe den freien Speicher.", "Die Aufnahme ist zu kurz zum Speichern.", "Zurücksetzen konnte nicht gespeichert werden. Prüfe den freien Speicher."
+                "Aufnahme konnte nicht gespeichert werden. Prüfe den freien Speicher.", "Die Aufnahme ist zu kurz zum Speichern.", "Zurücksetzen konnte nicht gespeichert werden. Prüfe den freien Speicher.",
+                "Chat-Medien speichern", "Foto, Video oder Sprachnachricht im Chat gedrückt halten zum Speichern.", "Video speichern", "Audio speichern"
         });
         TABLES.put("es", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -629,7 +634,8 @@ final class I18n {
                 "No se pudo abrir el selector de archivos.", "No se pudo leer la copia de seguridad. Comprueba el acceso al archivo.", "Elige una copia de seguridad de hasta 1 MB.", "No se pudieron guardar los ajustes importados.",
                 "No se pudo leer el archivo de fuente.", "Elige una fuente de hasta 20 MB.", "No se pudo guardar la fuente. Comprueba el espacio libre.",
                 "No se pudo copiar al portapapeles.", "No se pudo cargar la lista. No se eliminó nada.", "No se pudieron marcar los chats como leídos. Vuelve a abrir la bandeja de entrada.",
-                "No se pudo guardar la grabación. Comprueba el espacio libre.", "La grabación es demasiado corta para guardarla.", "No se pudo guardar el restablecimiento. Comprueba el espacio libre."
+                "No se pudo guardar la grabación. Comprueba el espacio libre.", "La grabación es demasiado corta para guardarla.", "No se pudo guardar el restablecimiento. Comprueba el espacio libre.",
+                "Guardar multimedia del chat", "Mantén pulsada una foto, un video o una nota de voz en el chat para guardarla.", "Guardar video", "Guardar audio"
         });
         TABLES.put("pt", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -732,7 +738,8 @@ final class I18n {
                 "Não foi possível abrir o seletor de arquivos.", "Não foi possível ler o backup. Verifique o acesso ao arquivo.", "Escolha um backup de até 1 MB.", "Não foi possível salvar as configurações importadas.",
                 "Não foi possível ler o arquivo da fonte.", "Escolha uma fonte de até 20 MB.", "Não foi possível salvar a fonte. Verifique o espaço livre.",
                 "Não foi possível copiar para a área de transferência.", "Não foi possível carregar a lista. Nada foi removido.", "Não foi possível marcar os chats como lidos. Reabra a caixa de entrada.",
-                "Não foi possível salvar a gravação. Verifique o espaço livre.", "A gravação é curta demais para ser salva.", "Não foi possível salvar a redefinição. Verifique o espaço livre."
+                "Não foi possível salvar a gravação. Verifique o espaço livre.", "A gravação é curta demais para ser salva.", "Não foi possível salvar a redefinição. Verifique o espaço livre.",
+                "Salvar mídia do chat", "Segure uma foto, vídeo ou mensagem de voz no chat para salvar.", "Salvar vídeo", "Salvar áudio"
         });
         TABLES.put("fr", new String[]{
                 "TiktokPatchXposed", "Fil",
@@ -835,7 +842,8 @@ final class I18n {
                 "Impossible d’ouvrir le sélecteur de fichiers.", "Sauvegarde illisible. Vérifiez l’accès au fichier.", "Choisissez une sauvegarde de 1 Mo maximum.", "Impossible d’enregistrer les réglages importés.",
                 "Impossible de lire le fichier de police.", "Choisissez une police de 20 Mo maximum.", "Impossible d’enregistrer la police. Vérifiez l’espace libre.",
                 "Impossible de copier dans le presse-papiers.", "Impossible de charger la liste. Rien n’a été supprimé.", "Impossible de marquer les discussions comme lues. Rouvrez la boîte de réception.",
-                "Impossible d’enregistrer la vidéo. Vérifiez l’espace libre.", "L’enregistrement est trop court pour être sauvegardé.", "Impossible d’enregistrer la réinitialisation. Vérifiez l’espace libre."
+                "Impossible d’enregistrer la vidéo. Vérifiez l’espace libre.", "L’enregistrement est trop court pour être sauvegardé.", "Impossible d’enregistrer la réinitialisation. Vérifiez l’espace libre.",
+                "Enregistrer les médias du chat", "Maintenez une photo, vidéo ou note vocale dans un chat pour l’enregistrer.", "Enregistrer la vidéo", "Sauver audio"
         });
         TABLES.put("it", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -938,7 +946,8 @@ final class I18n {
                 "Impossibile aprire il selettore di file.", "Impossibile leggere il backup. Verifica l’accesso al file.", "Scegli un backup di massimo 1 MB.", "Impossibile salvare le impostazioni importate.",
                 "Impossibile leggere il file del carattere.", "Scegli un carattere di massimo 20 MB.", "Impossibile salvare il carattere. Verifica lo spazio libero.",
                 "Impossibile copiare negli appunti.", "Impossibile caricare l’elenco. Nessun elemento rimosso.", "Impossibile segnare le chat come lette. Riapri la posta in arrivo.",
-                "Impossibile salvare la registrazione. Verifica lo spazio libero.", "La registrazione è troppo breve per essere salvata.", "Impossibile salvare il ripristino. Verifica lo spazio libero."
+                "Impossibile salvare la registrazione. Verifica lo spazio libero.", "La registrazione è troppo breve per essere salvata.", "Impossibile salvare il ripristino. Verifica lo spazio libero.",
+                "Salva media dalle chat", "Tieni premuta una foto, un video o un vocale in chat per salvarlo.", "Salva video", "Salva audio"
         });
         TABLES.put("pl", new String[]{
                 "TiktokPatchXposed", "Kanał",
@@ -1041,7 +1050,8 @@ final class I18n {
                 "Nie udało się otworzyć okna wyboru pliku.", "Nie udało się odczytać kopii. Sprawdź dostęp do pliku.", "Wybierz kopię zapasową o rozmiarze do 1 MB.", "Nie udało się zapisać zaimportowanych ustawień.",
                 "Nie udało się odczytać pliku czcionki.", "Wybierz czcionkę o rozmiarze do 20 MB.", "Nie udało się zapisać czcionki. Sprawdź wolne miejsce.",
                 "Nie udało się skopiować do schowka.", "Nie udało się wczytać listy. Nic nie usunięto.", "Nie udało się oznaczyć czatów jako przeczytane. Otwórz ponownie skrzynkę odbiorczą.",
-                "Nie udało się zapisać nagrania. Sprawdź wolne miejsce.", "Nagranie jest za krótkie, by je zapisać.", "Nie udało się zapisać ustawień domyślnych. Sprawdź wolne miejsce."
+                "Nie udało się zapisać nagrania. Sprawdź wolne miejsce.", "Nagranie jest za krótkie, by je zapisać.", "Nie udało się zapisać ustawień domyślnych. Sprawdź wolne miejsce.",
+                "Zapisuj multimedia z czatów", "Przytrzymaj zdjęcie, film lub wiadomość głosową na czacie, aby zapisać.", "Zapisz film", "Zapisz głos"
         });
         TABLES.put("tr", new String[]{
                 "TiktokPatchXposed", "Akış",
@@ -1144,7 +1154,8 @@ final class I18n {
                 "Dosya seçici açılamadı.", "Yedek okunamadı. Dosya erişimini kontrol et.", "En fazla 1 MB boyutunda bir yedek seç.", "İçe aktarılan ayarlar kaydedilemedi.",
                 "Yazı tipi dosyası okunamadı.", "En fazla 20 MB boyutunda bir yazı tipi seç.", "Yazı tipi kaydedilemedi. Boş alanı kontrol et.",
                 "Panoya kopyalanamadı.", "Liste yüklenemedi. Hiçbir şey kaldırılmadı.", "Sohbetler okundu olarak işaretlenemedi. Gelen kutusunu yeniden aç.",
-                "Kayıt kaydedilemedi. Boş alanı kontrol et.", "Kayıt kaydedilemeyecek kadar kısa.", "Varsayılan ayarlar kaydedilemedi. Boş alanı kontrol et."
+                "Kayıt kaydedilemedi. Boş alanı kontrol et.", "Kayıt kaydedilemeyecek kadar kısa.", "Varsayılan ayarlar kaydedilemedi. Boş alanı kontrol et.",
+                "Sohbet medyasını kaydet", "Kaydetmek için sohbetteki fotoğrafa, videoya veya sesli mesaja basılı tutun.", "Videoyu kaydet", "Sesi kaydet"
         });
         TABLES.put("id", new String[]{
                 "TiktokPatchXposed", "Feed",
@@ -1247,7 +1258,8 @@ final class I18n {
                 "Pemilih file tidak dapat dibuka.", "Cadangan tidak dapat dibaca. Periksa akses file.", "Pilih cadangan berukuran maksimal 1 MB.", "Pengaturan yang diimpor gagal disimpan.",
                 "File font tidak dapat dibaca.", "Pilih font berukuran maksimal 20 MB.", "Font gagal disimpan. Periksa ruang penyimpanan.",
                 "Gagal menyalin ke papan klip.", "Daftar gagal dimuat. Tidak ada yang dihapus.", "Obrolan gagal ditandai sudah dibaca. Buka kembali kotak masuk.",
-                "Rekaman gagal disimpan. Periksa ruang penyimpanan.", "Rekaman terlalu singkat untuk disimpan.", "Pengaturan awal gagal disimpan. Periksa ruang penyimpanan."
+                "Rekaman gagal disimpan. Periksa ruang penyimpanan.", "Rekaman terlalu singkat untuk disimpan.", "Pengaturan awal gagal disimpan. Periksa ruang penyimpanan.",
+                "Simpan media obrolan", "Tahan foto, video, atau pesan suara di obrolan untuk menyimpannya.", "Simpan video", "Simpan suara"
         });
         TABLES.put("ar", new String[]{
                 "TiktokPatchXposed", "الموجز", "حظر الإعلانات", "الإعلانات في الموجز وعند بدء التشغيل وقوائم الفيديو الأخرى", "إخفاء البث المباشر",
@@ -1379,7 +1391,8 @@ final class I18n {
                 "تعذّر فتح منتقي الملفات.", "تعذّرت قراءة النسخة الاحتياطية. تحقّق من إمكانية فتح الملف.", "اختر نسخة احتياطية لا يتجاوز حجمها ١ ميغابايت.", "تعذّر حفظ الإعدادات المستوردة.",
                 "تعذّرت قراءة ملف الخط.", "اختر خطًا لا يتجاوز حجمه ٢٠ ميغابايت.", "تعذّر حفظ الخط. تحقّق من المساحة المتاحة.",
                 "تعذّر النسخ إلى الحافظة.", "تعذّر تحميل القائمة. لم يُحذف شيء.", "تعذّر تحديد الكل كمقروء. أعد فتح البريد الوارد.",
-                "تعذّر حفظ التسجيل. تحقّق من المساحة المتاحة.", "التسجيل أقصر من أن يُحفظ.", "تعذّر حفظ الإعدادات الافتراضية. تحقّق من المساحة المتاحة."
+                "تعذّر حفظ التسجيل. تحقّق من المساحة المتاحة.", "التسجيل أقصر من أن يُحفظ.", "تعذّر حفظ الإعدادات الافتراضية. تحقّق من المساحة المتاحة.",
+                "حفظ وسائط المحادثات", "اضغط مطوّلاً على صورة أو فيديو أو رسالة صوتية في المحادثة لحفظها.", "حفظ الفيديو", "حفظ الصوت"
         });
         TABLES.put("zh", new String[]{
                 "TiktokPatchXposed", "推荐", "屏蔽广告", "推荐流、启动时和其他视频列表中的广告", "隐藏直播", "推荐流中的直播和 LIVE 按钮", "隐藏“你可能认识的人”", "根据你的通讯录推荐的视频",
@@ -1485,7 +1498,8 @@ final class I18n {
                 "无法打开文件选择器。", "无法读取备份，请检查文件访问权限。", "请选择不超过 1 MB 的备份。", "无法保存导入的设置。",
                 "无法读取字体文件。", "请选择不超过 20 MB 的字体。", "无法保存字体，请检查剩余空间。",
                 "无法复制到剪贴板。", "无法加载列表，未移除任何内容。", "无法将全部聊天标为已读，请重新打开收件箱。",
-                "无法保存录制内容，请检查剩余空间。", "录制内容太短，无法保存。", "无法保存重置后的设置，请检查剩余空间。"
+                "无法保存录制内容，请检查剩余空间。", "录制内容太短，无法保存。", "无法保存重置后的设置，请检查剩余空间。",
+                "保存聊天媒体", "在聊天中长按照片、视频或语音消息即可保存。", "保存视频", "保存语音"
         });
     }
 

@@ -177,6 +177,8 @@ final class Prefs {
     static final String AVATAR_DOWNLOAD = "avatar_download";
     /** Holding a sticker in a chat adds "Download sticker" to TikTok's menu. */
     static final String CHAT_STICKER = "chat_sticker_download";
+    /** Holding a photo, video or voice message in a chat adds a save action to TikTok's menu. */
+    static final String CHAT_MEDIA = "chat_media_download";
     /** Uploads as with TikTok's "Upload HD" switched on. */
     static final String HD_UPLOAD = "hd_upload";
     /** With HD upload: the encoder's bitrate floor in Mbit/s; 0 keeps TikTok's. */
@@ -348,6 +350,7 @@ final class Prefs {
         DEFAULTS.put(STORY_DOWNLOAD, false);
         DEFAULTS.put(AVATAR_DOWNLOAD, false);
         DEFAULTS.put(CHAT_STICKER, false);
+        DEFAULTS.put(CHAT_MEDIA, false);
         DEFAULTS.put(HD_UPLOAD, false);
         DEFAULTS.put(READ_ALL, false);
         DEFAULTS.put(COMMENT_PHOTOS, false);

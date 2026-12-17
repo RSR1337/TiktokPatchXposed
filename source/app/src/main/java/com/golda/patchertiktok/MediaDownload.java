@@ -134,6 +134,42 @@ final class MediaDownload {
         }
     }
 
+    /** Downloads raw bytes from {@code url} without container sniffing (e.g. encrypted chat media). */
+    static boolean downloadRawToFile(DownloadFormat.Kind kind, String url, File destination,
+            Progress progress, AtomicBoolean cancel) throws IOException {
+        if (destination == null) return false;
+        HttpURLConnection connection = open(url);
+        try {
+            long length = connection.getContentLengthLong();
+            long limit = limitFor(kind);
+            if (length > limit) throw new IOException("Media too large");
+            try (InputStream input = new BufferedInputStream(connection.getInputStream(), 64 * 1024);
+                 OutputStream output = new FileOutputStream(destination)) {
+                copy(input, output, length, limit, progress, cancel);
+            }
+            return destination.isFile() && destination.length() > 0;
+        } finally {
+            disconnectQuietly(connection);
+        }
+    }
+
+    /** Sniffs the container format of a local file by its leading magic bytes, or null if unrecognized. */
+    static DownloadFormat.Format sniffFile(File file, DownloadFormat.Kind kind) {
+        if (file == null || kind == null || !file.isFile() || file.length() <= 0) return null;
+        byte[] head = new byte[32];
+        try (InputStream input = new FileInputStream(file)) {
+            int read = 0;
+            while (read < head.length) {
+                int n = input.read(head, read, head.length - read);
+                if (n < 0) break;
+                read += n;
+            }
+            return read > 0 ? DownloadFormat.detect(kind, head, read) : null;
+        } catch (IOException ignored) {
+            return null;
+        }
+    }
+
     private static DownloadFormat.Format downloadUrlToFile(DownloadFormat.Kind kind, String url, File destination,
             Progress progress, AtomicBoolean cancel) throws IOException {
         HttpURLConnection connection = open(url);
