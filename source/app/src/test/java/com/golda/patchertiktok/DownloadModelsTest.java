@@ -157,6 +157,7 @@ public class DownloadModelsTest {
         assertEquals("https://cdn.example/cover", DownloadModels.cover(post).urls.get(0));
         post.video.originCover = new Address("origin");
         assertEquals("https://cdn.example/origin", DownloadModels.cover(post).urls.get(0));
+        assertEquals("https://cdn.example/cover", DownloadModels.cover(post).urls.get(1));
     }
 
     public static final class Post {

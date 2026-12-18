@@ -146,12 +146,6 @@ final class Module {
         run("streak sticker", () -> StreakSticker.prepare(loader));
         run("downloads plus", () -> {
             DownloadHistory.init(app);
-            Runnable configure = () -> {
-                DownloadsPlus.videoDownloads = Prefs.on(Prefs.QUALITY_PICKER);
-                DownloadsPlus.saveAllPhotos = Prefs.on(Prefs.SAVE_ALL_PHOTOS);
-            };
-            configure.run();
-            Prefs.listen(configure);
             DownloadsPlus.install(loader);
         });
         run("A/B overrides", () -> AbOverrides.install(loader));

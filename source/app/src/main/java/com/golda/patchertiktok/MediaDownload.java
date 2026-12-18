@@ -19,6 +19,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.security.DigestOutputStream;
+import java.security.MessageDigest;
 import java.util.TimeZone;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -43,10 +45,31 @@ final class MediaDownload {
         final Uri uri;
         final String mime;
         final boolean cancelled;
+        final boolean duplicate;
+        final Uri location;
+
+        static SaveResult duplicate(Uri previous) {
+            return new SaveResult(true, previous, null, false, true);
+        }
 
         SaveResult(boolean ok, Uri uri, String mime, boolean cancelled) {
+            this(ok, uri, mime, cancelled, false);
+        }
+
+        private SaveResult(boolean ok, Uri uri, String mime, boolean cancelled, boolean duplicate) {
+            this(ok, uri, mime, cancelled, duplicate, uri);
+        }
+
+        // A fallback file is valid, but should not prevent a later retry of the requested format.
+        SaveResult fallback() {
+            return new SaveResult(ok, uri, mime, cancelled, duplicate, null);
+        }
+
+        private SaveResult(boolean ok, Uri uri, String mime, boolean cancelled, boolean duplicate, Uri location) {
             this.ok = ok;
-            this.uri = uri;
+            this.location = location;
+            this.duplicate = duplicate;
+            this.uri = !duplicate && uri != null && "content".equals(uri.getScheme()) ? uri : null;
             this.mime = mime;
             this.cancelled = cancelled;
         }
@@ -70,6 +93,12 @@ final class MediaDownload {
     }
 
     static SaveResult saveWithResult(Context context, DownloadModels.Item item, DownloadName.Info info, String batch,
+            int index, int count, long now, Progress progress, AtomicBoolean cancel) {
+        return DownloadIndex.once(context, DownloadKey.item(item),
+                () -> saveItem(context, item, info, batch, index, count, now, progress, cancel));
+    }
+
+    private static SaveResult saveItem(Context context, DownloadModels.Item item, DownloadName.Info info, String batch,
             int index, int count, long now, Progress progress, AtomicBoolean cancel) {
         for (String url : item.urls) {
             if (cancel != null && cancel.get()) return new SaveResult(false, null, null, true);
@@ -121,12 +150,11 @@ final class MediaDownload {
                 total, batch, extension, now, TimeZone.getDefault());
         Target target = target(kind, info, now);
         try {
-            Uri uri = writeToTarget(context, target, name, mime, output -> {
+            return writeToTarget(context, target, name, mime, output -> {
                 try (InputStream input = new FileInputStream(source)) {
                     copy(input, output, source.length(), 2L << 30, progress, cancel);
                 }
             });
-            return new SaveResult(true, uri, mime, false);
         } catch (CancelledException cancelled) {
             return new SaveResult(false, null, null, true);
         } catch (Exception ignored) {
@@ -205,9 +233,8 @@ final class MediaDownload {
                 String name = DownloadName.file(Prefs.text(Prefs.DOWNLOAD_NAME), info, kind, quality(item), index,
                         total, batch, format.extension, now, TimeZone.getDefault());
                 Target target = target(kind, info, now);
-                Uri uri = writeToTarget(context, target, name, format.mime,
+                return writeToTarget(context, target, name, format.mime,
                         output -> copy(input, output, length, limit, progress, cancel));
-                return new SaveResult(true, uri, format.mime, false);
             }
         } finally {
             disconnectQuietly(connection);
@@ -218,44 +245,55 @@ final class MediaDownload {
         void write(OutputStream output) throws IOException;
     }
 
-    private static Uri writeToTarget(Context context, Target target, String name, String mime, StreamWriter writer)
+    private static SaveResult publishPending(Context context, Uri row, String mime, String digest) throws IOException {
+        return DownloadIndex.publish(context, row, mime, digest, () -> {
+            if (Build.VERSION.SDK_INT < 29) throw new IOException("Pending media unavailable");
+            ContentValues publish = new ContentValues();
+            publish.put(MediaStore.MediaColumns.IS_PENDING, 0);
+            if (context.getContentResolver().update(row, publish, null, null) != 1)
+                throw new IOException("MediaStore publish failed");
+        });
+    }
+
+    private static SaveResult writeToTarget(Context context, Target target, String name, String mime, StreamWriter writer)
             throws IOException {
         ContentResolver resolver = context.getContentResolver();
+        MessageDigest hash = DownloadKey.digest();
         Uri row = null;
         File legacyFile = null;
         boolean published = false;
         try {
+            SaveResult result;
             if (Build.VERSION.SDK_INT >= 29) {
                 row = pending(resolver, target, name, mime);
                 if (row == null) throw new IOException("MediaStore insert failed");
                 try (OutputStream output = resolver.openOutputStream(row, "w")) {
                     if (output == null) throw new IOException("MediaStore stream unavailable");
-                    writer.write(output);
+                    writer.write(new DigestOutputStream(output, hash));
                 }
-                ContentValues publish = new ContentValues();
-                publish.put(MediaStore.MediaColumns.IS_PENDING, 0);
-                if (resolver.update(row, publish, null, null) != 1) throw new IOException("MediaStore publish failed");
-                published = true;
-                return row;
+                result = publishPending(context, row, mime, DownloadKey.hex(hash));
             } else {
                 File dir = new File(Environment.getExternalStorageDirectory(), target.path);
-                if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Storage directory unavailable");
-                legacyFile = uniqueFile(dir, name);
-                try (OutputStream output = new FileOutputStream(legacyFile)) {
-                    writer.write(output);
+                if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory())
+                    throw new IOException("Storage directory unavailable");
+                File file = uniqueFile(dir, name);
+                if (!file.createNewFile()) throw new IOException("File already exists");
+                legacyFile = file;
+                try (OutputStream output = new FileOutputStream(file)) {
+                    writer.write(new DigestOutputStream(output, hash));
                 }
-                published = true;
-                MediaScannerConnection.scanFile(context, new String[]{legacyFile.getAbsolutePath()},
-                        new String[]{mime}, null);
-                return null;
+                result = DownloadIndex.publish(context, Uri.parse(file.toURI().toASCIIString()), mime,
+                        DownloadKey.hex(hash),
+                        () -> MediaScannerConnection.scanFile(context, new String[]{file.getAbsolutePath()},
+                                new String[]{mime}, null));
             }
+            published = !result.duplicate;
+            return result;
         } finally {
             if (row != null && !published) {
                 try { resolver.delete(row, null, null); } catch (RuntimeException ignored) { }
             }
-            if (legacyFile != null && !published) {
-                legacyFile.delete();
-            }
+            if (legacyFile != null && !published) legacyFile.delete();
         }
     }
 

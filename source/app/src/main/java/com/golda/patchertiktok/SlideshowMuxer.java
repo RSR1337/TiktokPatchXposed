@@ -212,8 +212,9 @@ final class SlideshowMuxer {
             checkCancelled(cancel);
             if (notice != null) notice.progress(95, "95%");
             String quality = DownloadFormat.resolution(result.width, result.height);
-            return MediaDownload.saveFileWithResult(context, outMp4, DownloadFormat.Kind.VIDEO, "video/mp4", "mp4",
+            MediaDownload.SaveResult saved = MediaDownload.saveFileWithResult(context, outMp4, DownloadFormat.Kind.VIDEO, "video/mp4", "mp4",
                     quality, info, batch, 1, 1, now, null, cancel);
+            return audio != null && audioFile == null ? saved.fallback() : saved;
         } catch (MediaDownload.CancelledException cancelled) {
             return new MediaDownload.SaveResult(false, null, null, true);
         } catch (Throwable error) {

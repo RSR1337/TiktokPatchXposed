@@ -105,6 +105,7 @@ Features marked 🧪 work but are not fully tested. All new features are off by 
 
 ### Downloads and links
 - **No watermark**, **download any video**, **quality picker** and "Audio only".
+- Duplicate downloads are skipped automatically, except for LIVE recordings. Delete the saved file to download it again.
 - **All photos from a carousel**, **stickers and photos from comments**, **stickers from chats**.
 - **Save stories and highlights** (hold a story) and **profile photos** (hold the enlarged photo).
 - 🧪 **Record LIVEs**: a REC button in a LIVE records it in the quality you pick to Movies/TikTok (MP4), or copies the stream link. Android 10+.

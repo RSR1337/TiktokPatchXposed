@@ -83,6 +83,17 @@ final class DownloadModels {
 
     private DownloadModels() { }
 
+    /** Respect the watermark preference even for one-tap saves. */
+    static Item downloadVideo(Object aweme) {
+        Object video = Reflect.call(aweme, "getVideo");
+        if (video == null) return null;
+        if (Prefs.on(Prefs.NO_WATERMARK)) {
+            List<Item> playable = videos(aweme);
+            return playable.isEmpty() ? null : playable.get(0);
+        }
+        return item(DownloadFormat.Kind.VIDEO, Reflect.call(video, "getDownloadAddr"), 0, 0, 0, 0, false);
+    }
+
     static List<Item> videos(Object aweme) {
         Object video = Reflect.call(aweme, "getVideo");
         Map<String, Candidate> choices = new LinkedHashMap<>();
@@ -135,11 +146,16 @@ final class DownloadModels {
     static Item cover(Object aweme) {
         Object video = Reflect.call(aweme, "getVideo");
         if (video == null) return null;
+        Item preferred = null;
+        List<String> mirrors = new ArrayList<>();
         for (String getter : new String[]{"getOriginCover", "getCover", "getDynamicCover", "getAiCover"}) {
             Item cover = item(DownloadFormat.Kind.PHOTO, Reflect.call(video, getter), 0, 0, 0, 0, false);
-            if (cover != null) return cover;
+            if (cover == null) continue;
+            if (preferred == null) preferred = cover;
+            for (String url : cover.urls) if (!mirrors.contains(url)) mirrors.add(url);
         }
-        return null;
+        return preferred == null ? null : new Item(preferred.kind, mirrors, preferred.width, preferred.height,
+                preferred.bytes, 0, false);
     }
 
     private static void addFallback(Map<String, Candidate> choices, Object video, String getter,

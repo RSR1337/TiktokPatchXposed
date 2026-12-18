@@ -29,11 +29,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Download action replacements discovered from literals and readable model signatures, never stacks. */
 public final class DownloadsPlus {
-    /** Video replacement is opt-in; disabling the picker automatically saves the best available video. */
-    public static volatile boolean videoDownloads;
-    public static volatile boolean qualityPicker = true;
-    public static volatile boolean saveAllPhotos;
-
     private static final String AWEME = "com.ss.android.ugc.aweme.feed.model.Aweme";
     private static final String VIDEO = "com.ss.android.ugc.aweme.feed.model.Video";
     private static final String URL_MODEL = "com.ss.android.ugc.aweme.base.model.UrlModel";
@@ -133,7 +128,7 @@ public final class DownloadsPlus {
         try {
             Hooks.hook(action, new Hooks.Hook() {
                 @Override protected void before(Hooks.Call call) {
-                    if (!videoDownloads && !saveAllPhotos || ORIGINAL.get() != null) return;
+                    if (ORIGINAL.get() != null) return;
                     try {
                         if (Looper.myLooper() != Looper.getMainLooper()) return;
                         Object post = null;
@@ -201,7 +196,6 @@ public final class DownloadsPlus {
     private static void handle(Hooks.Call call, Activity activity, Object post) {
         List<?> images = DownloadModels.photoImages(post);
         boolean photo = !images.isEmpty();
-        if (photo ? !saveAllPhotos : !videoDownloads) return;
         String id = String.valueOf(Reflect.call(post, "getAid"));
         if (id.isEmpty() || "null".equals(id)) return;
         String key = id;
@@ -210,18 +204,44 @@ public final class DownloadsPlus {
             call.setResult(null);
             return;
         }
+        DownloadName.Info info = info(post, id);
+        DownloadModels.Item standard = photo ? null : DownloadModels.downloadVideo(post);
+        // Keep one-tap saves when the quality picker is off. Unsupported models stay native.
+        if (!photo && !Prefs.on(Prefs.QUALITY_PICKER)) {
+            if (standard == null) return;
+            ACTIVE.add(key);
+            if (!download(activity, info, key, Collections.singletonList(standard))) ACTIVE.remove(key);
+            call.setResult(null);
+            return;
+        }
+        if (photo && !Prefs.on(Prefs.SAVE_ALL_PHOTOS)) {
+            List<DownloadModels.Item> pictures = DownloadModels.photos(images);
+            if (pictures.isEmpty()) return;
+            ACTIVE.add(key);
+            try {
+                Job job = pictures.size() == 1 ? Job.save(pictures) : Job.picker(pictures, null, 0);
+                AtomicBoolean submitted = new AtomicBoolean();
+                AtomicBoolean handedOff = new AtomicBoolean();
+                runJob(activity, info, null, key, job, submitted, handedOff, null);
+                if (!submitted.get() && !handedOff.get()) ACTIVE.remove(key);
+                call.setResult(null);
+            } catch (RuntimeException failure) {
+                ACTIVE.remove(key);
+                throw failure;
+            }
+            return;
+        }
         List<DownloadSheet.Row> rows = new ArrayList<>();
         List<Job> jobs = new ArrayList<>();
         if (!options(post, photo, rows, jobs)) return;
-        // TikTok's own download stays one tap away: its photo picker, slideshow video and watermark.
-        rows.add(new DownloadSheet.Row(I18n.get(photo ? I18n.S.DL_PICK_PHOTOS : I18n.S.DL_ORIGINAL),
-                I18n.get(photo ? I18n.S.DL_PICK_PHOTOS_DESC : I18n.S.DL_ORIGINAL_DESC),
-                Glyph.Kind.DOWNLOAD, DownloadSheet.APP_TILE, false));
-        jobs.add(null);
+        if (!photo) {
+            rows.add(new DownloadSheet.Row(I18n.get(I18n.S.DL_ORIGINAL), I18n.get(I18n.S.DL_ORIGINAL_DESC),
+                    Glyph.Kind.DOWNLOAD, DownloadSheet.APP_TILE, false));
+            jobs.add(null);
+        }
         Method action = call.method instanceof Method ? (Method) call.method : null;
         Object owner = call.thisObject;
         Object[] args = call.args.clone();
-        DownloadName.Info info = info(post, id);
         String subheading = sheetSubheading(info, id);
         String pickerSub = info.author.isEmpty() ? null : "@" + info.author;
         AtomicBoolean submitted = new AtomicBoolean();
@@ -234,7 +254,8 @@ public final class DownloadsPlus {
                         if (which < 0 || which >= jobs.size()) return;
                         Job job = jobs.get(which);
                         if (job == null) {
-                            original(action, owner, args);
+                            if (standard == null) original(action, owner, args);
+                            else submitted.set(download(activity, info, key, Collections.singletonList(standard)));
                         } else {
                             runJob(activity, info, pickerSub, key, job, submitted, handedOff, null);
                         }
@@ -413,7 +434,7 @@ public final class DownloadsPlus {
         List<Integer> videoRowIndices = new ArrayList<>();
         for (int i = 0; i < jobs.size(); i++) {
             Job job = jobs.get(i);
-            if (job != null && job.items != null && job.items.size() == 1
+            if (job != null && !job.extractAudio && job.items != null && job.items.size() == 1
                     && job.items.get(0).kind == DownloadFormat.Kind.VIDEO) {
                 videoRowIndices.add(i);
             }
@@ -496,16 +517,21 @@ public final class DownloadsPlus {
         ACTIVE.add(key);
         boolean queued = submitWorker(context, key, I18n.S.DL_STARTED, (app, batch, now) -> {
             DownloadNotice.Session notice = DownloadNotice.start(app, label, I18n.get(I18n.S.DL_STARTED));
-            int saved = 0;
+            int saved = 0, duplicates = 0;
             boolean cancelled = false;
             Uri lastUri = null;
             String lastMime = null;
             try {
                 for (int i = 0; i < assets.size() && !notice.isCancelled(); i++) {
-                    MediaDownload.SaveResult res = saveChatAsset(app, assets.get(i), info, batch, i + 1, assets.size(),
-                            now, notice, i == 0 ? fallbackPhoto : null);
+                    int index = i;
+                    ChatMedia.Asset asset = assets.get(i);
+                    String request = DownloadKey.chat(asset, Prefs.on(Prefs.AUDIO_M4A));
+                    MediaDownload.SaveResult res = DownloadIndex.once(app, request,
+                            () -> saveChatAsset(app, asset, info, batch, index + 1, assets.size(),
+                                    now, notice, index == 0 ? fallbackPhoto : null));
                     if (res.cancelled) { cancelled = true; break; }
-                    if (res.ok) {
+                    if (res.duplicate) duplicates++;
+                    else if (res.ok) {
                         saved++;
                         if (res.uri != null) { lastUri = res.uri; lastMime = res.mime; }
                     }
@@ -516,7 +542,7 @@ public final class DownloadsPlus {
             } finally {
                 ACTIVE.remove(key);
                 if (saved > 0) DownloadHistory.record(info.id);
-                finishJobNotice(app, notice, label, media.kind, info, now, saved, assets.size(), cancelled, lastUri, lastMime);
+                finishJobNotice(app, notice, label, media.kind, info, now, saved, duplicates, assets.size(), cancelled, lastUri, lastMime);
             }
         });
         if (!queued) ACTIVE.remove(key);
@@ -567,7 +593,7 @@ public final class DownloadsPlus {
                 try (OutputStream out = new FileOutputStream(png)) {
                     if (fallbackPhoto.compress(Bitmap.CompressFormat.PNG, 100, out)) {
                         return MediaDownload.saveFileWithResult(app, png, DownloadFormat.Kind.PHOTO,
-                                "image/png", "png", "", info, batch, index, total, now, null, notice.cancelled);
+                                "image/png", "png", "", info, batch, index, total, now, null, notice.cancelled).fallback();
                     }
                 }
             }
@@ -581,7 +607,8 @@ public final class DownloadsPlus {
     private static MediaDownload.SaveResult publishPreparedFile(Context app, File file, DownloadFormat.Kind kind,
             DownloadFormat.Format fmt, DownloadName.Info info, String batch, int index, int total,
             long now, DownloadNotice.Session notice) {
-        if (kind == DownloadFormat.Kind.AUDIO && Prefs.on(Prefs.AUDIO_M4A) && !"m4a".equals(fmt.extension)) {
+        boolean convert = kind == DownloadFormat.Kind.AUDIO && Prefs.on(Prefs.AUDIO_M4A) && !"m4a".equals(fmt.extension);
+        if (convert) {
             File workDir = new File(app.getCacheDir(), "tpx_chat_m4a_" + batch + '_' + index);
             try {
                 File m4a = new File(workDir, "voice.m4a");
@@ -594,8 +621,9 @@ public final class DownloadsPlus {
             }
             if (notice.isCancelled()) return new MediaDownload.SaveResult(false, null, null, true);
         }
-        return MediaDownload.saveFileWithResult(app, file, kind, fmt.mime, fmt.extension,
+        MediaDownload.SaveResult saved = MediaDownload.saveFileWithResult(app, file, kind, fmt.mime, fmt.extension,
                 "", info, batch, index, total, now, null, notice.cancelled);
+        return convert ? saved.fallback() : saved;
     }
 
     static DownloadName.Info info(Object post, String id) {
@@ -621,7 +649,7 @@ public final class DownloadsPlus {
         String label = jobLabel(info, items.get(0).kind);
         return submitWorker(context, key, I18n.S.DL_STARTED, (app, batch, now) -> {
             DownloadNotice.Session notice = DownloadNotice.start(app, label, I18n.get(I18n.S.DL_STARTED));
-            int saved = 0;
+            int saved = 0, duplicates = 0;
             boolean cancelled = false;
             Uri lastUri = null;
             String lastMime = null;
@@ -631,7 +659,8 @@ public final class DownloadsPlus {
             try {
                 if (convertM4a) {
                     MediaDownload.SaveResult res = fetchAndConvertToM4a(app, items.get(0), true, info, batch, now, notice);
-                    if (res.ok) {
+                    if (res.duplicate) duplicates++;
+                    else if (res.ok) {
                         saved = 1;
                         lastUri = res.uri;
                         lastMime = res.mime;
@@ -662,7 +691,8 @@ public final class DownloadsPlus {
                             cancelled = true;
                             break;
                         }
-                        if (res.ok) {
+                        if (res.duplicate) duplicates++;
+                        else if (res.ok) {
                             saved++;
                             if (res.uri != null) {
                                 lastUri = res.uri;
@@ -675,7 +705,7 @@ public final class DownloadsPlus {
             } finally {
                 ACTIVE.remove(key);
                 if (saved > 0) DownloadHistory.record(info.id);
-                finishJobNotice(app, notice, label, items.get(0).kind, info, now, saved, items.size(),
+                finishJobNotice(app, notice, label, items.get(0).kind, info, now, saved, duplicates, items.size(),
                         cancelled, lastUri, lastMime);
             }
         });
@@ -683,10 +713,17 @@ public final class DownloadsPlus {
 
     private static MediaDownload.SaveResult fetchAndConvertToM4a(Context app, DownloadModels.Item source,
             boolean keepRawFallback, DownloadName.Info info, String batch, long now, DownloadNotice.Session notice) {
+        String key = DownloadKey.item(source);
+        return DownloadIndex.once(app, key == null ? null : "m4a:" + key,
+                () -> convertAudio(app, source, keepRawFallback, info, batch, now, notice));
+    }
+
+    private static MediaDownload.SaveResult convertAudio(Context app, DownloadModels.Item source,
+            boolean keepRawFallback, DownloadName.Info info, String batch, long now, DownloadNotice.Session notice) {
         File workDir = new File(app.getCacheDir(), "tpx_m4a_" + batch);
         if (!workDir.isDirectory() && !workDir.mkdirs()) {
             return keepRawFallback
-                    ? MediaDownload.saveWithResult(app, source, info, batch, 1, 1, now, null, notice.cancelled)
+                    ? MediaDownload.saveWithResult(app, source, info, batch, 1, 1, now, null, notice.cancelled).fallback()
                     : new MediaDownload.SaveResult(false, null, null, false);
         }
         try {
@@ -712,7 +749,7 @@ public final class DownloadsPlus {
             if (notice.isCancelled()) return new MediaDownload.SaveResult(false, null, null, true);
             return keepRawFallback
                     ? MediaDownload.saveFileWithResult(app, raw, DownloadFormat.Kind.AUDIO, fmt.mime, fmt.extension,
-                            "", info, batch, 1, 1, now, null, notice.cancelled)
+                            "", info, batch, 1, 1, now, null, notice.cancelled).fallback()
                     : new MediaDownload.SaveResult(false, null, null, false);
         } finally {
             SlideshowMuxer.deleteTree(workDir);
@@ -733,7 +770,7 @@ public final class DownloadsPlus {
                 ACTIVE.remove(key);
                 if (res.ok) DownloadHistory.record(info.id);
                 finishJobNotice(app, notice, label, DownloadFormat.Kind.AUDIO, info, now,
-                        res.ok ? 1 : 0, 1, res.cancelled || notice.isCancelled(), res.uri, res.mime);
+                        res.ok && !res.duplicate ? 1 : 0, res.duplicate ? 1 : 0, 1, res.cancelled || notice.isCancelled(), res.uri, res.mime);
             }
         });
     }
@@ -747,26 +784,34 @@ public final class DownloadsPlus {
             DownloadNotice.Session notice = DownloadNotice.start(app, label, I18n.get(I18n.S.DL_MERGING));
             MediaDownload.SaveResult res = new MediaDownload.SaveResult(false, null, null, false);
             try {
-                res = SlideshowMuxer.downloadAndSave(app, items, audio, audioDurationMs, secondsPerPhoto,
-                        info, batch, now, notice);
+                String recipe = DownloadKey.slideshow(items, audio, audioDurationMs, secondsPerPhoto);
+                res = DownloadIndex.once(app, recipe, () -> SlideshowMuxer.downloadAndSave(app, items, audio,
+                        audioDurationMs, secondsPerPhoto, info, batch, now, notice));
             } catch (Throwable error) {
                 RuntimeLog.log("slideshow download failed: " + error);
             } finally {
                 ACTIVE.remove(key);
                 if (res.ok) DownloadHistory.record(info.id);
                 finishJobNotice(app, notice, label, DownloadFormat.Kind.VIDEO, info, now,
-                        res.ok ? 1 : 0, 1, res.cancelled || notice.isCancelled(), res.uri, res.mime);
+                        res.ok && !res.duplicate ? 1 : 0, res.duplicate ? 1 : 0, 1, res.cancelled || notice.isCancelled(), res.uri, res.mime);
             }
         });
     }
 
     private static void finishJobNotice(Context app, DownloadNotice.Session notice, String label,
-            DownloadFormat.Kind kind, DownloadName.Info info, long now, int saved, int total,
+            DownloadFormat.Kind kind, DownloadName.Info info, long now, int saved, int duplicates, int total,
             boolean cancelled, Uri uri, String mime) {
         String message;
         if (cancelled) {
             message = I18n.get(I18n.S.DL_CANCELLED);
             notice.finishCancelled(label, message);
+        } else if (duplicates > 0) {
+            message = I18n.get(I18n.S.DL_ALREADY_SAVED);
+            if (duplicates < total) {
+                message = String.format(Locale.ROOT, I18n.get(I18n.S.DL_PARTIAL), saved, total)
+                        + " · " + message + " (" + duplicates + ")";
+            }
+            notice.finishSuccess(label, message, uri, mime);
         } else if (saved == total && total > 0) {
             message = I18n.get(I18n.S.DL_SAVED) + " " + MediaDownload.target(kind, info, now).path;
             notice.finishSuccess(label, message, uri, mime);
